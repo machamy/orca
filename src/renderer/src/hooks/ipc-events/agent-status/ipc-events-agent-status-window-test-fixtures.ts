@@ -22,6 +22,7 @@ export function buildWindowApi(args: {
 }): Record<string, unknown> {
   return {
     api: {
+      runtimeEnvironments: {},
       repos: { onChanged: () => () => {} },
       automations: { onChanged: () => () => {} },
       botChanges: { onChanged: () => () => {} },

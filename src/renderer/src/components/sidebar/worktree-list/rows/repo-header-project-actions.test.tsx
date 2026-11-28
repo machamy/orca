@@ -118,7 +118,8 @@ vi.mock('@/components/ui/dropdown-menu', async () => {
   }
 })
 
-import { RepoHeaderProjectActionsMenu } from './repo-header-project-actions'
+// The header loads this content lazily once opened; the Unity items live inside it.
+import { RepoHeaderProjectActionsMenuContent } from './RepoHeaderProjectActionsMenuContent'
 
 function makeRepo(overrides: Partial<Repo> = {}): Repo {
   return {
@@ -144,7 +145,12 @@ const ACTIONS = {
 
 function renderMenu(repo: Repo): void {
   render(
-    <RepoHeaderProjectActionsMenu repo={repo} label="R" projectGroups={[]} actions={ACTIONS} />
+    <RepoHeaderProjectActionsMenuContent
+      repo={repo}
+      label="R"
+      projectGroups={[]}
+      actions={ACTIONS}
+    />
   )
 }
 

@@ -54,8 +54,8 @@ function ref<T>(value: T): MutableRefObject<T> {
   return { current: value }
 }
 
-function navigate(url: string): { webview: { src: string } } {
-  const webview = { src: '' }
+function navigate(url: string): { webview: { src: string; dataset: Record<string, string> } } {
+  const webview = { src: '', dataset: {} }
   navigateBrowserPageToUrl({
     url,
     browserTabId: 'tab-1',

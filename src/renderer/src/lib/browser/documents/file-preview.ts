@@ -2,11 +2,7 @@ import { browserPageDocLocationsEqual } from '../../../../../shared/browser/work
 import { openPlannedFileBrowserLink } from './file-preview-link-open'
 import type { FileBrowserLinkTarget } from './file-preview-link-open'
 import { toast } from 'sonner'
-import {
-  getEditorRenderedPathFromBrowserUrl,
-  isBrowserMarkdownEditorHandoffEnabled
-} from '@/components/browser-pane/describe-page/browser-page-url-display'
-import { openBrowserPathInEditor } from '@/components/browser-pane/navigate/load-browser-guest-url'
+import { handFilePreviewToEditor } from './file-preview-editor-handoff'
 import { absolutePathToFileUri } from '@/components/editor/markdown/link-routing/markdown-internal-links'
 import { getWorkspaceClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
 import { webClientDocPreviewRefusal } from '@/lib/browser/documents/doc-preview-web-client'
@@ -22,6 +18,7 @@ import {
   twinFileBrowserUnsupportedMessage
 } from '@/lib/browser/documents/workspace-file-browser-open-target'
 import { useAppStore } from '@/store/index'
+import { sshHostWithoutServerMessage } from '../../../../../shared/project/host-setup/project-host-setup-target'
 import { findSiblingGroupId } from '../../../../../shared/workspace-layout/tab-groups/tab-group-layout-tree'
 import '../../../../../shared/orca-profiles/constants'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
@@ -87,12 +84,17 @@ export function getWorkspaceFilePreviewPlan(
       reason: 'no-channel'
     }
   }
-  if (connectionId !== null) {
-    return webClientDocPreviewRefusal() ?? { status: 'doc-preview' }
-  }
   // Document preview needs no remote browser/screencast capability.
   if (runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)) {
     return webClientDocPreviewRefusal() ?? { status: 'doc-preview' }
+  }
+  if (connectionId !== null) {
+    // Only an SSH host's Orca server reads its files; a host without one has nothing to preview from.
+    return {
+      status: 'unsupported',
+      message: sshHostWithoutServerMessage(state.sshTargetLabels.get(connectionId) || connectionId),
+      reason: 'no-channel'
+    }
   }
   const availability = getWorkspaceClientCreationActionPolicy(state, worktreeId)['managed-browser']
   if (availability.state !== 'enabled') {
@@ -243,25 +245,16 @@ export function openFileInBrowserTab(
       ...(params.clientLocal ? { browserRuntimeEnvironmentId: null } : {})
     })
   }
-  // Fork: the guest would only hand this document straight back to the editor, so a tab here
-  // would be left parked on the blank page as a stray "New Tab".
-  const editorRenderedPath =
-    plan.status === 'browser-tab' && !params.linkContext
-      ? getEditorRenderedPathFromBrowserUrl(plan.url, {
-          markdownHandoff: isBrowserMarkdownEditorHandoffEnabled(state.settings)
-        })
-      : null
-  if (editorRenderedPath) {
-    // Why: re-read the store — as a handoff fallback this can run long after the click.
-    const fallback = (): void => openPlanned(useAppStore.getState())
-    void openBrowserPathInEditor(editorRenderedPath, params.worktreeId).then((handedOff) => {
-      if (!handedOff) {
-        fallback()
-      }
-    }, fallback)
-    return plan
+  const handedOff = handFilePreviewToEditor({
+    url: plan.status === 'browser-tab' && !params.linkContext ? plan.url : null,
+    worktreeId: params.worktreeId,
+    settings: state.settings,
+    // Re-read the store: as a handoff fallback this can run long after the click.
+    openInBrowser: () => openPlanned(useAppStore.getState())
+  })
+  if (!handedOff) {
+    openPlanned(state)
   }
-  openPlanned(state)
   return plan
 }
 

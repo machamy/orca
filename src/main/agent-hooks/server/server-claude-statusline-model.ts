@@ -1,53 +1,33 @@
-// Fork: the statusline wrapper's model/effort posts for the pane badge
-// (claude-statusline-model-badge.ts). One listener per process, like the server itself.
-import type { ServerResponse } from 'node:http'
+import type { ClaudeStatusLineModel } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-statusline-model'
+import { retainClaudeLeadModel } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-roster-state'
+import type { EnrichedAgentHookEventPayload } from './server-types'
 import { AgentHookServerStatusHookLifecycle } from './server-status-hook-lifecycle'
-import {
-  CLAUDE_STATUSLINE_MODEL_PATHNAME,
-  parseClaudeStatusLineModelBody,
-  type ClaudeStatusLineModelReport
-} from '../../../shared/claude-statusline-model-badge'
 
-let listener: ((report: ClaudeStatusLineModelReport) => void) | null = null
-
-export function setClaudeStatusLineModelListener(
-  next: ((report: ClaudeStatusLineModelReport) => void) | null
-): void {
-  listener = next
-}
-
-/** Answers the wrapper's post; false when the request is not this route. */
-export function handleClaudeStatusLineModelRequest(
-  pathname: string,
-  body: unknown,
-  res: ServerResponse
-): boolean {
-  if (pathname !== CLAUDE_STATUSLINE_MODEL_PATHNAME) {
-    return false
-  }
-  const report = parseClaudeStatusLineModelBody(body)
-  if (report) {
-    listener?.(report)
-  }
-  res.writeHead(204)
-  res.end()
-  return true
-}
-
-/** Fork: the lifecycle reaches the route through `this`, keeping upstream's file to one call. */
-export abstract class AgentHookServerClaudeModelRoute extends AgentHookServerStatusHookLifecycle {
-  /** Upstream's post-owner-init 404 for stale status hooks, then the fork's model route; true = response sent. */
-  protected endBeforeStatusRoutes(
-    statusCurrent: boolean,
-    pathname: string,
-    body: unknown,
-    res: ServerResponse
-  ): boolean {
-    if (!statusCurrent) {
-      res.writeHead(404)
-      res.end()
-      return true
+export abstract class AgentHookServerClaudeStatusLineModel extends AgentHookServerStatusHookLifecycle {
+  /** Claude hooks name the model only at SessionStart; its statusline follows a later /model switch. */
+  protected applyClaudeStatusLineModel(report: ClaudeStatusLineModel): void {
+    const paneKey = this.resolvePaneKeyAlias(report.paneKey)
+    const lead = this.state.claudeLeadStateByPaneKey.get(paneKey)
+    // Another session's statusline must not relabel the conversation that owns the pane.
+    if (!lead || this.state.claudeSessionOwnerByPaneKey.get(paneKey) !== report.sessionId) {
+      return
     }
-    return handleClaudeStatusLineModelRequest(pathname, body, res)
+    this.supersedeStopReplyModel(paneKey)
+    retainClaudeLeadModel(this.state, paneKey, report.model)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Main admits enriched legacy rows; the shared view declares their base event type.
+    const previous = this.state.lastStatusByPaneKey.get(paneKey) as
+      | EnrichedAgentHookEventPayload
+      | undefined
+    if (previous?.payload.agentType !== 'claude' || previous.payload.model === report.model) {
+      return
+    }
+    // Only the label changes: the row keeps its state and clocks, so no transition is reported.
+    const updated = { ...previous, payload: { ...previous.payload, model: report.model } }
+    if (!this.writeLegacyStatusRow(updated)) {
+      return
+    }
+    this.commitStatusRowMutation(previous, updated)
+    this.scheduleStatusPersist()
+    this.emitEnrichedStatus(updated)
   }
 }

@@ -24,6 +24,18 @@ source.
 
 ---
 
+## machamy.33 — upstream `1.4.280` base · 2026-11-28
+
+Merged upstream main past `v1.4.280` (2,377 commits, 48 conflicts). Upstream moved to Electron 45.
+
+- Upstream added following `/model` through the statusline, colliding with the fork's file of the same name. The fork's model-badge route (`/statusline/claude-model`) moved to `server-claude-model-badge-route.ts`, chained on upstream's class. Upstream dropped reading Claude's startup frame; the badge still falls back to it, so it lives on as `claude-terminal-screen-options.ts`.
+- Upstream loads the project and workspace context menus on first open; the Unity items went back into the new menu bodies (`WorktreeContextMenuPopup`, `RepoHeaderProjectActionsMenuContent`). The source-control extension preset followed the filter into `file-filter-controls.tsx`.
+- The Unity seed offer goes straight to the app window instead of through upstream's runtime notifier contract.
+- Updater: with automatic checks off, upstream's team-policy forced checks do not run either, so open-source builds never pull official Orca. Fork updater settings now live in `UpdaterInternalFeedPin`.
+- Upstream added the `user-content-` anchor fallback to the markdown preview, replacing the fork's. Worktree-folder indentation, `!command` shell mode, OAuth token accounts and the markdown handoff were re-applied on upstream's new structure.
+- Upstream cut its test suite; fork cases moved to `*.fork.test.ts` and some deleted fixtures were restored. The terminal cold-restore claim test was dropped because upstream removed the test reset seams it needs.
+- The phone page budget is now upstream's eager budget; the fork's 32 KiB sits there.
+
 ## machamy.32 — upstream `1.4.269` base · 2026-11-23
 
 - **Claude OAuth token accounts:** pasting a `claude setup-token` token (`sk-ant-oat…`) into Settings → Accounts → Claude → `Add API key or token` makes an OAuth token account that uses its subscription and switches like any other account. Claude reads OAuth tokens only from its environment, so the token lives in the account folder's `settings.json` as `env.CLAUDE_CODE_OAUTH_TOKEN`, owner-only (0600), not in the keychain. Syncing the personal settings' `env` into the account keeps the token. Before, such a token pasted as an API key was sent as an API key and failed to authenticate.

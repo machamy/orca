@@ -25,7 +25,7 @@ import type {
   CatalogModel
 } from '../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
 import type { PersistedNativeChatSessionOptions } from '../../../../../shared/native-chat/input/native-chat-session-options'
-import { readClaudeSessionOptionsFromTerminalScreen } from '../../native-chat/session/options/terminal/claude-terminal-session-options'
+import { readClaudeSessionOptionsFromTerminalScreen } from './claude-terminal-screen-options'
 
 export type AgentModelBadgeReading = {
   modelLabel: string

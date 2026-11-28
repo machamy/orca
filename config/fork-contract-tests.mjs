@@ -16,6 +16,9 @@
 
 /** Test files that exist only in the fork. */
 export const FORK_ADDED_TESTS = [
+  'src/renderer/src/components/settings/advanced/ExperimentalPane.fork.test.tsx',
+  'src/main/claude/hooks/claude-status-line-install.fork.test.ts',
+  'src/main/persistence/persistence-cohort-and-identity-migration.fork.test.ts',
   'src/main/claude-accounts/claude-api-key-account.fork.test.ts',
   'src/main/claude-accounts/profiles/routing/claude-profile-router-api-key.fork.test.ts',
   'src/renderer/src/components/editor/markdown-preview-reading-layout.test.ts',
@@ -56,7 +59,6 @@ export const FORK_ADDED_TESTS = [
   'src/shared/agent-model-badge-settings.test.ts',
   'src/renderer/src/components/terminal-pane/agent-model-badge/agent-model-badge-reading.test.ts',
   'src/renderer/src/components/terminal-pane/agent-model-badge/AgentModelBadge.test.tsx',
-  'src/renderer/src/components/editor/rich-markdown/details/rich-markdown-details-keyboard.test.ts',
   'src/renderer/src/components/editor/markdown-limited-html-detection.test.ts',
   'src/renderer/src/components/editor/markdown-preview-sanitize-schemas.test.ts',
   'src/renderer/src/components/editor/markdown/render-mode/markdown-round-trip.test.ts',
@@ -84,7 +86,6 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/components/sidebar/worktree-list/rows/worktree-folder-row.test.tsx',
   'src/renderer/src/components/terminal-pane/cold-restore-resume-bookkeeping.test.ts',
   'src/renderer/src/components/terminal-pane/cold-restore-resume-claim.test.ts',
-  'src/renderer/src/components/terminal-pane/pty-connection/lifecycle/pty-connection-cold-restore-claim.fork.test.ts',
   'src/renderer/src/lib/agent-provider-session-single-owner.test.ts',
   'src/renderer/src/store/slices/worktree-folders.test.ts',
   'src/renderer/src/store/slices/unity-project-repo-probe.test.ts',
@@ -105,14 +106,8 @@ export const FORK_ADDED_TESTS = [
 /** Upstream test files carrying fork-added cases or fork-adjusted expectations. */
 export const FORK_CARRYING_TESTS = [
   'src/main/browser/browser-guest-context-menu.test.ts',
-  'src/main/claude/hooks/claude-status-line-install.test.ts',
-  'src/main/workspaces/removal/local-worktree-filesystem-wsl-banner.wsl.test.ts',
-  'src/main/workspaces/removal/local-worktree-filesystem.test.ts',
-  'src/main/persistence/persistence-cohort-and-identity-migration.test.ts',
   'src/main/updater/lifecycle/main-window-updater.fork-official-checks.test.ts',
-  'src/renderer/src/components/settings/advanced/ExperimentalPane.test.tsx',
   'src/renderer/src/components/worktree-jump-palette-sleeping-filter.test.ts',
-  'src/renderer/src/store/terminals/sleep/store-sleep-pane-hibernation.test.ts',
   'src/shared/file-access/cross-platform-path.test.ts'
 ]
 

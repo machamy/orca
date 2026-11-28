@@ -1,6 +1,7 @@
 import type { Repo } from '../../../shared/repository/repo-types'
 import { OrcaRuntimeWithGroupFolderSetup } from './creation/runtime-group-folder-setup-host'
 import { scheduleUnitySeedAfterLocalWorktreeCreate } from '../runtime-local-worktree-unity-seed'
+import { getTrustedUIRendererWebContents } from '../../ipc/ui'
 
 /** Fork: the create path's Unity seed hook, a class link so workspace-creation.ts carries one fork line. */
 export abstract class OrcaRuntimeWithUnitySeedAfterCreate extends OrcaRuntimeWithGroupFolderSetup {
@@ -10,7 +11,12 @@ export abstract class OrcaRuntimeWithUnitySeedAfterCreate extends OrcaRuntimeWit
       repo,
       worktreePath,
       listWorktrees: () => this.listResolvedWorktrees(),
-      offer: () => this.notifier?.unityAutoSeedOffer?.(repo.id, worktreePath)
+      // Straight to the app window: runtime notifiers are upstream's contract.
+      offer: () =>
+        getTrustedUIRendererWebContents()?.send('ui:unityAutoSeedOffer', {
+          repoId: repo.id,
+          worktreePath
+        })
     })
   }
 

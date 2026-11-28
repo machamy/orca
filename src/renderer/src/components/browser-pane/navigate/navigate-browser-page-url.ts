@@ -1,4 +1,5 @@
 import { issueBrowserGuestNavigation } from '../host-guest/metadata/browser-guest-metadata-cache'
+import { queueKagiPrivateInitialNavigation } from '@/lib/kagi-private-initial-navigation'
 import {
   normalizeBrowserNavigationUrl,
   redactKagiSessionToken
@@ -70,6 +71,10 @@ export function navigateBrowserPageToUrl({
     recoveryNavigationValidationRef.current = recoveryLoadError
       ? { committed: false, started: false, targetUrl: normalizedBrowserModelUrl }
       : null
+    if (webview.dataset.orcaAttachWaiting) {
+      queueKagiPrivateInitialNavigation(browserTabId, targetUrl)
+      webview.dataset.orcaAttachRequestedUrl = normalizedBrowserModelUrl
+    }
     issueBrowserGuestNavigation(webview, () => {
       webview.src = targetUrl
     })

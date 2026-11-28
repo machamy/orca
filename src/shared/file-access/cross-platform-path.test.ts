@@ -5,7 +5,8 @@ import {
   isWslUncPathForLinuxMountedPath,
   normalizeRuntimePathForComparison,
   relativePathInsideRoot,
-  remapPathInsideWorktreeRoot
+  remapPathInsideWorktreeRoot,
+  resolveRuntimePath
 } from './cross-platform-path'
 
 describe('isWslUncPathForCallerLinuxPath', () => {
@@ -138,5 +139,16 @@ describe('cross-platform path containment', () => {
     expect(
       remapPathInsideWorktreeRoot('C:\\wt\\sel', 'C:\\wt\\repo', 'C:\\wt\\sel\\src\\a.ts')
     ).toBe('C:\\wt\\repo\\src\\a.ts')
+  })
+})
+
+describe('resolveRuntimePath', () => {
+  it('keeps the base drive or UNC share for a backslash-rooted target', () => {
+    expect(resolveRuntimePath('C:\\repo', '\\logs\\run.txt')).toBe('C:/logs/run.txt')
+    expect(resolveRuntimePath('\\\\server\\share\\repo', '\\logs\\..\\run.txt')).toBe(
+      '//server/share/run.txt'
+    )
+    // Control: forward-slash-rooted targets keep their existing host-absolute meaning.
+    expect(resolveRuntimePath('C:\\repo', '/home/alice/file.txt')).toBe('/home/alice/file.txt')
   })
 })

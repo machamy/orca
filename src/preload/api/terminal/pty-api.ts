@@ -144,6 +144,12 @@ export type PtyApi = {
     id: string,
     opts?: { keepHistory?: boolean; retainSurface?: boolean; replaced?: boolean }
   ) => Promise<void>
+  /** Whether Agent Sleep may stop this terminal now (main refuses while orchestration mail or a pending
+   *  Dispatch waits), and the handle its pane answers to, kept on the sleep record across restarts. */
+  sleepAdmitted: (
+    id: string,
+    paneKey: string
+  ) => Promise<{ admitted: boolean; terminalHandle: string | null }>
   /** Acknowledge the pane that actually painted the restored frame. */
   ackColdRestore: (id: string, pane?: PaintedRestorePane) => void
   /** Hidden-output recovery painted main's snapshot; retires the hidden-delivery drop latch. */
@@ -179,6 +185,7 @@ export type PtyApi = {
       scanChildProcesses?: boolean
       steadyState?: boolean
       jobMembershipOnly?: boolean
+      foregroundOnly?: boolean
     }
   ) => Promise<TerminalProcessInspection>
   confirmForegroundProcess: (id: string) => Promise<string | null>

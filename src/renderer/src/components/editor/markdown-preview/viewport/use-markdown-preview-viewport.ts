@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, type MutableRefObject } from '
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { resolveMarkdownPreviewAddReviewNoteKey } from '../review/markdown-preview-annotation-shortcut'
 import {
-  decodeMarkdownPreviewAnchor,
+  findMarkdownPreviewAnchorElement,
   getMarkdownPreviewAnchorScrollTop
 } from './markdown-preview-anchor-navigation'
 import { cancelMarkdownPreviewEditorRevealFrames } from '../links/markdown-preview-editor-reveal'
@@ -151,22 +151,7 @@ export function useMarkdownPreviewViewport({
         return false
       }
 
-      const decodedAnchor = decodeMarkdownPreviewAnchor(rawAnchor)
-      // Fork: like GitHub, fall back to the sanitizer's `user-content-` id, which is what
-      // footnote back-links and raw-HTML ids actually carry.
-      const wantedIds = [decodedAnchor, `user-content-${decodedAnchor}`]
-      let target: HTMLElement | null = null
-      for (const wanted of wantedIds) {
-        for (const candidate of body.querySelectorAll<HTMLElement>('[id]')) {
-          if (candidate.id === wanted) {
-            target = candidate
-            break
-          }
-        }
-        if (target) {
-          break
-        }
-      }
+      const target = findMarkdownPreviewAnchorElement(body, rawAnchor)
       if (!target) {
         return false
       }

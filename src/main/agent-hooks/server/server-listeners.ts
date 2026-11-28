@@ -1,4 +1,4 @@
-import { setClaudeStatusLineModelListener } from './server-claude-statusline-model'
+import { setClaudeStatusLineModelListener } from './server-claude-model-badge-route'
 import { cliWriterExecutionMatcher, type CliWriterExecutionMatches } from './cli-writer-observation'
 import type {
   AgentStatusClearIpcPayload,

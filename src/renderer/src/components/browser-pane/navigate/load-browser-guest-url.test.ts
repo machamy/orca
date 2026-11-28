@@ -641,13 +641,19 @@ describe('browser pane guest navigation entry points', () => {
       /\bwebview\.src\s*=/.test(readFileSync(file, 'utf8'))
     )
     expect(assigners.map((file) => basename(file)).sort()).toEqual([
-      'bind-browser-page-webview-listeners.ts',
+      'browser-page-deferred-attach.ts',
       'navigate-browser-page-url.ts',
       'retry-browser-page-load.ts',
       'use-browser-page-webview-url-sync.ts'
     ])
+    // Only the bind step starts a deferred attach, with an address it routed through the loader.
+    const routedBy: Record<string, string> = {
+      'browser-page-deferred-attach.ts': 'bind-browser-page-webview-listeners.ts'
+    }
     for (const file of assigners) {
-      expect(readFileSync(file, 'utf8')).toContain('loadBrowserGuestUrl')
+      const owner = routedBy[basename(file)]
+      const routed = owner ? sources.find((source) => basename(source) === owner) : file
+      expect(routed && readFileSync(routed, 'utf8')).toContain('loadBrowserGuestUrl')
     }
   })
 })

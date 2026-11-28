@@ -34,7 +34,7 @@ export type BrowserPageWebviewNavigationHandlersArgs = {
   webview: Electron.WebviewTag
   browserTabId: string
   browserTabUrl: string
-  invalidateBrowserAnnotationDocumentRef: MutableRefObject<() => void>
+  invalidateBrowserAnnotationDocumentRef: MutableRefObject<(newDocument?: boolean) => void>
   recoveryNavigationValidationRef: MutableRefObject<BrowserPageRecoveryNavigationValidation | null>
   activeLoadFailureRef: MutableRefObject<BrowserLoadError | null>
   lastKnownWebviewUrlRef: MutableRefObject<string | null>
@@ -106,7 +106,7 @@ export function createBrowserPageWebviewNavigationHandlers({
       return
     }
     // Same-URL reloads replace the document too; in-place updates are judged once they commit.
-    invalidateBrowserAnnotationDocumentRef.current()
+    invalidateBrowserAnnotationDocumentRef.current(true)
     setBrowserOverlayViewport(INITIAL_BROWSER_OVERLAY_VIEWPORT)
     // Why: the guest is already leaving the page; a pending editor handoff is stale.
     invalidateBrowserGuestUrlProbe(browserTabId)

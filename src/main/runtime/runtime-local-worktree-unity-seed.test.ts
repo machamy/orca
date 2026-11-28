@@ -87,7 +87,7 @@ describe('worktree create still invokes the Unity auto-seed', () => {
     )
   })
 
-  it('routes the first-time question through the notifier', () => {
-    expect(hookSource).toContain('this.notifier?.unityAutoSeedOffer?.(repo.id, worktreePath)')
+  it('routes the first-time question to the app window', () => {
+    expect(hookSource).toContain("getTrustedUIRendererWebContents()?.send('ui:unityAutoSeedOffer'")
   })
 })

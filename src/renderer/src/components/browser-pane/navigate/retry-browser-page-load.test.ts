@@ -58,7 +58,7 @@ describe('retryBrowserTabLoad', () => {
   })
 
   it('retries a failed load by assigning the attempted URL instead of reload()', () => {
-    const webview = { src: 'chrome-error://chromewebdata/' }
+    const webview = { src: 'chrome-error://chromewebdata/', dataset: {} }
     const onUpdatePageState = vi.fn()
     retryBrowserTabLoad(
       webview as Electron.WebviewTag,
@@ -94,7 +94,7 @@ describe('retryBrowserTabLoad', () => {
       url: 'file:///workspace/sample-project/docs/guide.md'
     } as BrowserPageState
     browserPagesByWorkspace = { 'workspace-1': [retriedPage] }
-    const webview = { src: 'chrome-error://chromewebdata/' }
+    const webview = { src: 'chrome-error://chromewebdata/', dataset: {} }
     const onUpdatePageState = vi.fn()
     retryBrowserTabLoad(webview as Electron.WebviewTag, retriedPage, onUpdatePageState)
 

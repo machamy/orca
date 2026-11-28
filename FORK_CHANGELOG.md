@@ -21,6 +21,18 @@
 
 ---
 
+## machamy.33 — 원본 `1.4.280` 기준 · 2026-11-28
+
+원본 main 을 `v1.4.280` 너머까지 병합했다(2,377커밋, 충돌 48). 원본이 Electron 45 로 올라갔다.
+
+- 원본이 상태줄로 `/model` 변경을 따라가는 기능을 만들어 같은 이름의 파일이 겹쳤다. 포크의 모델 배지 경로(`/statusline/claude-model`)는 `server-claude-model-badge-route.ts` 로 옮겨 원본 클래스 위에 이었다. 원본이 지운 Claude 시작 화면 읽기는 배지가 대체 경로로 쓰므로 `claude-terminal-screen-options.ts` 로 남겼다.
+- 원본이 프로젝트·워크스페이스 우클릭 메뉴를 처음 열 때 불러오게 바꿔, 유니티 메뉴 항목을 새 메뉴 본문(`WorktreeContextMenuPopup`, `RepoHeaderProjectActionsMenuContent`)에 다시 넣었다. 소스 제어 필터의 확장자 프리셋도 원본이 옮긴 `file-filter-controls.tsx` 로 따라갔다.
+- 유니티 시드 제안은 원본의 런타임 알림 계약에 끼우지 않고 앱 창으로 바로 보낸다.
+- 업데이터: 자동 확인이 꺼져 있으면 원본의 팀 정책 강제 확인도 돌지 않는다(오픈소스판이 공식 Orca 를 받지 않게). 포크 업데이터 설정은 `UpdaterInternalFeedPin` 한 곳으로 모았다.
+- 원본이 마크다운 미리보기의 `user-content-` 앵커 대체를 직접 넣어 포크 구현을 내렸다. 워크트리 폴더 들여쓰기·`!명령` 셸 모드·OAuth 토큰 계정·마크다운 핸드오프는 원본의 새 구조에 다시 얹었다.
+- 원본이 테스트를 크게 정리해, 포크 사례는 `*.fork.test.ts` 로 옮기고 지워진 픽스처 일부를 되살렸다. 터미널 콜드 복원 우선권 시험은 원본이 시험용 초기화 함수를 빼서 되살릴 수 없어 뺐다.
+- 폰 페이지 크기 한도는 원본이 즉시 로드 예산으로 바꿔 포크 여유 32KiB 를 그쪽에 둔다.
+
 ## machamy.32 — 원본 `1.4.269` 기준 · 2026-11-23
 
 - **Claude OAuth 토큰 계정:** 설정 → 계정 → Claude 의 `API 키·토큰 추가`에 `claude setup-token`으로 받은 토큰(`sk-ant-oat…`)을 붙여넣으면 OAuth 토큰 계정이 된다. 그 구독으로 쓰고, 상태바 계정 전환에서 다른 계정과 같이 고른다. Claude 는 OAuth 토큰을 환경 변수로만 읽어서, 토큰은 키체인이 아니라 계정 폴더 `settings.json`의 `env.CLAUDE_CODE_OAUTH_TOKEN`에 본인만 읽을 수 있게(0600) 둔다. 개인 설정의 `env`가 바뀌어 계정 설정에 동기화될 때도 토큰은 남긴다. 예전에는 이 토큰을 API 키 칸에 넣으면 API 키로 보내져 인증에 실패했다.

@@ -41,12 +41,6 @@ describe('markdown preview reading layout', () => {
     expect(github).toMatch(/> \.markdown-annotation-block:last-child\s*> :first-child/)
   })
 
-  it('resolves #anchors to the sanitizer-prefixed id, as GitHub does', () => {
-    expect(read('markdown-preview/viewport/use-markdown-preview-viewport.ts')).toContain(
-      '`user-content-${decodedAnchor}`'
-    )
-  })
-
   it('follows the resolved app theme instead of a one-shot media query', () => {
     const foundation = read('markdown-preview/surface/use-markdown-preview-source-foundation.ts')
     expect(foundation).toContain('const isDark = useDocumentDarkTheme()')
