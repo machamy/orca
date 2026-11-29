@@ -35,6 +35,7 @@ import type {
   UpdateInstallTrigger
 } from './updater-state'
 import type { ForkUpdaterOptions } from '../releases/updater-internal-feed-pin'
+import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 
 export type UpdaterSetupOptions = {
   getMainWindow?: () => BrowserWindow | null
@@ -204,10 +205,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (this.activeUpdateSource === 'release') {
-      autoUpdater.setFeedURL({
-        provider: 'generic',
-        url: this.releaseFeedUrl()
-      })
+      autoUpdater.setFeedURL(getGenericUpdateFeedOptions(this.releaseFeedUrl()))
     }
     if (this.autoUpdaterInitialized) {
       return

@@ -1,5 +1,7 @@
 import { app, systemPreferences } from 'electron'
-import { UpdaterInstallExecution } from '../lifecycle/updater-install-execution'
+import { UpdaterReleaseFeed } from './updater-release-feed'
+import type { UpdateCheckVariant } from '../lifecycle/updater-types'
+import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 import { AUTO_UPDATE_CHECK_INTERVAL_MS } from '../lifecycle/updater-state'
 import { requiredMinimumVersion, type TeamUpdatePolicy } from './updater-release-policy'
 
@@ -11,7 +13,7 @@ export type ForkUpdaterOptions = {
   internalUpdateFeedUrl?: string | null
 }
 
-export abstract class UpdaterInternalFeedPin extends UpdaterInstallExecution {
+export abstract class UpdaterInternalFeedPin extends UpdaterReleaseFeed {
   protected configureForkUpdater(opts?: ForkUpdaterOptions): void {
     this.isAutomaticUpdateCheckEnabled = opts?.isAutomaticUpdateCheckEnabled ?? (() => true)
     this.internalUpdateFeedUrl = opts?.internalUpdateFeedUrl ?? null
@@ -41,12 +43,18 @@ export abstract class UpdaterInternalFeedPin extends UpdaterInstallExecution {
     )
   }
 
-  // Fork: internal builds read latest-mac.yml from their build-time folder instead of GitHub releases.
-  protected pinInternalUpdateFeed(): boolean {
+  // Internal builds read latest-mac.yml from their build-time folder instead of GitHub releases.
+  protected override async pinDefaultReleaseFeed(
+    variant: UpdateCheckVariant = 'default'
+  ): Promise<'ready' | 'not-available'> {
+    return this.pinInternalUpdateFeed() ? 'ready' : super.pinDefaultReleaseFeed(variant)
+  }
+
+  private pinInternalUpdateFeed(): boolean {
     if (!this.internalUpdateFeedUrl) {
       return false
     }
-    this.getAutoUpdater().setFeedURL({ provider: 'generic', url: this.internalUpdateFeedUrl })
+    this.getAutoUpdater().setFeedURL(getGenericUpdateFeedOptions(this.internalUpdateFeedUrl))
     return true
   }
 }

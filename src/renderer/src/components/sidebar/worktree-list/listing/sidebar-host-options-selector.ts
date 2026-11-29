@@ -1,4 +1,3 @@
-import { shallow } from 'zustand/shallow'
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { selectEphemeralVmHostLifecycles } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
@@ -12,7 +11,7 @@ import {
 } from '../controls/sidebar-host-options'
 
 export function createSidebarHostOptionsSelector() {
-  let inputs: readonly unknown[] = []
+  let prev: Parameters<typeof buildSidebarHostOptions>[0] | undefined
   let result: SidebarHostOption[] = []
   return (
     state: AppState,
@@ -21,24 +20,26 @@ export function createSidebarHostOptionsSelector() {
     settings: AppState['settings'],
     hostLabelOverrides: Parameters<typeof buildSidebarHostOptions>[0]['hostLabelOverrides']
   ): SidebarHostOption[] => {
-    const nextInputs = [
-      repos,
-      state.sshTargetLabels,
-      state.sshConnectionStates,
-      settings,
-      statuses,
-      state.runtimeEnvironments,
-      hostLabelOverrides,
-      state.wslHostStatuses,
-      selectWslHostsServing(state),
-      state.wslHostServerFiles === 'missing',
-      selectEphemeralVmHostLifecycles(state)
-    ]
-    if (shallow(inputs, nextInputs)) {
+    const wslHostsEnabled = selectWslHostsServing(state)
+    const wslHostServerFilesMissing = state.wslHostServerFiles === 'missing'
+    const ephemeralVmHosts = selectEphemeralVmHostLifecycles(state)
+    if (
+      prev &&
+      prev.repos === repos &&
+      prev.sshTargetLabels === state.sshTargetLabels &&
+      prev.sshConnectionStates === state.sshConnectionStates &&
+      prev.settings === settings &&
+      prev.runtimeStatusByEnvironmentId === statuses &&
+      prev.runtimeEnvironments === state.runtimeEnvironments &&
+      prev.hostLabelOverrides === hostLabelOverrides &&
+      prev.wslHostStatuses === state.wslHostStatuses &&
+      prev.wslHostsEnabled === wslHostsEnabled &&
+      prev.wslHostServerFilesMissing === wslHostServerFilesMissing &&
+      prev.ephemeralVmHosts === ephemeralVmHosts
+    ) {
       return result
     }
-    inputs = nextInputs
-    const next = buildSidebarHostOptions({
+    prev = {
       repos,
       sshTargetLabels: state.sshTargetLabels,
       sshConnectionStates: state.sshConnectionStates,
@@ -47,10 +48,11 @@ export function createSidebarHostOptionsSelector() {
       runtimeStatusByEnvironmentId: statuses,
       hostLabelOverrides,
       wslHostStatuses: state.wslHostStatuses,
-      wslHostsEnabled: selectWslHostsServing(state),
-      wslHostServerFilesMissing: state.wslHostServerFiles === 'missing',
-      ephemeralVmHosts: selectEphemeralVmHostLifecycles(state)
-    })
+      wslHostsEnabled,
+      wslHostServerFilesMissing,
+      ephemeralVmHosts
+    }
+    const next = buildSidebarHostOptions(prev)
     if (!persistedUIValuesEqual(result.map(sidebarHostSemantics), next.map(sidebarHostSemantics))) {
       result = next
     }

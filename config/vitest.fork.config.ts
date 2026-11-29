@@ -14,33 +14,36 @@ import { FORK_CONTRACT_TESTS } from './fork-contract-tests.mjs'
  * Why the projects override: the base config runs per-runtime projects that each
  * carry their own `include`, so a top-level include alone still ran every suite.
  */
-const nodeProjects = (baseConfig.test?.projects ?? []).flatMap((project) =>
-  typeof project === 'object' &&
-  project !== null &&
-  'test' in project &&
-  project.test?.name === 'node'
-    ? [
-        {
-          ...project,
-          test: {
-            ...project.test,
-            include: FORK_CONTRACT_TESTS,
-            // Why: the base node project excludes every file it hands to the shared-worker
-            // project; keeping that exclude silently drops most of the contract.
-            exclude: (project.test.exclude ?? []).filter(
-              (pattern) => !FORK_CONTRACT_TESTS.includes(pattern)
-            )
+export default defineConfig(async (env) => {
+  // The base config is a function of the run, so it is evaluated before its projects are read.
+  const base = typeof baseConfig === 'function' ? await baseConfig(env) : baseConfig
+  const nodeProjects = (base.test?.projects ?? []).flatMap((project) =>
+    typeof project === 'object' &&
+    project !== null &&
+    'test' in project &&
+    project.test?.name === 'node'
+      ? [
+          {
+            ...project,
+            test: {
+              ...project.test,
+              include: FORK_CONTRACT_TESTS,
+              // Why: the base node project excludes every file it hands to the shared-worker
+              // project; keeping that exclude silently drops most of the contract.
+              exclude: (project.test.exclude ?? []).filter(
+                (pattern: string) => !FORK_CONTRACT_TESTS.includes(pattern)
+              )
+            }
           }
-        }
-      ]
-    : []
-)
-
-export default defineConfig({
-  ...baseConfig,
-  test: {
-    ...baseConfig.test,
-    include: FORK_CONTRACT_TESTS,
-    projects: nodeProjects
+        ]
+      : []
+  )
+  return {
+    ...base,
+    test: {
+      ...base.test,
+      include: FORK_CONTRACT_TESTS,
+      projects: nodeProjects
+    }
   }
 })

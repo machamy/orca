@@ -18,6 +18,7 @@ import { AgentModelBadgeExperimentalSetting } from './AgentModelBadgeExperimenta
 import { BrowserMarkdownHandoffExperimentalSetting } from './BrowserMarkdownHandoffExperimentalSetting'
 import { EphemeralVmsExperimentalSetting } from '../virtual-machines/recipes/EphemeralVmsExperimentalSetting'
 import { AppRailExperimentalSetting } from '../../app-rail/AppRailExperimentalSetting'
+import { ActivityCenterExperimentalSetting } from '../../activity/settings/ActivityCenterExperimentalSetting'
 import { WslHostsExperimentalSetting } from '../wsl/hosts/WslHostsExperimentalSetting'
 import { wslHostsAvailable } from '../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
 import {
@@ -70,6 +71,9 @@ export function ExperimentalPane({
     getExperimentalSearchEntry().agentModelBadge
   ])
   const showAppRail = matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().appRail])
+  const showActivityCenter = matchesSettingsSearch(searchQuery, [
+    getExperimentalSearchEntry().activityCenter
+  ])
   const agentHibernationEnabled = settings.experimentalAgentHibernation === true
   // Use the planner’s clamped millisecond value/default while editing minutes.
   const agentHibernationIdleMinutes = Math.round(
@@ -363,6 +367,10 @@ export function ExperimentalPane({
 
         {showAppRail ? (
           <AppRailExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        ) : null}
+
+        {showActivityCenter ? (
+          <ActivityCenterExperimentalSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
 
         <EphemeralVmsExperimentalSetting settings={settings} updateSettings={updateSettings} />

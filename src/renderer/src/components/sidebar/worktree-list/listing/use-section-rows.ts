@@ -24,7 +24,6 @@ import {
   scopeHostSectionCollapse
 } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
 import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import { collectRenderedSidebarRowKeys } from './rendered-row-keys'
 import {
   mergeDraggedHostSectionOrder,
   orderHostSectionOptions
@@ -33,20 +32,19 @@ import type { ExecutionHostRegistryEntry } from '../../../../../../shared/execut
 import { createSidebarHostLabelsSelector } from '../controls/sidebar-host-options'
 import { createSidebarHostOptionsSelector } from './sidebar-host-options-selector'
 import { selectPendingWorktreeCreationKeys } from './pending-worktree-creation-keys'
+const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 const EMPTY_WORKSPACE_STATUSES: SectionRowsArgs['workspaceStatuses'] = []
+const EMPTY_PENDING_CREATIONS: { creationId: string; repoId: string }[] = []
 
 export function useSidebarSectionRows(args: SectionRowsArgs) {
   const { repos, worktrees, repoMap, defaultHostId } = args
   const lineageParentIdentities = useAppStoreWithHostStatuses(selectSidebarLineageParentIdentities)
   const workspaceHostOrder = useAppStore((s) => s.workspaceHostOrder)
-  const setWorkspaceHostOrder = useAppStore((s) => s.setWorkspaceHostOrder)
+  const { setWorkspaceHostOrder } = getAppStoreState()
 
   // Why: manual header order is bound to state.repos; Recent/Smart derive order from the sorted worktree stream.
-  const repoOrder = useMemo(
-    () => getLogicalRepoOrderRankById(repos.map((repo) => repo.id)),
-    [repos]
-  )
   const allRepoIds = useMemo(() => repos.map((r) => r.id), [repos])
+  const repoOrder = useMemo(() => getLogicalRepoOrderRankById(allRepoIds), [allRepoIds])
   const placeholderRepoIds = useEmptyProjectPlaceholderRepoIds({
     groupBy: args.groupBy,
     repos,
@@ -62,13 +60,15 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   )
   const pendingCreations = useMemo(
     () =>
-      pendingCreationKeys.map((key) => {
-        const separator = key.indexOf(' ')
-        return {
-          creationId: key.slice(0, separator),
-          repoId: key.slice(separator + 1)
-        }
-      }),
+      pendingCreationKeys.length === 0
+        ? EMPTY_PENDING_CREATIONS
+        : pendingCreationKeys.map((key) => {
+            const separator = key.indexOf(' ')
+            return {
+              creationId: key.slice(0, separator),
+              repoId: key.slice(separator + 1)
+            }
+          }),
     [pendingCreationKeys]
   )
   const hostLabelOverrides = useMemo(
@@ -237,11 +237,6 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     orderedHostOptions,
     rows
   ])
-  const renderedSidebarRowKeys = useMemo(
-    () => collectRenderedSidebarRowKeys(sectionRows),
-    [sectionRows]
-  )
-
   const headerHostOptions: readonly ExecutionHostRegistryEntry[] = hostOptions
   return {
     occurrencePlan: rowPlan.occurrencePlan,
@@ -249,7 +244,6 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     effectiveCollapsedGroups,
     rows,
     sectionRows,
-    renderedSidebarRowKeys,
     allRepoIds,
     placeholderRepoIds,
     handleReorderHostSections,

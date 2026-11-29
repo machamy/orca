@@ -6,6 +6,7 @@ import { INTERNAL_UPDATE_FEED_URL, IS_INTERNAL_BUILD } from '../../../shared/int
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { logStartupMilestone } from '../../startup/diagnostics/startup-diagnostics'
 import { normalizeUpdateDelayDays } from '../../../shared/updater/update-delay'
+import { isReleaseChannel } from '../../../shared/updater/release-channel'
 import {
   getActiveTeamCapabilities,
   getActiveTeamProfileScope,
@@ -86,7 +87,10 @@ export function buildUpdaterSetupOptions(
     setDismissedUpdateNudgeId: (id) => {
       void nativeSettings.requestCoreWrite({ kind: 'ui', updates: { dismissedUpdateNudgeId: id } })
     },
-    getReleaseChannelOverride: () => nativeSettings.getUI().releaseChannelOverride ?? null,
+    getReleaseChannelOverride: () => {
+      const override = nativeSettings.getUI().releaseChannelOverride
+      return isReleaseChannel(override) ? override : null
+    },
     getTeamUpdatePolicy: () =>
       policy.applyEmergencyUpdateFloor(
         getActiveTeamCapabilities()?.teamPolicy,

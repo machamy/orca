@@ -10,9 +10,10 @@ import { isMissingUpdateManifestFailure } from './updater-fallback'
 import { releaseSelectionPolicy } from './updater-release-policy'
 import { ReleaseFeedPreflightError, type CheckFailureSource } from '../lifecycle/updater-state'
 import type { UpdateCheckVariant } from '../lifecycle/updater-types'
-import { UpdaterInternalFeedPin } from './updater-internal-feed-pin'
+import { UpdaterInstallExecution } from '../lifecycle/updater-install-execution'
+import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 
-export abstract class UpdaterReleaseFeed extends UpdaterInternalFeedPin {
+export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
   protected clearPrereleaseFallbackContextIfSettled(): void {
     if (
       this.pendingPrereleaseFallback?.fallbackResultHandled &&
@@ -117,9 +118,6 @@ export abstract class UpdaterReleaseFeed extends UpdaterInternalFeedPin {
     variant: UpdateCheckVariant = 'default'
   ): Promise<'ready' | 'not-available'> {
     const attemptId = this.activeUpdateCheckAttemptId
-    if (this.pinInternalUpdateFeed()) {
-      return 'ready'
-    }
     // Pin the concrete tag because latest/download can move between check and download; stable checks exclude prereleases.
     const currentVersion = app.getVersion()
     const team = this.getTeamUpdatePolicy?.()
@@ -288,7 +286,7 @@ export abstract class UpdaterReleaseFeed extends UpdaterInternalFeedPin {
       `[updater] prerelease manifest missing for ${primaryTag}; retrying once against ${url}`
     )
     const autoUpdater = this.getAutoUpdater()
-    autoUpdater.setFeedURL({ provider: 'generic', url })
+    autoUpdater.setFeedURL(getGenericUpdateFeedOptions(url))
     this.userInitiatedCheck = Boolean(userInitiated)
     this.backgroundCheckLaunchPending = !userInitiated
     this.armUpdateCheckStallTimer(attemptId)

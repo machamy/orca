@@ -24,6 +24,16 @@ source.
 
 ---
 
+## machamy.34 — upstream `1.4.282` base · 2026-11-29
+
+Merged upstream main again (490 commits, 16 conflicts).
+
+- Upstream redrew the Claude account list as cards; the fork's API key and OAuth token account display (key suffix, no "Sign in again") sits on the new card.
+- Upstream moved card agent-row host ownership to `worktree-agent-host-ownership.ts`; the fork's `paneHostServesCardHost` is exported from there.
+- Upstream moved sidebar section building to `sidebar-row-plan-sections.ts`; the fork's repo-path-checkout-first ordering went with it.
+- Update feeds go through upstream's Windows ARM64 `getGenericUpdateFeedOptions`. The fork updater class now sits after the release feed, so upstream's file carries no fork lines.
+- Upstream's vitest config became a function; the fork gate config evaluates it.
+
 ## machamy.33 — upstream `1.4.280` base · 2026-11-28
 
 Merged upstream main past `v1.4.280` (2,377 commits, 48 conflicts). Upstream moved to Electron 45.

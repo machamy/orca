@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { isDefaultCheckoutWorkspace } from '../../../../../../shared/worktree/visibility/ownership'
 import { useWorkspaceReferenceDetails } from '../review/use-workspace-reference-details'
-import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
+import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import { summarizeWorkspaceReviewChecks } from '../../../../../../shared/workspace-attachments/workspace-review-checks'
 import { canShowWorkspaceDeleteQuickAction } from '../../workspace-actions/deletion/workspace-delete-quick-action'
 import { useWorktreeCardDetailsHoverControl } from '../details/worktree-card-details-hover-state'
@@ -16,17 +16,17 @@ import { useWorktreeCardWorkspaceActions } from './use-worktree-card-workspace-a
 import { useAutoNameFailure } from '../identity/use-auto-name-failure'
 
 export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
-  const { worktree, repo, compactLine } = props
+  const { worktree, repo, compactLine, renameRowKey } = props
   // Why the repo path and not `isMainWorktree`: git's main worktree moves to the
   // displaced checkout after a default-worktree switch, so the star, the delete
   // guard and the primary badge would follow the wrong row.
   const isDefaultCheckout = isDefaultCheckoutWorkspace(worktree, repo)
-  const foundation = useWorktreeCardFoundation({ worktree, repo, compactLine })
+  const foundation = useWorktreeCardFoundation({ worktree, repo, compactLine, renameRowKey })
   const review = useWorktreeCardReviewDetails({
     worktree,
     repo,
     settings: foundation.settings,
-    projectGroups: foundation.projectGroups,
+    hasProjectGroups: foundation.hasProjectGroups,
     cardProps: foundation.cardProps,
     newCardStyle: foundation.newCardStyle
   })
@@ -81,7 +81,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     hoverDetailsOpen
   )
   const reviewChecks = summarizeWorkspaceReviewChecks(
-    getWorkspaceAttachments(worktree),
+    getReadonlyWorkspaceAttachments(worktree),
     referenceDetails
   )
 
