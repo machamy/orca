@@ -40,6 +40,7 @@ const HOST = [
   'peerMailReturned',
   'mcpServersChanged',
   'workspaceCleanupRunFinished',
+  'unityAutoSeedOffer',
   'restartOffersChanged',
   'sleepingMailChanged',
   'accountSelectedElsewhere',
