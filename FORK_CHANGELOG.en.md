@@ -24,6 +24,13 @@ source.
 
 ---
 
+## machamy.35 — upstream `1.4.282` base · 2026-12-11
+
+No upstream merge. Fixes Claude API key and OAuth token accounts, which did not work.
+
+- **Could not add one (machamy.33–34):** upstream moved the account IPC to lazy registration and the fork's `claudeAccounts:addApiKey` was missing from its channel list, so adding failed with `No handler registered`. The channel is listed again, with a fork test that fails if one goes missing.
+- **Could not select a saved one (machamy.29–34):** upstream's login check refused pasted-key and token accounts as "sign in again". They are now exempt. The fork test's keychain mock had been hiding this and is fixed too.
+
 ## machamy.34 — upstream `1.4.282` base · 2026-11-29
 
 Merged upstream main again (490 commits, 16 conflicts).

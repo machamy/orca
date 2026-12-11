@@ -237,7 +237,10 @@ export class ClaudeAccountSelection {
       const summary = this.summarize(account)
       if (
         summary.needsSignIn ||
-        (summary.home && !summary.runsOnSystemDefault && (await accountHoldsNoLogin(summary.home)))
+        (summary.home &&
+          !summary.runsOnSystemDefault &&
+          !usesSavedClaudeCredential(account.authMethod) &&
+          (await accountHoldsNoLogin(summary.home)))
       ) {
         throw new Error(CLAUDE_ACCOUNT_NEEDS_SIGN_IN_MESSAGE)
       }

@@ -22,7 +22,8 @@ vi.mock('../macos-keychain/generic-password', () => ({
   execSecurityCommand: async () => {
     throw new Error('The specified item could not be found in the keychain.')
   },
-  isKeychainNotFoundError: () => true
+  isKeychainNotFoundError: () => true,
+  readKeychainPassword: async () => null
 }))
 
 const KEY = 'sk-ant-api03-orcaForkTestKey_000000000000'
@@ -206,6 +207,9 @@ describe('Claude API key accounts (fork)', () => {
     expect(settings.apiKeyHelper).toBeUndefined()
     expect(statSync(file).mode & 0o777).toBe(0o600)
     expect(JSON.stringify(h.store.getSettings())).not.toContain(TOKEN)
+    await expect(h.selection.select(account.id)).resolves.toMatchObject({
+      activeAccountId: account.id
+    })
   })
 
   it('keeps an account token, owner-only, when the personal settings env changes', () => {
