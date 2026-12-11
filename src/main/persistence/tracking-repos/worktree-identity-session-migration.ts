@@ -10,7 +10,7 @@ import {
   isWorktreeHostIdentity
 } from '../../../shared/worktree/host-qualified-identity'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
-import { remapPathInsideWorktreeRoot } from '../../../shared/file-access/cross-platform-path'
+import { rebasePathInsideRoot } from '../../../shared/file-access/cross-platform-path'
 import { repointRowArrays, repointRowRecord } from './worktree-identity-row-repoint'
 import { mergeReKeyedValue } from './worktree-identity-rekey-merge'
 
@@ -76,7 +76,7 @@ export function migrateWorkspaceSessionWorktreeIdentity(
   // root; leaving them makes a restart hydrate the moved workspace at the old checkout.
   const remapPathValue = (value: string): string =>
     oldWorktreePath && newWorktreePath
-      ? (remapPathInsideWorktreeRoot(oldWorktreePath, newWorktreePath, value) ?? value)
+      ? (rebasePathInsideRoot(value, oldWorktreePath, newWorktreePath) ?? value)
       : value
   setField(
     'tabsByWorktree',
@@ -184,7 +184,10 @@ export function migrateWorkspaceSessionWorktreeIdentity(
   if (session.activeWorktreeId === oldWorktreeId) {
     setField('activeWorktreeId', newWorktreeId)
   }
-  if (session.activeWorkspaceKey === oldWorkspaceKey) {
+  if (
+    session.activeWorkspaceKey === oldWorkspaceKey ||
+    session.activeWorkspaceKey === oldWorktreeId
+  ) {
     setField('activeWorkspaceKey', newWorkspaceKey)
   }
   // Pane/tab/environment-keyed rows still carry worktree IDs in values; explicit typed fields retain census coverage.

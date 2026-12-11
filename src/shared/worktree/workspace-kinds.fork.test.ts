@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isDefaultBranchWorkspaceAtRepoPath } from './visibility/workspace-kinds'
 
 function makeWorktree(id: string, isMainWorktree = false) {
-  return { path: `/tmp/${id}`, branch: 'refs/heads/main', isMainWorktree }
+  return { path: `/tmp/${id}`, branch: 'refs/heads/main', head: 'abc1234', isMainWorktree }
 }
 
 describe('isDefaultBranchWorkspaceAtRepoPath', () => {

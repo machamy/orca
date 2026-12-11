@@ -5,13 +5,11 @@ import { useAppStore } from '@/store'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import './delete-worktree-flow'
 import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
-import { isProjectFolderRow } from '../../../../../../shared/worktree/visibility/ownership'
-import { getWorktreeDeleteErrorToShow } from './worktree-delete-error-display'
+import { getDeleteDialogRowKind } from './delete-dialog-row-kind'
+import { resolveWorktreeDeleteDialogError } from './worktree-delete-error-display'
 import { getWorkspaceDeleteLineage } from './workspace-delete-lineage'
-import {
-  DeleteWorktreeKeepChildren,
-  DeleteWorktreeLineageReview
-} from './DeleteWorktreeLineageReview'
+import { DeleteWorktreeKeepChildren } from './DeleteWorktreeKeepChildren'
+import { DeleteWorktreeLineageReview } from './DeleteWorktreeLineageReview'
 import { DeleteWorktreeDialogFooter } from './DeleteWorktreeDialogFooter'
 import { DeleteWorktreeDialogHeading } from './DeleteWorktreeDialogDescription'
 import { DeleteWorktreeTargetPreview } from './DeleteWorktreeTargetPreview'
@@ -22,8 +20,7 @@ import {
   countFolderWorkspaceDeletes,
   getDeleteWorktreeDialogCopy,
   getDeleteWorktreeDialogTitle,
-  getDeleteWorktreeLineageDialogDescription,
-  isFolderWorkspaceDelete as getIsFolderWorkspaceDelete
+  getDeleteWorktreeLineageDialogDescription
 } from './delete-worktree-dialog-copy'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -104,7 +101,8 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
   })
   const repoMap = useMemo(() => new Map(repos.map((repo) => [repo.id, repo])), [repos])
   const isBatchDelete = worktreeIds.length > 1
-  const isFolderWorkspaceDelete = !isBatchDelete && getIsFolderWorkspaceDelete(repoMap, worktree)
+  const soleTarget = isBatchDelete ? null : worktree
+  const { isFolderWorkspaceDelete, isMainWorktree } = getDeleteDialogRowKind(repoMap, soleTarget)
   const deleteCopy = getDeleteWorktreeDialogCopy(
     {
       isBatchDelete,
@@ -116,15 +114,17 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
   )
   const deleteStateByWorktreeId = useAppStore((s) => s.deleteStateByWorktreeId)
   const lineageDelete = useMemo(
-    () =>
+    (): ReturnType<typeof getWorkspaceDeleteLineage> =>
       !isBatchDelete && worktree
         ? getWorkspaceDeleteLineage(worktree, allWorktrees, worktreeLineageById)
-        : { descendants: [], directChildren: [], deleteAllTargets: [] },
+        : {
+            descendants: [],
+            directChildren: [],
+            deleteAllTargets: [],
+            lineageParentIdentityByIdentity: new Map()
+          },
     [allWorktrees, isBatchDelete, worktree, worktreeLineageById]
   )
-  // Git cannot remove the project-folder row (git main, or the repo-path checkout after a switch); block it before the force-delete dead end.
-  const isMainWorktree =
-    !isBatchDelete && worktree != null && isProjectFolderRow(worktree, repoMap.get(worktree.repoId))
   const childWorkspaceCount = lineageDelete.descendants.length
   const {
     preserveChildrenSelected,
@@ -182,14 +182,25 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     [deleteTargets]
   )
   const unsavedFiles = useRemovalUnsavedFiles(unsavedTargets, isOpen)
-  const deleteError = !isBatchDelete ? getWorktreeDeleteErrorToShow(worktree, deleteState, t) : null
   const canForceDelete = !isBatchDelete && (deleteState?.canForceDelete ?? false)
+  const dialogError = resolveWorktreeDeleteDialogError({
+    isMainWorktree,
+    isBatchDelete,
+    detachError,
+    worktree,
+    deleteState,
+    t
+  })
   const gitStatusByWorktreeIdentity = useDeleteWorktreeStatusHydration({
     isOpen,
     deleteTargets,
     visibleTargets: worktrees,
     repoMap
   })
+  const directChildIdentities = useMemo(
+    () => new Set(lineageDelete.directChildren.map(getWorktreeHostIdentity)),
+    [lineageDelete.directChildren]
+  )
   const atRiskLocalFilesByIdentity = useDeleteWorktreeAtRiskLocalFiles({
     isOpen,
     deleteTargets,
@@ -282,6 +293,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     runLineageDeleteAll({
       deleteAllTargetCount: lineageDelete.deleteAllTargets.length,
       lineageDeleteIdentities,
+      lineageParentIdentityByIdentity: lineageDelete.lineageParentIdentityByIdentity,
       resolveConfirmedTargets,
       forceOnConfirm,
       onForceDeleted: handleForceDeletedFromToast,
@@ -305,15 +317,12 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     },
     t
   )
-  const errorToShow = isMainWorktree ? null : (detachError ?? deleteError)
-  const error = errorToShow ? (
-    <DeleteWorktreeError message={errorToShow} canForceDelete={canForceDelete && !detachError} />
-  ) : null
+  const error = dialogError ? <DeleteWorktreeError {...dialogError} /> : null
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent
-        size={hasLineageReview ? 'review' : isBatchDelete ? 'list' : 'confirm'}
+        size={hasLineageReview ? 'form' : isBatchDelete ? 'list' : 'confirm'}
         surface="security"
         scrollable
         busy={isDeleting || isSavingForcePreference || isDetachingChildren}
@@ -334,6 +343,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
             key={getWorktreeHostIdentity(worktree)}
             parent={worktree}
             descendants={lineageDelete.descendants}
+            directChildIdentities={directChildIdentities}
             repoMap={repoMap}
             dirtyChanges={dirtyChanges}
             atRiskLocalFilesByIdentity={atRiskLocalFilesByIdentity}
@@ -365,13 +375,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
           />
         ) : null}
 
-        {hasLineageReview && error ? (
-          <div className="scrollbar-sleek max-h-1/4 shrink-0 space-y-2 overflow-y-auto">
-            {error}
-          </div>
-        ) : (
-          error
-        )}
+        {error}
 
         <DeleteWorktreeDialogFooter
           start={

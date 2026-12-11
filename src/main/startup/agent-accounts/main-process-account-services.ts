@@ -1,8 +1,10 @@
-import { broadcastClaudeStatusLineModel } from '../../agent-hooks/claude-statusline-model-broadcast'
+import { join } from 'node:path'
+import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
 import { registerForkIpcHandlers } from '../fork-ipc-handlers'
 import { installProviderAccountCatalogWarmup } from '../../providers/accounts/provider-account-catalog-warmup'
 import { createDesktopCodexSessionMigration } from '../../codex/history/backfill/desktop-codex-session-migration'
 import { KeybindingService } from '../../keybindings/keybinding-service'
+import { getUnavailableKeybindingActionIds } from '../../../shared/keybindings/keybinding-feature-gates'
 import { createProviderAccountServices } from '../../providers/accounts/provider-account-services'
 import {
   hasOpenCodeGoApiKey,
@@ -10,6 +12,8 @@ import {
   saveOpenCodeGoApiKey
 } from '../../opencode/accounts/opencode-go-api-key-store'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
+import { setAgentBrowserUseEnabledResolver } from '../../browser/browser-team-policy'
+import { setGiteaApiBaseUrlResolver } from '../../gitea/auth-config'
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
 import type { DesktopCore } from '../../core-desktop/desktop-core'
 import type { Store } from '../../persistence/loading-store/store'
@@ -40,7 +44,9 @@ export async function initializeMainProcessAccountServices(
   )
   const services = createProviderAccountServices(store, {
     codexAccountLifecycle: { onHostSystemDefaultSelected: core.codexSessionMigration.requestRun },
-    setClaudeStatusLineListener: (listener) => agentHookServer.setClaudeStatusLineListener(listener)
+    setClaudeStatusLineListener: (listener) =>
+      agentHookServer.setClaudeStatusLineListener(listener),
+    readingsFilePath: join(getCanonicalUserDataPath(), 'orca-usage-readings.json')
   })
   core.rateLimits = services.rateLimits
   core.codexRuntimeHome = services.codexRuntimeHome
@@ -73,7 +79,6 @@ export async function initializeMainProcessAccountServices(
   // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
   core.codexSessionMigration.scheduleInitialRun()
   installProviderAccountCatalogWarmup(store)
-  agentHookServer.setClaudeStatusLineModelListener(broadcastClaudeStatusLineModel)
   registerForkIpcHandlers()
   await store.migrateLegacyOpenCodeGoApiKey({
     has: hasOpenCodeGoApiKey,
@@ -89,11 +94,14 @@ export async function initializeMainProcessAccountServices(
         ? store.getSettings().searchKeybindingSeed
         : store.getSettings().nonMacSearchKeybindingSeed) === 'legacy',
     getFloatingWorkspaceShortcutsActive: () =>
-      areFloatingWorkspaceShortcutsActive(store.getSettings())
+      areFloatingWorkspaceShortcutsActive(store.getSettings()),
+    getUnavailableActionIds: () => getUnavailableKeybindingActionIds(store.getSettings())
   })
   // Map first, then the predicate committed with it, so guests never pair a stale map with it.
   browserManager.setSettingsResolver(() => ({
     keybindings: core.keybindings?.getOverrides(),
     floatingWorkspaceShortcutsActive: core.keybindings?.committedFloatingWorkspaceShortcutsActive()
   }))
+  setAgentBrowserUseEnabledResolver(() => store.getSettings().agentBrowserUseEnabled !== false)
+  setGiteaApiBaseUrlResolver(() => store.getSettings().giteaApiBaseUrl)
 }

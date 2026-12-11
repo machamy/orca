@@ -14,6 +14,8 @@ export const STRUCTURED_AGENT_SESSION_SHELL_COMMAND_METHODS = [
   defineMethod({
     name: 'agentSession.shellCommand',
     permission: 'workspace',
+    // A share recipient must never run a shell on the host.
+    share: 'not-shared',
     params: ShellCommandParams,
     handler: async (params, ctx) => {
       requireStructuredCapability(ctx)

@@ -22,10 +22,15 @@ describe('markdown preview reading layout', () => {
   })
 
   it('styles the preview body with GitHub markdown colors, loaded after the base sheet', () => {
-    const main = read('../../assets/main.css')
-    expect(main.indexOf("@import './markdown-preview-github.css';")).toBeGreaterThan(
-      main.indexOf("@import './markdown-preview.css';")
-    )
+    for (const file of [
+      './markdown-preview/surface/MarkdownPreviewSurface.tsx',
+      './markdown-preview/render-tree/MarkdownPreviewBody.tsx'
+    ]) {
+      const source = read(file)
+      const base = source.indexOf("import '@/assets/markdown-preview.css'")
+      expect(base).toBeGreaterThanOrEqual(0)
+      expect(source.indexOf("import '@/assets/markdown-preview-github.css'")).toBeGreaterThan(base)
+    }
     const github = read('../../assets/markdown-preview-github.css')
     // GitHub light canvas/text and dark-default canvas/text.
     for (const color of ['#ffffff', '#1f2328', '#0d1117', '#f0f6fc']) {

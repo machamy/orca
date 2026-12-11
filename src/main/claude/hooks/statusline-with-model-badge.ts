@@ -6,6 +6,8 @@ import {
   restoreModelBadgeStatusLine
 } from './statusline-model-badge-wrapper'
 
+export { restoreModelBadgeStatusLine }
+
 /** Fork: upstream's managed status line, then the model-badge wrapper around whatever the slot holds. */
 export function installBadgedStatusLine(
   config: HooksConfig,

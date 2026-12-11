@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { isDefaultCheckoutWorkspace } from '../../../../../../shared/worktree/visibility/ownership'
 import { useWorkspaceReferenceDetails } from '../review/use-workspace-reference-details'
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
@@ -54,9 +54,17 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     comment: showComment,
     ports: showPorts
   } = foundation.cardDetails
-  const shouldRefreshHostedReview = foundation.newCardStyle ? showStatus : showPR
+  // Why: PR focused (v1) draws the PR in its status lane, so the Status toggle owns its refresh.
+  const shouldRefreshHostedReview =
+    foundation.newCardStyle && !foundation.newCardStyleV2 ? showStatus : showPR
   const detailsHoverControl = useWorktreeCardDetailsHoverControl()
-  const hoverDetailsOpen = detailsHoverControl.hoverOpen
+  // Counted: a card's PR and Linear icon hovers each read reference details while open.
+  const [openReferenceHovers, setOpenReferenceHovers] = useState(0)
+  const reportReferenceHoverOpen = useCallback(
+    (open: boolean) => setOpenReferenceHovers((count) => Math.max(0, count + (open ? 1 : -1))),
+    []
+  )
+  const hoverDetailsOpen = detailsHoverControl.hoverOpen || openReferenceHovers > 0
   const { closeHover } = detailsHoverControl
   const { setTitleRenaming: setFoundationTitleRenaming } = foundation
   // The details hover stays mounted (held shut) while renaming; close it so it can't reopen when the rename ends.
@@ -132,9 +140,9 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     canShowWorkspaceDeleteQuickAction({
       deleteModifierPressed: linked.deleteModifierPressed,
       isDeleting: linked.isDeleting,
-      // Why not git's flag alone: after a default-worktree switch the repo-path row
-      // is a linked worktree, but deleting it still deletes the project folder.
-      isMainWorktree: worktree.isMainWorktree || isDefaultCheckout
+      // Why not git's flag alone: the repo-path row can be a linked worktree, and deleting it still deletes the project folder.
+      isMainWorktree: worktree.isMainWorktree || isDefaultCheckout,
+      isRuntimeUnreachable: foundation.isRuntimeDisconnected || foundation.isRuntimeKnownUnreachable
     })
   const workspaceActions = useWorktreeCardWorkspaceActions({
     worktree,
@@ -176,6 +184,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     linkedAzureDevOpsPR: review.linkedAzureDevOpsPR,
     linkedGiteaPR: review.linkedGiteaPR,
     newCardStyle: foundation.newCardStyle,
+    newCardStyleV2: foundation.newCardStyleV2,
     compactCards: foundation.compactCards,
     cardDetails: foundation.cardDetails,
     agentActivityDisplayMode: foundation.agentActivityDisplayMode,
@@ -193,6 +202,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     setTitleRenaming,
     detailsHoverControl,
     isDefaultCheckout,
+    reportReferenceHoverOpen,
     autoNameFailure,
     referenceDetails,
     reviewChecks,

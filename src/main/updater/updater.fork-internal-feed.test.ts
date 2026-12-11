@@ -39,7 +39,11 @@ const JUST_CHECKED_AT = Date.UTC(2026, 10, 1)
 function expectOnlyInternalFeed(): void {
   expect(autoUpdaterMock.setFeedURL).toHaveBeenCalled()
   for (const [feed] of autoUpdaterMock.setFeedURL.mock.calls) {
-    expect(feed).toEqual({ provider: 'generic', url: INTERNAL_FEED })
+    expect(feed).toEqual({
+      provider: 'generic',
+      url: INTERNAL_FEED,
+      useMultipleRangeRequest: false
+    })
   }
   expect(fetchNewerReleaseTagsWithReadiness).not.toHaveBeenCalled()
 }
@@ -101,7 +105,8 @@ describe('updater internal feed (fork)', () => {
 
     expect(autoUpdaterMock.setFeedURL).toHaveBeenCalledWith({
       provider: 'generic',
-      url: 'https://github.com/stablyai/orca/releases/latest/download'
+      url: 'https://github.com/stablyai/orca/releases/latest/download',
+      useMultipleRangeRequest: false
     })
   })
 

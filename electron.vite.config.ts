@@ -1,21 +1,32 @@
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
-import { createRequire } from 'node:module'
+import { internalUpdateFeedDefine } from './config/build-plugins/internal-update-feed-define'
 import { resolve } from 'node:path'
 import { defineConfig, type UserConfig } from 'electron-vite'
-import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createInheritedOrcaIdentityFirstGuardPlugin } from './config/build-plugins/inherited-orca-identity-banner'
 import { createMainCjsEntryShimPlugin } from './config/build-plugins/main-cjs-entry-shim'
+import { createMainChunkBudgetGuardPlugin } from './config/build-plugins/main-chunk-budget-guard'
+import { createMainChunkGrouping } from './config/build-plugins/main-chunk-groups'
 import { createMainEntryPostBanner } from './config/build-plugins/main-entry-post-banner'
+import { createLayoutOwnerBannerGuardPlugin } from './config/build-plugins/layout-owner-banner'
+import {
+  createDarkBuildMarkerPlugin,
+  darkBuildDefinesWithFold,
+  layoutOwnerSwitchFoldPlugins
+} from './config/build-plugins/layout-owner-switch-fold'
 import {
   createSandboxedScriptBundlesPlugin,
   ONE_BYTE_UNMINIFIED_OUTPUT
 } from './config/build-plugins/sandboxed-script-bundles'
 import { createMainLocaleSubsetPlugin } from './config/build-plugins/main-locale-subset'
+import { createMainEnglishSourceGuardPlugin } from './config/build-plugins/main-english-source-guard'
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
+import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
+import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wasm-assets'
+import { createPierreHighlightsCoreAliasPlugin } from './config/build-plugins/pierre-highlights-core-alias'
 import { createProcessHostDevRebuildPlugin } from './config/build-plugins/process-host-dev-rebuild'
 import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cache-retention'
 import { MAIN_BUILD_ENTRY_POINTS } from './config/build-plugins/main-build-entry-points'
@@ -46,29 +57,9 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
   typeof orcaDiagnosticsTokenUrl === 'string' && orcaDiagnosticsTokenUrl.length > 0
     ? JSON.stringify(orcaDiagnosticsTokenUrl)
     : 'null'
-const orcaInternalUpdateFeedUrl = process.env.ORCA_INTERNAL_UPDATE_FEED_URL
-const ORCA_INTERNAL_UPDATE_FEED_URL_LITERAL =
-  typeof orcaInternalUpdateFeedUrl === 'string' && orcaInternalUpdateFeedUrl.length > 0
-    ? JSON.stringify(orcaInternalUpdateFeedUrl)
-    : 'null'
 
-const darkBuildSwitches: {
-  darkBuildDefines: () => Record<string, string>
-  darkBuildMarkers: () => { fileName: string; text: string }[]
-} = createRequire(import.meta.url)('./config/dark-build-switches.cjs')
-const DARK_BUILD_DEFINES = darkBuildSwitches.darkBuildDefines()
-
-/** Marks a dark switched-on main build so packaging refuses it. */
-function createDarkBuildMarkerPlugin(): Plugin {
-  return {
-    name: 'orca-dark-build-marker',
-    generateBundle() {
-      for (const marker of darkBuildSwitches.darkBuildMarkers()) {
-        this.emitFile({ type: 'asset', fileName: marker.fileName, source: marker.text })
-      }
-    }
-  }
-}
+const DARK_BUILD_DEFINES = darkBuildDefinesWithFold()
+const LAYOUT_OWNER_FOLD_PLUGINS = layoutOwnerSwitchFoldPlugins()
 
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.
 const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(resolveBuildSourceCommit())
@@ -187,11 +178,12 @@ function createStartupDiagnosticsBanner(chunkName: string): string {
 
 // Dev-only unminified main bundle exposes function names in V8 profiles; releases and pnpm build never read this flag.
 const MAIN_MINIFY: 'oxc' | false = process.env.ORCA_UNMINIFIED_MAIN === '1' ? false : 'oxc'
+const mainChunkGrouping = createMainChunkGrouping()
 
 export const electronViteConfig: UserConfig = {
   main: {
     // A Vite `pre` plugin: Rollup-level plugins only see ids Vite's resolver leaves unresolved.
-    plugins: [createSucraseUnusedTransformersPlugin()],
+    plugins: [...LAYOUT_OWNER_FOLD_PLUGINS, createSucraseUnusedTransformersPlugin()],
     build: {
       // Use Rolldown’s in-process oxc minifier; esbuild mode depends on an undeclared hoisted package.
       minify: MAIN_MINIFY,
@@ -218,17 +210,22 @@ export const electronViteConfig: UserConfig = {
           charset: 'ascii',
           format: 'cjs',
           entryFileNames: '[name].js',
-          chunkFileNames: 'chunks/[name]-[hash].js',
+          chunkFileNames: mainChunkGrouping.chunkFileNames,
+          codeSplitting: mainChunkGrouping.codeSplitting,
           postBanner: (chunk) => createMainEntryPostBanner(chunk, createStartupDiagnosticsBanner)
         },
         plugins: [
+          mainChunkGrouping.plugin,
+          createMainChunkBudgetGuardPlugin(),
           createPlainNodeEntryGuardPlugin(),
           createInheritedOrcaIdentityFirstGuardPlugin(),
+          createLayoutOwnerBannerGuardPlugin(),
           createMainCjsEntryShimPlugin(),
           createProcessHostDevRebuildPlugin(),
           createDarkBuildMarkerPlugin(),
           createSandboxedScriptBundlesPlugin(),
-          createMainLocaleSubsetPlugin()
+          createMainLocaleSubsetPlugin(),
+          createMainEnglishSourceGuardPlugin()
         ]
       }
     },
@@ -236,7 +233,7 @@ export const electronViteConfig: UserConfig = {
       ORCA_BUILD_IDENTITY: ORCA_BUILD_IDENTITY_LITERAL,
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
-      ORCA_INTERNAL_UPDATE_FEED_URL: ORCA_INTERNAL_UPDATE_FEED_URL_LITERAL,
+      ...internalUpdateFeedDefine,
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
       ...DARK_BUILD_DEFINES
     },
@@ -251,7 +248,10 @@ export const electronViteConfig: UserConfig = {
     }
   },
   preload: {
+    plugins: LAYOUT_OWNER_FOLD_PLUGINS,
+    define: DARK_BUILD_DEFINES,
     build: {
+      minify: MAIN_MINIFY,
       externalizeDeps: false,
       rollupOptions: { output: ONE_BYTE_UNMINIFIED_OUTPUT }
     }
@@ -260,7 +260,7 @@ export const electronViteConfig: UserConfig = {
     // Shared node_modules installs must not share dependency optimization state across worktrees.
     cacheDir: resolve('.cache/vite/renderer'),
     define: {
-      ORCA_INTERNAL_UPDATE_FEED_URL: ORCA_INTERNAL_UPDATE_FEED_URL_LITERAL,
+      ...internalUpdateFeedDefine,
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
       ...DARK_BUILD_DEFINES
     },
@@ -276,14 +276,20 @@ export const electronViteConfig: UserConfig = {
       }
     },
     plugins: [
+      ...LAYOUT_OWNER_FOLD_PLUGINS,
       react(reactPluginOptions()),
       tailwindcss(),
       createKatexWoff2OnlyPlugin(),
+      createMinifyLocaleJsonPlugin(),
       createPdfjsViewerAssetsPlugin(),
+      // The 6.5 KB emitter stays inlined: a .wasm loader needs a top-level await, which splits every renderer chunk.
+      createInlinedWasmAssetsPlugin({ keepInlined: ['pierre-highlights-emitter'] }),
+      createPierreHighlightsCoreAliasPlugin(),
       createViteCacheRetentionPlugin()
     ],
     worker: {
       format: 'es',
+      plugins: () => [createInlinedWasmAssetsPlugin()],
       rollupOptions: {
         output: { charset: 'ascii' }
       }
@@ -294,7 +300,7 @@ export const electronViteConfig: UserConfig = {
       chunkSizeWarningLimit: RENDERER_CHUNK_SIZE_WARNING_LIMIT_KB,
       modulePreload: { polyfill: true },
       minify: 'oxc',
-      target: 'es2020',
+      target: 'es2022',
       // Give pop-out dashboard its own HTML/React root with shared preload API; retain index or overriding input drops electron-vite’s default entry.
       rollupOptions: {
         // Shared chunks must not import HTML entries that mount another React root.

@@ -105,16 +105,17 @@ function buildWslWorkspaceLayouts(
 }
 
 export function classifyWorktreeOwnership(args: {
-  repo: Repo
+  repo: Pick<Repo, 'path' | 'worktreeBasePath'>
   worktree: Pick<Worktree, 'path' | 'isMainWorktree'>
   meta?: WorktreeMeta
+  hasStrongOrcaMeta?: boolean
   settings: Pick<GlobalSettings, 'workspaceDir' | 'nestWorkspaces' | 'workspaceDirHistory'>
   knownOrcaLayouts: OrcaWorkspaceLayout[]
   agentScratchWorktreePathMatcher?: AgentScratchWorktreePathMatcher
   worktreeVisibilitySourceMatcher?: WorktreeVisibilitySourceMatcher
   visibilitySource?: ReturnType<WorktreeVisibilitySourceMatcher>
 }): WorktreeOwnership {
-  if (hasStrongOrcaMetadata(args.meta)) {
+  if (args.hasStrongOrcaMeta ?? hasStrongOrcaMetadata(args.meta)) {
     return 'orca-managed'
   }
 
@@ -272,7 +273,7 @@ export function isRepoPathEntryPoint(
   return repo ? areRuntimePathsEqual(worktree.path, repo.path) : worktree.isMainWorktree
 }
 
-function hasStrongOrcaMetadata(meta: WorktreeMeta | undefined): boolean {
+export function hasStrongOrcaMetadata(meta: WorktreeMeta | undefined): boolean {
   return Boolean(
     meta?.orcaCreatedAt ||
     meta?.orcaCreationWorkspaceLayout ||

@@ -24,6 +24,16 @@ source.
 
 ---
 
+## machamy.36 — upstream `1.4.304` base · 2026-12-11
+
+Merged upstream main (4,246 commits, 52 conflicts). Not deployed yet.
+
+- **API key and token accounts are never picked by automatic account switching.** Upstream now moves to the next account at a usage limit. A key account named after the subscription's email could qualify, so the fork rules these accounts out to avoid unnoticed API charges.
+- Upstream makes every RPC declare its share scope. The fork's `!command` runs a shell on the host, so it is closed to share recipients.
+- Upstream split automatic updates into off/notify/auto. Outside internal builds the fork lowers auto to notify, so official Orca never installs over the fork.
+- Upstream moved card-style settings to Appearance and the markdown preview CSS into component imports; the fork's parts moved with them.
+- Seven upstream files that fork code pushed past the line limit now use fork modules or upstream's own functions (`rebasePathInsideRoot`, `savedClaudeManagedAccountSummary`).
+
 ## machamy.35 — upstream `1.4.282` base · 2026-12-11
 
 No upstream merge. Fixes Claude API key and OAuth token accounts, which did not work.

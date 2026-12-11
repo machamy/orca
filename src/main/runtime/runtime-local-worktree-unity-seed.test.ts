@@ -70,6 +70,10 @@ describe('worktree create still invokes the Unity auto-seed', () => {
     join(__dirname, 'workspaces', 'workspace-creation-unity-seed.ts'),
     'utf8'
   )
+  const windowSource = readFileSync(
+    join(__dirname, '..', 'window', 'runtime-window-lifecycle.ts'),
+    'utf8'
+  )
 
   it('keeps the fork seed link in the create class chain', () => {
     expect(createSource).toContain('extends OrcaRuntimeWithUnitySeedAfterCreate')
@@ -88,6 +92,7 @@ describe('worktree create still invokes the Unity auto-seed', () => {
   })
 
   it('routes the first-time question to the app window', () => {
-    expect(hookSource).toContain("getTrustedUIRendererWebContents()?.send('ui:unityAutoSeedOffer'")
+    expect(hookSource).toContain('this.notifier?.unityAutoSeedOffer?.(')
+    expect(windowSource).toContain("send('ui:unityAutoSeedOffer', offer)")
   })
 })

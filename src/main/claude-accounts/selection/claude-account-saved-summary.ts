@@ -2,27 +2,13 @@ import type {
   ClaudeManagedAccount,
   ClaudeManagedAccountSummary
 } from '../../../shared/agent-accounts/managed-account-types'
-import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import { getManagedAccountDisplayName } from '../../../shared/agent-accounts/managed-account-display-names'
+import { savedClaudeManagedAccountSummary } from './observed-claude-managed-login'
 
-/** The account summary from saved fields alone, before any login folder is read. */
+/** Fork: upstream's saved summary plus the pasted key's last characters. */
 export function savedClaudeAccountSummary(
   account: ClaudeManagedAccount,
-  displayNames: GlobalSettings['managedAccountDisplayNames']
+  displayNames: Parameters<typeof savedClaudeManagedAccountSummary>[1]
 ): ClaudeManagedAccountSummary {
-  const displayName = getManagedAccountDisplayName(displayNames, 'claude', account.id)
-  return {
-    id: account.id,
-    email: account.email,
-    ...(displayName ? { displayName } : {}),
-    managedAuthRuntime: account.managedAuthRuntime ?? 'host',
-    wslDistro: account.wslDistro ?? null,
-    authMethod: account.authMethod ?? 'unknown',
-    ...(account.apiKeyHint ? { apiKeyHint: account.apiKeyHint } : {}),
-    organizationUuid: account.organizationUuid ?? null,
-    organizationName: account.organizationName ?? null,
-    createdAt: account.createdAt,
-    updatedAt: account.updatedAt,
-    lastAuthenticatedAt: account.lastAuthenticatedAt
-  }
+  const summary = savedClaudeManagedAccountSummary(account, displayNames)
+  return account.apiKeyHint ? { ...summary, apiKeyHint: account.apiKeyHint } : summary
 }

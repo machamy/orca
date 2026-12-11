@@ -1,4 +1,3 @@
-import { setClaudeStatusLineModelListener } from './server-claude-model-badge-route'
 import { cliWriterExecutionMatcher, type CliWriterExecutionMatches } from './cli-writer-observation'
 import type {
   AgentStatusClearIpcPayload,
@@ -118,8 +117,6 @@ export abstract class AgentHookServerListeners extends AgentHookServerAgentIdent
     this.onClaudeStatusLine = listener
   }
 
-  readonly setClaudeStatusLineModelListener = setClaudeStatusLineModelListener
-
   subscribeStatusChanges(listener: (statuses: AgentHookStatusChangeEntry[]) => void): () => void {
     this.statusChangeListeners.add(listener)
     return () => {
@@ -213,8 +210,13 @@ export abstract class AgentHookServerListeners extends AgentHookServerAgentIdent
     }
   }
 
-  getStatusSnapshot(): AgentStatusIpcPayload[] {
-    return this.combinedStatusEntries().map(toAgentStatusIpcPayload)
+  getStatusSnapshot(options?: { excludeEndedProviderSessions?: boolean }): AgentStatusIpcPayload[] {
+    const entries = options?.excludeEndedProviderSessions
+      ? this.combinedStatusEntries().filter(
+          (entry) => !(entry.providerSessionOnly && entry.agentPresence?.ended)
+        )
+      : this.combinedStatusEntries()
+    return entries.map(toAgentStatusIpcPayload)
   }
 
   /** Include metadata-only provider identities. */

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getRuntimePathBasename,
   isPathInsideOrEqual,
   normalizeRuntimePathForComparison,
   relativePathInsideRoot,
-  remapPathInsideWorktreeRoot,
+  rebasePathInsideRoot,
   resolveRuntimePath
 } from './cross-platform-path'
 import { isWslUncPathForCallerLinuxPath, isWslUncPathForLinuxMountedPath } from './wsl-path-aliases'
@@ -129,15 +130,13 @@ describe('cross-platform path containment', () => {
   })
 
   it('remaps a path from inside one worktree root to another', () => {
-    expect(remapPathInsideWorktreeRoot('/sel', '/repo', '/sel/packages/app')).toBe(
-      '/repo/packages/app'
+    expect(rebasePathInsideRoot('/sel/packages/app', '/sel', '/repo')).toBe('/repo/packages/app')
+    expect(rebasePathInsideRoot('/sel', '/sel', '/repo')).toBe('/repo')
+    expect(rebasePathInsideRoot('/elsewhere/file', '/sel', '/repo')).toBeNull()
+    expect(rebasePathInsideRoot('/selfish/file', '/sel', '/repo')).toBeNull()
+    expect(rebasePathInsideRoot('C:\\wt\\sel\\src\\a.ts', 'C:\\wt\\sel', 'C:\\wt\\repo')).toBe(
+      'C:\\wt\\repo\\src\\a.ts'
     )
-    expect(remapPathInsideWorktreeRoot('/sel', '/repo', '/sel')).toBe('/repo')
-    expect(remapPathInsideWorktreeRoot('/sel', '/repo', '/elsewhere/file')).toBeNull()
-    expect(remapPathInsideWorktreeRoot('/sel', '/repo', '/selfish/file')).toBeNull()
-    expect(
-      remapPathInsideWorktreeRoot('C:\\wt\\sel', 'C:\\wt\\repo', 'C:\\wt\\sel\\src\\a.ts')
-    ).toBe('C:\\wt\\repo\\src\\a.ts')
   })
 })
 
@@ -149,5 +148,23 @@ describe('resolveRuntimePath', () => {
     )
     // Control: forward-slash-rooted targets keep their existing host-absolute meaning.
     expect(resolveRuntimePath('C:\\repo', '/home/alice/file.txt')).toBe('/home/alice/file.txt')
+  })
+})
+
+describe('getRuntimePathBasename', () => {
+  it('extracts the final segment across POSIX, Windows, trailing-separator, and root-only paths', () => {
+    expect(getRuntimePathBasename('a1/task-2824')).toBe('task-2824')
+    expect(getRuntimePathBasename('a1/task-2824///')).toBe('task-2824')
+    expect(getRuntimePathBasename('C:\\dir\\sub\\file.ts\\\\')).toBe('file.ts')
+    expect(getRuntimePathBasename('task-only')).toBe('task-only')
+    expect(getRuntimePathBasename('///\\\\')).toBe('')
+    expect(getRuntimePathBasename('')).toBe('')
+  })
+
+  it('keeps backslashes in absolute POSIX names but splits them in Windows and relative paths', () => {
+    expect(getRuntimePathBasename('/home/u/report\\draft.txt')).toBe('report\\draft.txt')
+    expect(getRuntimePathBasename('/home/u/dir\\/')).toBe('dir\\')
+    expect(getRuntimePathBasename('\\\\wsl.localhost\\Ubuntu\\home\\a.txt')).toBe('a.txt')
+    expect(getRuntimePathBasename('docs\\a.txt')).toBe('a.txt')
   })
 })

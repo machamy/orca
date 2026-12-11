@@ -111,6 +111,8 @@ export function buildWorktreeRenameState(
     expandedDirs: (dirs: Set<string>) => remapExpandedDirsUnderRoot(roots, dirs),
     fileSearchStateByWorktree: (searchState: AppState['fileSearchStateByWorktree'][string]) => ({
       ...searchState,
+      // The search draft stays keyed by the old id, so the renamed record must not claim it.
+      active: false,
       resultOwner: searchState.resultOwner ? withNewWorktreeId(searchState.resultOwner) : null
     })
   }

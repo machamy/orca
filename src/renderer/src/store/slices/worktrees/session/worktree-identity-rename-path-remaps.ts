@@ -1,11 +1,11 @@
 import type { AppState } from '../../../types'
-import { remapPathInsideWorktreeRoot } from '../../../../../../shared/file-access/cross-platform-path'
+import { rebasePathInsideRoot } from '../../../../../../shared/file-access/cross-platform-path'
 
 type RootPair = { oldWorktreePath: string | undefined; newWorktreePath: string | undefined }
 
 function remapInsideRoot({ oldWorktreePath, newWorktreePath }: RootPair, path: string) {
   return oldWorktreePath && newWorktreePath
-    ? remapPathInsideWorktreeRoot(oldWorktreePath, newWorktreePath, path)
+    ? rebasePathInsideRoot(path, oldWorktreePath, newWorktreePath)
     : null
 }
 

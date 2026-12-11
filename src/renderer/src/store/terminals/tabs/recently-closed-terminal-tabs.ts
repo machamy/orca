@@ -1,7 +1,7 @@
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
 import { runtimeEnvironmentIdForWorkspaceOwner } from '@/lib/workspace/ownership/resolve-owner'
-import { remapPathInsideWorktreeRoot } from '../../../../../shared/file-access/cross-platform-path'
+import { rebasePathInsideRoot } from '../../../../../shared/file-access/cross-platform-path'
 import {
   restoreRecentlyClosedTabPosition,
   type RecentlyClosedTabPosition
@@ -36,15 +36,10 @@ export function remapClosedTerminalTabSnapshotCwds(
   newWorktreePath: string
 ): ClosedTerminalTabSnapshot[] {
   return snapshots.map((snapshot) => {
-    if (!snapshot.startupCwd) {
-      return snapshot
-    }
-    const remapped = remapPathInsideWorktreeRoot(
-      oldWorktreePath,
-      newWorktreePath,
-      snapshot.startupCwd
-    )
-    return remapped === null ? snapshot : { ...snapshot, startupCwd: remapped }
+    const startupCwd =
+      snapshot.startupCwd &&
+      rebasePathInsideRoot(snapshot.startupCwd, oldWorktreePath, newWorktreePath)
+    return startupCwd ? { ...snapshot, startupCwd } : snapshot
   })
 }
 

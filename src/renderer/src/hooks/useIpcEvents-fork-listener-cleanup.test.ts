@@ -9,6 +9,14 @@ import {
   stubAuxiliaryModules
 } from './ipc-events/agent-status/ipc-events-agent-status-window-test-fixtures'
 
+/** Upstream's own `on*` listeners only need to register and unregister here. */
+function withNoopListeners(group: Record<string, unknown>): Record<string, unknown> {
+  return new Proxy(group, {
+    get: (target, key) =>
+      Reflect.get(target, key) ?? (String(key).startsWith('on') ? () => () => {} : undefined)
+  })
+}
+
 /**
  * Fork contract: the two fork UI listeners registered through
  * registerForkUiIpcListeners are torn down by useIpcEvents' own effect cleanup
@@ -52,9 +60,11 @@ describe('useIpcEvents fork listener cleanup', () => {
 
     const offerUnsub = vi.fn()
     const win = buildWindowApi({ onSet: () => () => {} }) as unknown as {
-      api: { ui: Record<string, unknown> }
+      api: Record<'ui' | 'app' | 'sharedBotHosts', Record<string, unknown>>
     }
-    win.api.ui.onUnityAutoSeedOffer = () => offerUnsub
+    win.api.ui = withNoopListeners({ ...win.api.ui, onUnityAutoSeedOffer: () => offerUnsub })
+    win.api.app = withNoopListeners(win.api.app ?? {})
+    win.api.sharedBotHosts = withNoopListeners({ list: async () => ({ hosts: [] }) })
     vi.stubGlobal('window', win)
 
     const { useIpcEvents } = await import('./useIpcEvents')

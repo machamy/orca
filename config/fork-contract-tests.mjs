@@ -17,6 +17,7 @@
 /** Test files that exist only in the fork. */
 export const FORK_ADDED_TESTS = [
   'src/main/ipc/accounts/lazy-claude-accounts-handlers.fork.test.ts',
+  'src/main/providers/accounts/next-account-saved-credential.fork.test.ts',
   'src/renderer/src/components/settings/advanced/ExperimentalPane.fork.test.tsx',
   'src/main/claude/hooks/claude-status-line-install.fork.test.ts',
   'src/main/persistence/persistence-cohort-and-identity-migration.fork.test.ts',
