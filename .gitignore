@@ -111,6 +111,8 @@ docs/**
 !docs/mobile-terminal-shortcut-bar.md
 # Fork-only reference docs (upstream trimmed its own list)
 !docs/reference/local-mac-build-asar-integrity.md
+!docs/connectors/
+!docs/connectors/**
 
 .stably/*
 !.stably/docs/

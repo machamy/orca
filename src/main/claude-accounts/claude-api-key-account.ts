@@ -84,9 +84,22 @@ export class ClaudeApiKeyAccounts {
     return selection.list()
   }
 
-  /** Removes the saved key after its account is gone; the folder removal already took a non-macOS key file. */
-  async forget(accountId: string, accountHome: string): Promise<void> {
-    await deleteClaudeApiKey(accountId, accountHome, this.deps.platform)
+  /** Removes the account, then its saved key; the folder removal already took a non-macOS key file. */
+  async remove(accountId: string): Promise<ClaudeRateLimitAccountsState> {
+    const { selection, runtimeAuth } = this.deps
+    const apiKeyHome =
+      selection.findAccount(accountId)?.authMethod === 'api-key'
+        ? runtimeAuth.router.accountHome(accountId)
+        : null
+    const next = await selection.remove(accountId)
+    if (apiKeyHome) {
+      await deleteClaudeApiKey(accountId, apiKeyHome, this.deps.platform).catch(
+        (error: unknown) => {
+          console.warn('[claude-accounts] Could not delete a removed account API key:', error)
+        }
+      )
+    }
+    return next
   }
 
   private async discard(accountId: string, accountHome: string): Promise<void> {

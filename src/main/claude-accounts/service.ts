@@ -65,7 +65,9 @@ export class ClaudeAccountService {
       },
     private readonly runLoginCommand = runClaudeCommandProcess
   ) {
-    this.mutations = new HostAccountMutationQueue('claude', store)
+    this.mutations = new HostAccountMutationQueue('claude', store, (id) =>
+      runtimeAuth.router.coveredBySystemDefault(id)
+    )
     this.selection = new ClaudeAccountSelection(store, rateLimits, runtimeAuth, (outcome) =>
       this.selectionSettled(outcome)
     )
@@ -176,19 +178,7 @@ export class ClaudeAccountService {
   removeAccount(accountId: string): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin()
     return this.serializeMutation(() =>
-      this.trackSelection(async () => {
-        const apiKeyHome =
-          this.selection.findAccount(accountId)?.authMethod === 'api-key'
-            ? this.runtimeAuth.router.accountHome(accountId)
-            : null
-        const next = await this.selection.remove(accountId)
-        if (apiKeyHome) {
-          await this.apiKeyAccounts.forget(accountId, apiKeyHome).catch((error: unknown) => {
-            console.warn('[claude-accounts] Could not delete a removed account API key:', error)
-          })
-        }
-        return next
-      })
+      this.trackSelection(() => this.apiKeyAccounts.remove(accountId))
     )
   }
 

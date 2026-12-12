@@ -7,12 +7,15 @@ import { absolutePathToFileUri } from '@/components/editor/markdown/link-routing
 import { getWorkspaceClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
 import { webClientDocPreviewRefusal } from '@/lib/browser/documents/doc-preview-web-client'
 import { useCallback } from 'react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { basename } from '@/lib/path'
-import { getConnectionIdForFileFromState } from '@/lib/workspace/ownership/connection-owner-resolution'
+import {
+  getConnectionIdForFileFromState,
+  getConnectionIdForWorktreeCopy
+} from '@/lib/workspace/ownership/connection-owner-resolution'
 import { activateBrowserWorkspaceTab } from '@/lib/browser/workspace/browser-workspace-tab-activation'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { isTwinWorkspace } from '@/lib/workspace/ownership/resolve-owner'
+import { isTwinWorkspace, resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
 import {
   remoteFileBrowserUnsupportedMessage,
   twinFileBrowserUnsupportedMessage
@@ -32,6 +35,7 @@ import type {
   BrowserOpenOutcome
 } from '../navigation/browser-link-destination'
 import type { AppState } from '@/store/types'
+import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { CreateBrowserTabOptions } from '@/store/slices/browser/browser-slice-contract'
 
 export type PreviewableLanguage = 'html'
@@ -62,20 +66,28 @@ export function getWorkspaceFilePreviewPlan(
   state: AppState,
   worktreeId: string,
   filePath: string,
-  clientLocal = false
+  clientLocal = false,
+  /** The host whose copy holds the file, when the caller knows it; it settles an id several hosts share. */
+  hostId?: ExecutionHostId
 ): WorkspaceFilePreviewPlan {
   if (clientLocal) {
     return getLocalFilePreviewPlan(state, worktreeId, filePath)
   }
-  // Why: a twin reads as "no server" below, which would open this machine's copy of the path.
-  if (isTwinWorkspace(state, worktreeId)) {
+  const named = hostId ? resolveOwner(state, { workspaceId: worktreeId, hostId }) : null
+  // A named host picks a copy only when this desktop reads it itself: a paired server's document grant still resolves the bare id.
+  const copyHostId =
+    named?.kind === 'resolved' && named.owner.endpoint.kind !== 'environment' ? hostId : undefined
+  // Why: a twin no host settles reads as "no server" below, which would open this machine's copy of the path.
+  if (!copyHostId && isTwinWorkspace(state, worktreeId)) {
     return {
       status: 'unsupported',
       message: twinFileBrowserUnsupportedMessage(),
       reason: 'no-channel'
     }
   }
-  const connectionId = getConnectionIdForFileFromState(state, worktreeId, filePath)
+  const connectionId = copyHostId
+    ? getConnectionIdForWorktreeCopy(state, worktreeId, copyHostId)
+    : getConnectionIdForFileFromState(state, worktreeId, filePath)
   if (connectionId === undefined) {
     // Unresolved ownership cannot choose a channel; local fallback would read a remote path on this machine.
     return {
@@ -85,7 +97,7 @@ export function getWorkspaceFilePreviewPlan(
     }
   }
   // Document preview needs no remote browser/screencast capability.
-  if (runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)) {
+  if (!copyHostId && runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)) {
     return webClientDocPreviewRefusal() ?? { status: 'doc-preview' }
   }
   if (connectionId !== null) {
@@ -110,9 +122,10 @@ export function getWorkspaceFilePreviewPlan(
 export function canShowWorkspaceFileBrowserAction(
   state: AppState,
   worktreeId: string,
-  filePath: string
+  filePath: string,
+  hostId?: ExecutionHostId
 ): boolean {
-  const plan = getWorkspaceFilePreviewPlan(state, worktreeId, filePath)
+  const plan = getWorkspaceFilePreviewPlan(state, worktreeId, filePath, false, hostId)
   return plan.status !== 'unsupported'
 }
 
@@ -204,6 +217,8 @@ export function openFileInBrowserTab(
     clientLocal?: boolean
     linkContext?: BrowserLinkOpenContext
     onLinkOutcome?: (outcome: BrowserOpenOutcome) => void
+    /** Fork: the editor-handoff fallback opens the browser tab itself. */
+    skipEditorHandoff?: boolean
   }
 ): WorkspaceFilePreviewPlan {
   const state = useAppStore.getState()
@@ -211,57 +226,47 @@ export function openFileInBrowserTab(
     state,
     params.worktreeId,
     params.filePath,
-    params.clientLocal
+    params.clientLocal,
+    // A link open matches the file's host itself and still refuses a twin.
+    params.linkContext ? undefined : params.fileExecutionHostId
   )
   if (plan.status === 'unsupported') {
     params.onLinkOutcome?.({ status: 'unsupported' })
     return plan
   }
-  const openPlanned = (state: AppState): void => {
-    if (params.linkContext) {
-      void openPlannedFileBrowserLink(state, params, plan, params.linkContext, (current) => {
-        const currentPlan = getWorkspaceFilePreviewPlan(
-          current,
-          params.worktreeId,
-          params.filePath,
-          params.clientLocal
-        )
-        return (
-          currentPlan.status === plan.status &&
-          (currentPlan.status !== 'browser-tab' ||
-            (plan.status === 'browser-tab' && currentPlan.url === plan.url))
-        )
-      }).then((outcome) => params.onLinkOutcome?.(outcome))
-      return
-    }
-    if (plan.status === 'doc-preview') {
-      openDocPreviewTab(
-        state,
-        { ...params, activate: true },
-        { targetGroupId: params.targetGroupId }
+  const reopen = () => openFileInBrowserTab({ ...params, skipEditorHandoff: true })
+  if (handFilePreviewToEditor(plan, params, state.settings, reopen)) {
+    return plan
+  }
+  if (params.linkContext) {
+    void openPlannedFileBrowserLink(state, params, plan, params.linkContext, (current) => {
+      const currentPlan = getWorkspaceFilePreviewPlan(
+        current,
+        params.worktreeId,
+        params.filePath,
+        params.clientLocal
       )
-      return
-    }
+      return (
+        currentPlan.status === plan.status &&
+        (currentPlan.status !== 'browser-tab' ||
+          (plan.status === 'browser-tab' && currentPlan.url === plan.url))
+      )
+    }).then((outcome) => params.onLinkOutcome?.(outcome))
+    return plan
+  }
+  if (plan.status === 'doc-preview') {
+    openDocPreviewTab(state, { ...params, activate: true }, { targetGroupId: params.targetGroupId })
+    return plan
+  }
 
-    // Same pane as the doc-preview branch: a folder workspace's attached repo opens in the folder.
-    state.createBrowserTab(params.placementWorkspaceId ?? params.worktreeId, plan.url, {
-      title: plan.title,
-      ...(params.targetGroupId ? { targetGroupId: params.targetGroupId } : {}),
-      activate: true,
-      // Why null: this plan is only a desktop file: URL; a remote placement host could not read it.
-      browserRuntimeEnvironmentId: null
-    })
-  }
-  const handedOff = handFilePreviewToEditor({
-    url: plan.status === 'browser-tab' && !params.linkContext ? plan.url : null,
-    worktreeId: params.placementWorkspaceId ?? params.worktreeId,
-    settings: state.settings,
-    // Re-read the store: as a handoff fallback this can run long after the click.
-    openInBrowser: () => openPlanned(useAppStore.getState())
+  // Same pane as the doc-preview branch: a folder workspace's attached repo opens in the folder.
+  state.createBrowserTab(params.placementWorkspaceId ?? params.worktreeId, plan.url, {
+    title: plan.title,
+    ...(params.targetGroupId ? { targetGroupId: params.targetGroupId } : {}),
+    activate: true,
+    // Why null: this plan is only a desktop file: URL; a remote placement host could not read it.
+    browserRuntimeEnvironmentId: null
   })
-  if (!handedOff) {
-    openPlanned(state)
-  }
   return plan
 }
 

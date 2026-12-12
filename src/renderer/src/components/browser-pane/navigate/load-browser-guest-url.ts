@@ -1,9 +1,7 @@
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { getConnectionIdForFileFromState } from '@/lib/workspace/ownership/connection-owner-resolution'
-import {
-  isPathInsideWorktree,
-  toWorktreeRelativePath
-} from '../../../../../shared/terminal/links/terminal-links'
+import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
+import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { canOpenMarkdownPreview } from '@/components/editor/view-mode/markdown-preview-controls'
 import { useAppStore } from '@/store'
@@ -206,13 +204,11 @@ async function probeBrowserPathHandoff(
 
     let relativePath = editorRenderedPath
     // Why: a link out of the project keeps its absolute path, so it reads as user-named.
-    if (
-      workspaceRootPath &&
-      !stat.escapesWorktree &&
-      isPathInsideWorktree(editorRenderedPath, workspaceRootPath)
-    ) {
+    if (workspaceRootPath && !stat.escapesWorktree) {
       relativePath =
-        toWorktreeRelativePath(editorRenderedPath, workspaceRootPath) ?? editorRenderedPath
+        toWorktreeRelativePath(editorRenderedPath, workspaceRootPath, {
+          foldUnicode: worktreeHostFoldsUnicodeSpellings(worktreeId, workspaceRootPath)
+        }) ?? editorRenderedPath
     }
 
     // Why: the handoff serves reader intent — markdown whose rich view would

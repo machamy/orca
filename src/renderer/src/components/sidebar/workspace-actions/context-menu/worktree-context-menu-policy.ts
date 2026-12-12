@@ -68,7 +68,8 @@ export function hasWorktreeParentLink(
   worktree: Worktree,
   lineageById: AppState['worktreeLineageById'],
   workspaceLineageByChildKey: AppState['workspaceLineageByChildKey'],
-  crossStoreLineageByStoreKey?: AppState['crossStoreLineageByStoreKey']
+  crossStoreLineageByStoreKey?: AppState['crossStoreLineageByStoreKey'],
+  matchBotOwner?: (row: Pick<Worktree, 'botOwner' | 'hostId'>) => unknown
 ): boolean {
   const storeKey = lineageStoreKeyOfRow(worktree)
   return Boolean(
@@ -76,7 +77,9 @@ export function hasWorktreeParentLink(
     workspaceLineageByChildKey[workspaceKeyOfRow(worktree.id)] ||
     // A saved parent on another machine is removable even while it can't be found.
     (storeKey !== undefined &&
-      crossStoreLineageByStoreKey?.[storeKey]?.[worktreeWorkspaceKey(worktree.id)])
+      crossStoreLineageByStoreKey?.[storeKey]?.[worktreeWorkspaceKey(worktree.id)]) ||
+    // A workspace listed under an agent by durable botOwner alone still offers Move to Project.
+    matchBotOwner?.(worktree)
   )
 }
 
