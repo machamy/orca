@@ -1,5 +1,6 @@
 import { replaceRecordEntries } from '@/store/record-transitions/keyed-record-transitions'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
+import { clearPendingFrameDrawnFollow } from '@/runtime/web-session-tabs-sync/frame-drawn/frame-drawn-follow-intent'
+import { getTerminalTabOwnerWorktreeId } from '../ownership/terminal-tab-owner-index'
 import { recordRendererCrashBreadcrumb } from '@/diagnostics/crash-reporting/crash-breadcrumb-recorder'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import { terminalLayoutEqual } from '../../../../../shared/workspace-layout/terminal-topology/terminal-layout-equality'
@@ -82,7 +83,7 @@ export function createTerminalLayoutActions(
     },
     setTabLayout: (tabId, layout) => {
       let ownershipTransfers: ReturnType<typeof resolveTerminalLayoutPtyOwnershipTransfers> = []
-      const before = ORCA_LAYOUT_OWNER_IS_MAIN ? get().terminalLayoutsByTabId[tabId] : undefined
+      const before = get().terminalLayoutsByTabId[tabId]
       set((s) => {
         if (!layout) {
           if (!(tabId in s.terminalLayoutsByTabId)) {
@@ -117,9 +118,16 @@ export function createTerminalLayoutActions(
         }
       })
       transferNormalizedTerminalLayoutPtyOwnership(get(), tabId, ownershipTransfers)
-      // Switch point: the chat pane the window picks reaches main as a command, not by its save.
-      if (ORCA_LAYOUT_OWNER_IS_MAIN && layout) {
-        recordChatPaneInLayoutOwner(get(), tabId, before, get().terminalLayoutsByTabId[tabId])
+      const after = get().terminalLayoutsByTabId[tabId]
+      if (before && after && before.activeLeafId !== after.activeLeafId) {
+        const worktreeId = getTerminalTabOwnerWorktreeId(get().tabsByWorktree, tabId)
+        if (worktreeId) {
+          clearPendingFrameDrawnFollow(worktreeId)
+        }
+      }
+      // The chat pane the window picks reaches main as a command, not by its save.
+      if (layout) {
+        recordChatPaneInLayoutOwner(get(), tabId, before, after)
       }
     },
     syncPaneDetachPtyOwnership: ({

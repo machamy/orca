@@ -14,6 +14,7 @@ const PENDING_CREATION_ROW_HEIGHT = 56
 const FOLDER_WORKSPACE_ROW_HEIGHT = 64
 // Fork: chrome row (h-7), never the card-sized lineage-group estimate (C3).
 export const WORKTREE_FOLDER_ROW_HEIGHT = 28
+const PROJECT_WINDOW_MARKER_ROW_HEIGHT = 36
 
 export function shouldUseHeaderTopSpacing(args: {
   rows: readonly RenderRow[]
@@ -67,6 +68,9 @@ export function estimateRenderRowSize(
   }
   if (row?.type === 'folder-workspace') {
     return FOLDER_WORKSPACE_ROW_HEIGHT
+  }
+  if (row?.type === 'project-window-marker') {
+    return PROJECT_WINDOW_MARKER_ROW_HEIGHT
   }
   if (row?.type === 'worktree-folder') {
     return WORKTREE_FOLDER_ROW_HEIGHT

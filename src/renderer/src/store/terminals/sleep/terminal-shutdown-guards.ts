@@ -139,13 +139,7 @@ export function createTerminalShutdownGuardController({
   }> => {
     const localPtyIds = rendererShutdownPtyIds.filter((ptyId) => !isRemoteRuntimePtyId(ptyId))
     const results = await Promise.allSettled(
-      localPtyIds.map((ptyId) =>
-        // Fork: keepIdentifiers is the sleep — the surface must survive the exit so the wake finds the tab where it left it.
-        window.api.pty.kill(ptyId, {
-          keepHistory: keepIdentifiers,
-          ...(keepIdentifiers ? { retainSurface: true } : {})
-        })
-      )
+      localPtyIds.map((ptyId) => window.api.pty.kill(ptyId, { keepHistory: keepIdentifiers }))
     )
     const stoppedPtyIds = [
       ...(runtimeOwnsRemotePtys

@@ -5,10 +5,8 @@ import '@/assets/markdown-preview-github.css'
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 import { Collapse, HorizontalCollapse } from '@/components/ui/collapse'
 import { parseMarkdownDocLinkHref } from '../../markdown/documents/markdown-doc-links'
-import {
-  extractFrontMatter,
-  markdownFrontMatterInner
-} from '../../markdown/source-scanning/markdown-frontmatter'
+import { extractFrontMatter } from '../../../../../../shared/markdown/markdown-front-matter'
+import { markdownFrontMatterInner } from '../../markdown/source-scanning/markdown-frontmatter'
 import {
   RichMarkdownLinkBubble,
   type LinkBubbleState

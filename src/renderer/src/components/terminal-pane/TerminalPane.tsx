@@ -1,3 +1,4 @@
+import './terminal-styles'
 import { TerminalPaneSurface } from './controller/TerminalPaneSurface'
 import { AgentModelBadgePortals } from './agent-model-badge/AgentModelBadgePortals'
 import { useTerminalPaneController } from './controller/use-terminal-pane-controller'

@@ -21,7 +21,6 @@ import { equalStringSets, sortedUniquePtyIds } from '../pty/terminal-pty-identit
 import { resolveTerminalPtyOwner } from '@/lib/workspace/ownership/terminal-worktree-route'
 import { resolveTerminalTeardownOwner } from './terminal-teardown-owner'
 import { settleAttentionRemovedBy } from '../../slices/workspace-attention/attention-removal-follow-up'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { recordPaneSleepThroughLayoutOwner } from './terminal-sleep-layout-owner'
 
 export function createTerminalPaneHibernationActions(
@@ -193,8 +192,7 @@ export function createTerminalPaneHibernationActions(
         // Why: pty.kill can flush final data before exit; unregister first so stale handlers can't fire phantom notifications during hibernation.
         const handlerSnapshots = unregisterPtyDataHandlers(rendererShutdownPtyIds) ?? []
         try {
-          // Fork: hibernation is a sleep — retain the surface so the wake reuses the same pane.
-          await window.api.pty.kill(opts.ptyId, { keepHistory: true, retainSurface: true })
+          await window.api.pty.kill(opts.ptyId, { keepHistory: true })
         } catch (err) {
           restorePtyDataHandlersAfterFailedShutdown(handlerSnapshots)
           rollbackTargetShutdownState()
@@ -204,10 +202,10 @@ export function createTerminalPaneHibernationActions(
           snapshot.commit?.()
         }
       }
-      // Switch point: main records the sleep this window decided, once the stop settled.
-      if (ORCA_LAYOUT_OWNER_IS_MAIN) {
-        recordPaneSleepThroughLayoutOwner(get(), worktreeId, sleepingAgentSessionRecords)
-      }
+      // Main records the sleep this window decided, once the stop settled.
+
+      recordPaneSleepThroughLayoutOwner(get(), worktreeId, sleepingAgentSessionRecords)
+
       settleAttentionRemovedBy(set, get, () =>
         set((s) => {
           const existingPtyIds = s.ptyIdsByTabId[opts.tabId] ?? []

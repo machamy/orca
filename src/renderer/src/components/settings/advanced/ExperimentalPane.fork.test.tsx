@@ -12,10 +12,10 @@ import {
   type OptInOnlyExperimentVisibility
 } from './experimental-search'
 
-vi.mock('../../../store', () => ({
-  useAppStore: (selector: (state: { settingsSearchQuery: string }) => unknown) =>
-    selector({ settingsSearchQuery: '' })
-}))
+vi.mock('../../../store', async () => {
+  const { create } = await import('zustand')
+  return { useAppStore: create(() => ({ settingsSearchQuery: '' })) }
+})
 
 vi.mock('../virtual-machines/recipes/EphemeralVmsPane', () => ({
   EphemeralVmsPane: () => <div data-testid="ephemeral-vms-pane">Cloud VM pane</div>

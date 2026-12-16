@@ -71,7 +71,7 @@ describe('worktree create still invokes the Unity auto-seed', () => {
     'utf8'
   )
   const windowSource = readFileSync(
-    join(__dirname, '..', 'window', 'runtime-window-lifecycle.ts'),
+    join(__dirname, '..', 'window', 'runtime-notifier', 'fork-window-notices.ts'),
     'utf8'
   )
 
@@ -93,6 +93,6 @@ describe('worktree create still invokes the Unity auto-seed', () => {
 
   it('routes the first-time question to the app window', () => {
     expect(hookSource).toContain('this.notifier?.unityAutoSeedOffer?.(')
-    expect(windowSource).toContain("send('ui:unityAutoSeedOffer', offer)")
+    expect(windowSource).toContain("'ui:unityAutoSeedOffer', offer)")
   })
 })

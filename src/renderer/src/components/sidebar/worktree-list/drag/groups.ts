@@ -60,6 +60,7 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       row.type === 'new-external-worktrees-inbox' ||
       row.type === 'pending-creation' ||
       row.type === 'folder-workspace' ||
+      row.type === 'project-window-marker' ||
       // Fork: folder rows are skipped like other chrome — no new drag group.
       row.type === 'worktree-folder'
     ) {

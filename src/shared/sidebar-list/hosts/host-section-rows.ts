@@ -73,11 +73,10 @@ function getRowHostId(row: Row, defaultHostId: ExecutionHostId): ExecutionHostId
       return getRepoExecutionHostIdOrDefault(row.repo, defaultHostId)
     case 'folder-workspace':
       return getFolderWorkspaceHostId(row.folderWorkspace, row.projectGroup, defaultHostId)
-    // Fork: folder rows carry the host they were emitted for.
-    case 'worktree-folder':
-      return row.hostId
     case 'header':
       return row.repo ? getRepoExecutionHostIdOrDefault(row.repo, defaultHostId) : null
+    default:
+      return row.hostId
   }
 }
 

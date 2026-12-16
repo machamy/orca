@@ -29,6 +29,7 @@ import { mobileAgentSessionWriteNoticeText } from '../../agent-session/agent-ses
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import { translate } from '../../../../i18n/mobile-i18n'
 import { sayMobileAgentSessionFailure } from '../../agent-session/agent-session-failure-copy'
+import { hostCopyMessageText } from '../../host-copy-text'
 import type { MobileNativeChatSendOutcome } from '../delivery/mobile-native-chat-send'
 import {
   callAgentSession,
@@ -217,7 +218,7 @@ export async function dispatchMobileStructuredCommand(input: {
         accepted = reply.accepted
         return {
           accepted: reply.accepted,
-          error: reply.error,
+          error: reply.error && hostCopyMessageText(reply.error),
           ...(reply.error ? refusedWhile(reply.cause) : {})
         }
       } finally {

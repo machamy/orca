@@ -24,18 +24,6 @@ export function writeClaudeOAuthTokenSetting(accountHome: string, token: string)
   writeFileAtomically(file, `${JSON.stringify({ ...settings, env }, null, 2)}\n`, { mode: 0o600 })
 }
 
-/** Fork: profile sync copies the personal `env` whole; an account's own token must outlive that. */
-export function keepClaudeOAuthToken(
-  previous: Record<string, unknown> | null,
-  next: Record<string, unknown>
-): Record<string, unknown> {
-  const token = previous ? envOf(previous)[OAUTH_TOKEN_ENV] : undefined
-  if (typeof token !== 'string' || envOf(next)[OAUTH_TOKEN_ENV] === token) {
-    return next
-  }
-  return { ...next, env: { ...envOf(next), [OAUTH_TOKEN_ENV]: token } }
-}
-
 export function hasClaudeOAuthToken(settings: Record<string, unknown>): boolean {
   return typeof envOf(settings)[OAUTH_TOKEN_ENV] === 'string'
 }

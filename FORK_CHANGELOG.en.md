@@ -24,6 +24,16 @@ source.
 
 ---
 
+## machamy.37 — upstream `1.4.311` base · 2026-12-16
+
+Merged upstream main (1,833 commits, 40 conflicts).
+
+- Upstream added **multiple windows**: projects, workspaces, tabs and bots can open in, or be dragged out to, their own window. The fork's Unity cache offer appears only in the main window.
+- Upstream rebuilt the AI accounts settings. The fork's **Add API key or token** moved into the Claude add-account menu.
+- Upstream now keeps each account's own sign-in environment variables, so the fork code that protected the OAuth token is gone.
+- The markdown preview uses upstream's GFM tag filter: text after a tag such as `<script>` shows as text, as on GitHub, instead of disappearing.
+- Removed the fork's sleep signal `retainSurface`, which nothing read any more.
+
 ## machamy.36 — upstream `1.4.308` base · 2026-12-13
 
 Merged upstream main twice (4,246 commits with 52 conflicts, then 934 commits with 17 conflicts).

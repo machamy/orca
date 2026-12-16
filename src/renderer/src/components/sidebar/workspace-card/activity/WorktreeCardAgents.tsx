@@ -1,6 +1,7 @@
 import type { BranchContext } from './worktree-agent-branch-context'
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { useAppStore } from '@/store/index'
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgement'
 import DashboardAgentRow from '@/components/dashboard/DashboardAgentRow'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -49,22 +50,18 @@ export default React.memo(function WorktreeCardAgents({
   )
   const roots = useHostRootKeys(worktreeId, executionHostId, allRoots)
   const card = { worktreeId, executionHostId }
-  const body = (bodyClassName?: string) => (
-    <WorktreeCardAgentsGate
-      {...card}
-      newCardStyle={newCardStyle}
-      roots={roots}
-      hostFiltered={roots !== allRoots}
-      className={bodyClassName}
-    />
-  )
-  return (
-    <WorktreeCardWithForkRows
-      {...card}
-      className={className}
-      renderBody={roots.length ? body : null}
-    />
-  )
+  const body = roots.length
+    ? (bodyClassName?: string) => (
+        <WorktreeCardAgentsGate
+          {...card}
+          newCardStyle={newCardStyle}
+          roots={roots}
+          hostFiltered={roots !== allRoots}
+          className={bodyClassName}
+        />
+      )
+    : null
+  return <WorktreeCardWithForkRows {...card} className={className} renderBody={body} />
 })
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -277,7 +274,7 @@ const AgentBranch = React.memo(function AgentBranch({
       [context.focusedPaneKey, paneKey]
     )
   )
-  const acknowledgedAt = useAppStore((s) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0)
+  const acknowledgedAt = useAppStoreEntry('acknowledgedAgentsByPaneKey', paneKey) ?? 0
   const t = useTranslate()
   if (!row) {
     return null

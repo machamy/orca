@@ -17,6 +17,7 @@ vi.mock('electron', () => ({
   systemPreferences: { setUserDefault }
 }))
 vi.mock('electron-updater', () => moduleFactories.electronUpdater())
+vi.mock('./lifecycle/electron-updater-proxy-session')
 vi.mock('./electron-updater-loader', () => moduleFactories.electronUpdaterLoader())
 vi.mock('../ipc/pty/provider/kill-all', () => moduleFactories.ptyKillAll())
 vi.mock('./linux-package/linux-update-package-type', () => moduleFactories.linuxUpdatePackageType())

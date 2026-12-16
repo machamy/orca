@@ -1,5 +1,4 @@
 import type React from 'react'
-import { useTranslation } from 'react-i18next'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -8,7 +7,7 @@ import {
   ContextMenuRadioItem,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   FORK_MARKDOWN_DEFAULT_VIEW_MODES,
@@ -29,9 +28,8 @@ export function MarkdownDefaultViewContextMenu({
   children
 }: MarkdownDefaultViewContextMenuProps): React.JSX.Element {
   const t = useTranslate()
-  useTranslation()
-  const defaultViewMode = useAppStore((s) =>
-    normalizeForkMarkdownDefaultViewMode(s.settings?.markdownDefaultViewMode)
+  const defaultViewMode = useAppStoreKey('settings', (settings) =>
+    normalizeForkMarkdownDefaultViewMode(settings?.markdownDefaultViewMode)
   )
   const setMarkdownDefaultViewMode = appStoreActions.setMarkdownDefaultViewMode
 

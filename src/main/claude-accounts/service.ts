@@ -6,6 +6,7 @@ import type {
 import { ClaudeAccountRegistration } from './sign-in/claude-account-registration'
 import { claudeStateFileAsync, readClaudeFolderLoginAsync } from './sign-in/claude-account-folder'
 import { ClaudeApiKeyAccounts, type ClaudeApiKeyAccountRequest } from './claude-api-key-account'
+import { withClaudeSystemDefaultSignInStatus } from './selection/claude-system-default-sign-in'
 import {
   ClaudeAccountSelection,
   type ClaudeAccountRuntime,
@@ -79,7 +80,7 @@ export class ClaudeAccountService {
   /** Fork: saves an Anthropic API key as a host account that terminals and chats can switch to. */
   addApiKeyAccount(request: ClaudeApiKeyAccountRequest): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin()
-    return this.serializeMutation(() => this.apiKeyAccounts.add(request))
+    return this.mutateAccounts(() => this.apiKeyAccounts.add(request))
   }
 
   private readonly runProxiedLoginCommand: typeof runClaudeCommandProcess = (
@@ -95,8 +96,8 @@ export class ClaudeAccountService {
     })
   }
 
-  listAccounts(): ClaudeRateLimitAccountsState {
-    return this.selection.list()
+  listAccounts(mode?: 'folders'): ClaudeRateLimitAccountsState {
+    return this.selection.list(mode)
   }
 
   /** `listAccounts` after reading, off main's thread, the state files it reads for each host
@@ -115,8 +116,13 @@ export class ClaudeAccountService {
         ),
       router.systemDefaultLoginAsync()
     ])
-    return this.selection.list()
+    return this.withSystemDefaultSignInStatus(this.selection.list())
   }
+
+  readonly withSystemDefaultSignInStatus = (
+    state: ClaudeRateLimitAccountsState
+  ): Promise<ClaudeRateLimitAccountsState> =>
+    withClaudeSystemDefaultSignInStatus(state, () => this.runtimeAuth.router.systemDefaultHome())
 
   addAccount(
     target: ClaudeAccountSelectionTarget = {},
@@ -132,13 +138,19 @@ export class ClaudeAccountService {
     return this.signInHidden({ accountId }, copyLink)
   }
 
+  private mutateAccounts(
+    operation: () => Promise<ClaudeRateLimitAccountsState>
+  ): Promise<ClaudeRateLimitAccountsState> {
+    return this.serializeMutation(() => operation().then(this.withSystemDefaultSignInStatus))
+  }
+
   /** Adds a host account, or re-authenticates `accountId`, through a code pasted on another device. */
   signInWithPastedCode(
     channel: HostAccountSignInChannel,
     accountId?: string
   ): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin()
-    return this.serializeMutation(() =>
+    return this.mutateAccounts(() =>
       this.registration.signIn(accountId ? { accountId } : { runtime: 'host' }, (folder) =>
         runClaudePastedCodeLogin(folder, this.runProxiedLoginCommand, channel, (cancel) => {
           this.cancelPendingClaudeLogin = cancel
@@ -167,7 +179,7 @@ export class ClaudeAccountService {
   finishSignIn(
     signIn: Omit<ClaudeAccountSignIn, 'configDir'>
   ): Promise<ClaudeRateLimitAccountsState> {
-    return this.serializeMutation(() => this.registration.finish(signIn))
+    return this.mutateAccounts(() => this.registration.finish(signIn))
   }
 
   /** Preserve saved accounts when cancelling sign-in. */
@@ -177,7 +189,7 @@ export class ClaudeAccountService {
 
   removeAccount(accountId: string): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin()
-    return this.serializeMutation(() =>
+    return this.mutateAccounts(() =>
       this.trackSelection(() => this.apiKeyAccounts.remove(accountId))
     )
   }
@@ -206,7 +218,7 @@ export class ClaudeAccountService {
 
   selectAccount(accountId: string | null): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin()
-    return this.serializeMutation(() => this.trackSelection(() => this.selection.select(accountId)))
+    return this.mutateAccounts(() => this.trackSelection(() => this.selection.select(accountId)))
   }
 
   selectAccountForTarget(
@@ -214,7 +226,7 @@ export class ClaudeAccountService {
     target?: ClaudeAccountSelectionTarget
   ): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin()
-    return this.serializeMutation(() =>
+    return this.mutateAccounts(() =>
       this.trackSelection(() => this.selection.select(accountId, target))
     )
   }
@@ -311,7 +323,7 @@ export class ClaudeAccountService {
     // Expose the link promise before queueing so the renderer can request it immediately.
     const signInLink = copyLink ? Promise.withResolvers<string | null>() : null
     this.pendingSignInLink = signInLink?.promise ?? null
-    return this.serializeMutation(async () => {
+    return this.mutateAccounts(async () => {
       try {
         return await this.registration.signIn(request, (folder) =>
           runClaudeLoginSession(

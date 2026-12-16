@@ -12,13 +12,9 @@ const { updateRepo, setUnityTintSidebarPreview } = vi.hoisted(() => ({
   updateRepo: vi.fn(),
   setUnityTintSidebarPreview: vi.fn()
 }))
-vi.mock('@/store', () => {
-  const state = { updateRepo, setUnityTintSidebarPreview }
-  return {
-    useAppStore: Object.assign((selector: (s: unknown) => unknown) => selector(state), {
-      getState: () => state
-    })
-  }
+vi.mock('@/store', async () => {
+  const { create } = await import('zustand')
+  return { useAppStore: create(() => ({ updateRepo, setUnityTintSidebarPreview })) }
 })
 vi.mock('@/components/settings/repository/repository-settings-targets', () => ({
   getRepositoryIconSectionId: () => 'icon'
@@ -146,6 +142,7 @@ function renderMenu(repo: Repo): void {
       repo={repo}
       label="R"
       projectGroups={[]}
+      resolvedWindowEntries={null}
       actions={ACTIONS}
     />
   )
