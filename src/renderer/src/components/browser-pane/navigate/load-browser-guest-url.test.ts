@@ -646,9 +646,16 @@ describe('browser pane guest navigation entry points', () => {
       'retry-browser-page-load.ts',
       'use-browser-page-webview-url-sync.ts'
     ])
-    // Only the bind step starts a deferred attach, with an address it routed through the loader.
+    // A deferred attach starts only from the handoff step, with an address it routed through the loader.
+    const starters = sources.filter((file) =>
+      /\bstartBrowserPageDeferredAttach\(/.test(readFileSync(file, 'utf8'))
+    )
+    expect(starters.map((file) => basename(file)).sort()).toEqual([
+      'browser-page-deferred-attach.ts',
+      'browser-page-initial-handoff.ts'
+    ])
     const routedBy: Record<string, string> = {
-      'browser-page-deferred-attach.ts': 'bind-browser-page-webview-listeners.ts'
+      'browser-page-deferred-attach.ts': 'browser-page-initial-handoff.ts'
     }
     for (const file of assigners) {
       const owner = routedBy[basename(file)]

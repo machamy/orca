@@ -1,7 +1,3 @@
-import {
-  takeKagiPrivateInitialNavigation,
-  discardKagiPrivateInitialNavigation
-} from '@/lib/kagi-private-initial-navigation'
 import { useAppStore } from '@/store/index'
 import {
   browserGuestPreservesRequestedDocument,
@@ -12,7 +8,7 @@ import { publishNativeChatVisualGuestTheme } from '@/components/native-chat/medi
 import { normalizeBrowserGuestSrc } from '../../../../../../shared/browser/extensions/browser-extension-url'
 import '../../../../../../shared/orca-profiles/constants'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
-import { loadBrowserGuestUrl } from '../../navigate/load-browser-guest-url'
+import { startInitialBrowserPageAttach } from './browser-page-initial-handoff'
 import { parkBrowserPageViewport } from '../viewport/browser-page-viewport'
 import { subscribeBrowserSystemResume } from '../recovery/browser-system-resume'
 import {
@@ -24,10 +20,9 @@ import {
 import type { AttachBrowserPageWebviewArgs } from './attach-browser-page-webview'
 import { createBrowserPageWebviewGuestSession } from './browser-page-webview-guest-session'
 import {
-  isBrowserPageAttachWaiting,
-  resumeParkedBrowserPageAttach,
-  settleParkedBrowserPageAttach,
-  startBrowserPageDeferredAttach
+  bindBrowserPageDeferredAttachHandlers,
+  failedBrowserPageAttachments,
+  resumeMountedBrowserPageAttach
 } from './browser-page-deferred-attach'
 import { createBrowserPageWebviewLoadingHandlers } from './browser-page-webview-loading-handlers'
 import { createBrowserPageWebviewNavigationHandlers } from './browser-page-webview-navigation-handlers'
@@ -185,13 +180,15 @@ export function bindBrowserPageWebviewListeners({
   webview.addEventListener('did-fail-load', handleFailLoad)
   webview.addEventListener('console-message', handleAnnotationViewportMessage)
 
+  const currentPage = () =>
+    useAppStore
+      .getState()
+      .browserPagesByWorkspace[workspaceId]?.find((page) => page.id === browserTabId)
   const unsubscribeMetadata = subscribeBrowserGuestMetadata(browserTabId, webview, (metadata) => {
     if (!metadata || metadata.kind === 'retired') {
       return
     }
-    const page = useAppStore
-      .getState()
-      .browserPagesByWorkspace[workspaceId]?.find((page) => page.id === browserTabId)
+    const page = currentPage()
     if (!page) {
       return
     }
@@ -234,52 +231,51 @@ export function bindBrowserPageWebviewListeners({
     })
   })
 
-  if (needsInitialNavigation) {
+  const attachHandlers = bindBrowserPageDeferredAttachHandlers(
+    webview,
+    guestRecovery,
+    (loading) => {
+      // A replacement guest's recovery deadline must not interrupt the profile restore.
+      guestRecovery.finish()
+      activeLoadFailureRef.current = null
+      onUpdatePageStateRef.current(browserTabId, { loading, loadError: null })
+    }
+  )
+  const failure = failedBrowserPageAttachments.get(browserTabId)
+  const samePartition = failure?.partition === args.webviewPartition
+  const retry = needsInitialNavigation && samePartition && failure.retry === true
+  if (!retry && samePartition) {
+    attachHandlers.failAttach(failure)
+  } else if (needsInitialNavigation) {
+    failedBrowserPageAttachments.delete(browserTabId)
     publishNativeChatVisualGuestTheme()
-    // Why: set src only after listeners attach so a fast localhost failure isn't missed.
     const initialUrl =
       normalizeBrowserGuestSrc(initialBrowserUrlRef.current) ?? ORCA_BROWSER_BLANK_URL
-    const navigationUrl = takeKagiPrivateInitialNavigation(
+    const requestedUrl = retry && failure.requestedUrl === initialUrl ? initialUrl : undefined
+    startInitialBrowserPageAttach(worktreeId, {
+      webview,
       browserTabId,
-      browserTabUrlRef.current,
-      initialUrl
-    )
-    // Fork: a markdown or notebook address opens in the editor instead of the guest.
-    loadBrowserGuestUrl({
-      url: navigationUrl,
-      worktreeId,
-      browserPageId: browserTabId,
-      loadInGuest: (targetUrl) => {
-        lastKnownWebviewUrlRef.current = targetUrl === navigationUrl ? initialUrl : targetUrl
-        webview.dataset.orcaAttachPending = 'true'
-        startBrowserPageDeferredAttach({
-          webview,
-          browserTabId,
-          initialUrl: targetUrl,
-          lastKnownWebviewUrlRef,
-          onFailed: () => guestRecovery.recoverRenderer()
-        })
-      }
+      initialUrl,
+      readModelUrl: () => currentPage()?.url ?? browserTabUrlRef.current,
+      lastKnownWebviewUrlRef,
+      requestedUrl,
+      retry
     })
-  } else if (webview.dataset.orcaAttachMarker) {
-    resumeParkedBrowserPageAttach(webview)
-  } else if (isPaintableRef.current && !isBrowserPageAttachWaiting(webview)) {
-    settleParkedBrowserPageAttach(webview)
-    if (isBrowserPageRendererRecoveryPending(browserTabId)) {
-      guestRecovery.recoverRenderer()
-    } else {
-      guestRecovery.validateAfterResume()
-    }
+  } else {
+    resumeMountedBrowserPageAttach({
+      webview,
+      isPaintable: isPaintableRef.current,
+      isRendererRecoveryPending: isBrowserPageRendererRecoveryPending(browserTabId),
+      onRecoverRenderer: guestRecovery.recoverRenderer,
+      onValidateAfterResume: guestRecovery.validateAfterResume
+    })
   }
 
   return () => {
+    attachHandlers.unbind()
     webview.removeEventListener('did-finish-load', attachedNavigationReady)
     webview.removeEventListener('did-fail-load', attachedNavigationReady)
-    // A parked page still waiting to attach opens its latest address when main answers; keep the
-    // private request it queued for that. Close and purge discard it, and it expires on its own.
-    if (!isBrowserPageAttachWaiting(webview)) {
-      discardKagiPrivateInitialNavigation(browserTabId)
-    }
+    // Parking keeps unconsumed private requests. URL changes and permanent removal discard them.
     unsubscribeMetadata()
     webview.removeEventListener('did-attach', handleDidAttach)
     webview.removeEventListener('dom-ready', handleDomReady)

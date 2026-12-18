@@ -24,9 +24,9 @@ source.
 
 ---
 
-## machamy.37 — upstream `1.4.311` base · 2026-12-16
+## machamy.37 — upstream `1.4.313` base · 2026-12-18
 
-Merged upstream main (1,833 commits, 40 conflicts).
+Merged upstream main twice (1,833 commits with 40 conflicts, then 699 commits with 11).
 
 - Upstream added **multiple windows**: projects, workspaces, tabs and bots can open in, or be dragged out to, their own window. The fork's Unity cache offer appears only in the main window.
 - Upstream rebuilt the AI accounts settings. The fork's **Add API key or token** moved into the Claude add-account menu.

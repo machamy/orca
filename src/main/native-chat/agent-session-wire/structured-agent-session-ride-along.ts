@@ -1,6 +1,7 @@
 // What rides ahead of a person's words, once: the host's turn context, unread automation results, then `!cmd` runs.
 // Ahead of all that, what this message alone needs said, on every send of a person's message.
 
+import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
 import {
   AGENT_JOURNAL_THREAD_SCOPE,
   type AgentJournalMessageItem,
@@ -38,7 +39,7 @@ import {
 export type StructuredAgentSessionRideAlong = {
   /** Claims what rides, after the pending write. A fresh agent started for this send reads the host's
    *  context again, so it never gets what its start already gave it. */
-  claim: (fence: number, turnScope: AgentJournalTurnScope) => Promise<void>
+  claim: (fence: number, turnScope: AgentJournalTurnScope, personal?: boolean) => Promise<void>
   /** Reads and writes any owed replacement history outside the chat's serialized queue. */
   prepareCatchUp: (signal?: AbortSignal) => Promise<void>
   /** `sent` with what rides along, behind any provider `handoff` context. */
@@ -57,14 +58,14 @@ export function structuredAgentSessionRideAlong(
   body: AgentJournalMessageItem
 ): StructuredAgentSessionRideAlong {
   // Every message that starts a turn names it, attachments or not; the plan rides only on some.
-  const readPlan = (scope: AgentJournalTurnScope) => {
+  const readPlan = (scope: AgentJournalTurnScope, personal: boolean) => {
     if (scope.kind === 'thread') {
       ctx.turnContext?.handedOver?.(ctx.sessionId, body)
     }
     if (!ctx.turnContext || scope.kind !== 'thread') {
       return Promise.resolve(null)
     }
-    carried = sendCarriesRideAlong(scope, submission, body)
+    carried = sendCarriesRideAlong(scope, personal, body)
     if (carried) {
       return ctx.turnContext.plan(ctx.sessionId, body, held, submission.clientMessageId)
     }
@@ -83,20 +84,21 @@ export function structuredAgentSessionRideAlong(
   /** The provider context the plan was read against; its receipt lands only in that one. */
   let context: string | null = null
   let held: string | null | undefined
+  let compactionGen = 0
   let replacementTarget:
     | { linkId: string; beforeFence: number; wslDistro: string | null; announce?: string }
     | undefined
   let replacementPreparedLinkId: string | undefined
   let catchUp: Awaited<ReturnType<typeof readReplacementCatchUp>> = null
   return {
-    claim: async (fence, scope) => {
+    claim: async (fence, scope, personal = submission.source?.kind === 'user') => {
       const record = ctx.record?.()
       const link = owedHistoryCatchUp(record)
       if (
         record &&
         link &&
         scope.kind === 'thread' &&
-        sendDeliversReplacementCatchUp(submission, body)
+        sendDeliversReplacementCatchUp(ctx.sessionId, submission, body)
       ) {
         replacementTarget = {
           linkId: link.linkId,
@@ -111,17 +113,18 @@ export function structuredAgentSessionRideAlong(
       }
       context = record ? agentSessionInstructionsContext(record) : null
       held = record ? (record.instructionsKey ?? null) : undefined
+      compactionGen = ctx.turnContext?.compactionGeneration?.(ctx.sessionId) ?? 0
       const [read, named] = await Promise.all([
-        readPlan(scope),
-        agentSessionSendDeliversStoppedHistory(submission, body)
+        readPlan(scope, personal),
+        agentSessionSendDeliversStoppedHistory(personal, body)
           ? ctx.turnContext?.mentions?.(ctx.sessionId, body).catch(() => null)
           : null
       ])
       plan = read
       mentions = named ?? null
-      results = await carriedAutomationResults(ctx.journal, scope, submission, body)
+      results = await carriedAutomationResults(ctx.journal, scope, submission, personal, body)
       await markAutomationResultsRead(ctx.journal, results, submission.clientMessageId, fence)
-      shellCommands = await carriedShellCommands(ctx.journal, scope, submission, body)
+      shellCommands = await carriedShellCommands(ctx.journal, scope, submission, personal, body)
       await markShellCommandsRead(ctx.journal, shellCommands, submission.clientMessageId, fence)
     },
     prepareCatchUp: async (signal) => {
@@ -154,7 +157,18 @@ export function structuredAgentSessionRideAlong(
     outgoing: (sent, handoff) => {
       // A plan may only vouch for what the launch gave, with nothing to say.
       const text = plan?.text || null
-      const ahead = [handoff, catchUp?.text, mentions].filter((part): part is string => !!part)
+      const source =
+        body.origin === 'automation-run'
+          ? '[Orca sent this automation run. No person sent a new message.]'
+          : body.memorySource && !body.origin && !body.from
+            ? '[Orca sent this background update. No person sent a new message.]'
+            : null
+      const ahead = [
+        handoff,
+        catchUp?.text,
+        mentions,
+        source && !isPromptCommand(body) ? source : null
+      ].filter((part): part is string => !!part)
       if (!carried && text) {
         // One context block ahead of the words: merging them would glue it on with a single `\n`.
         return {
@@ -186,10 +200,13 @@ export function structuredAgentSessionRideAlong(
         return
       }
       const key = plan.instructionsKey
+      const compacted =
+        (ctx.turnContext?.compactionGeneration?.(ctx.sessionId) ?? 0) !== compactionGen
+      const botContextKeys = compacted ? undefined : plan.botContextKeys
       // At least once: a crash before this write sends them again, which is harmless.
       const instructionsRecorded =
-        key !== undefined && context !== null && writeReceipt
-          ? await writeReceipt(key, context)
+        (key !== undefined || botContextKeys !== undefined) && context !== null && writeReceipt
+          ? await writeReceipt(key, context, botContextKeys)
           : false
       plan.given({ instructionsRecorded })
       if (!plan.note) {
@@ -208,6 +225,7 @@ export function structuredAgentSessionRideAlong(
 }
 
 function sendDeliversReplacementCatchUp(
+  sessionId: string,
   submission: AgentJournalSubmission,
   body: AgentJournalMessageItem
 ): boolean {
@@ -218,7 +236,11 @@ function sendDeliversReplacementCatchUp(
     body.role === 'user' &&
     (body.from !== undefined ||
       submission.origin === 'host' ||
-      agentSessionSendDeliversStoppedHistory(submission, body))
+      (submission.origin === undefined &&
+        submission.source === undefined &&
+        isBotGroupMemberSession(sessionId)) ||
+      submission.source?.kind === 'user' ||
+      submission.queuedMessageId !== undefined)
   )
 }
 

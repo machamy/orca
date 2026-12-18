@@ -1,7 +1,8 @@
 import { useNativeChatComposerEditSession } from '../queue/editing/use-native-chat-composer-edit-session'
 import { useNativeChatComposerNotice } from './controls/use-native-chat-composer-notice'
 import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mobile-hold-notice'
-import { forwardRef, useCallback, useLayoutEffect, useRef } from 'react'
+import { forwardRef, useCallback, useContext, useLayoutEffect, useRef } from 'react'
+import { NativeChatMarkdownImageOwnerContext } from '../media/images/native-chat-markdown-image-owner'
 import { useNativeChatComposerCaret } from './editor/use-native-chat-composer-caret'
 import { useNativeChatComposerInterrupt } from './submit/use-native-chat-composer-interrupt'
 import { useNativeChatContextUsageSummary } from '../usage/use-native-chat-context-usage-summary'
@@ -119,7 +120,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
         mode: editSession ? 'edit' : launchPrompt || pending ? 'launch' : undefined,
         agent,
         terminalTabId,
-        draftScopeKey: paneKey,
+        draftScopeKey,
         draft,
         caret,
         recalledFromHistory: recall.active,
@@ -158,6 +159,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       setNotice
     })
     const { imageAttachments, attachResolvedPaths, clearImageAttachments } = attachments
+    const imageOwner = useContext(NativeChatMarkdownImageOwnerContext)
     const up = useUp(draftScopeKey, draft, attachments, mentions, textareaRef, structuredTransport)
 
     const fileDrops = useNativeChatFileDrops({
@@ -288,7 +290,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       editSession,
       isWorking,
       canStop: hasPty && onStop !== undefined,
-      orcaCommand: !pending && !launchPrompt && orcaCommands.matchesDraft(draft),
+      orcaCommand: submission.orcaCommand,
       goalMode: goalMode.active,
       ...mentions.sendHold,
       sideChatOpening: !pending && !launchPrompt && sideChatOpening(draft),
@@ -342,6 +344,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       hasAttachments: imageAttachments.length > 0,
       ...(!editSession && steerHead ? { steerHead } : {}),
       chordSteersHead: sendButton.chordSteersHead,
+      alternateSend: sendButton.alternateSend,
       setActiveSuggestion: picker.navigateSuggestion,
       setDraft,
       setCaret
@@ -388,8 +391,8 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             mentionFiles={mentions.listed}
             activeSuggestion={mentions.activeIndex ?? activeSuggestion}
             notices={up.notices}
-            imageAttachments={imageAttachments}
             {...structuredComposerFieldProps(structuredTransport)}
+            terminalHost={structuredTransport ? undefined : imageOwner?.runtimeContext}
             {...sendButton}
             {...{ isWorking, isStopping, afterStop, attachDisabled, imeEnterGesture }}
             {...Dictation.nativeChatDictationFieldProps(dict)}
@@ -409,8 +412,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             onStop={interrupt}
             sessionOptionsSurface={sessionOptions.surface}
             sessionOptionsSnapshot={sessionOptions.snapshot}
-            contextUsage={contextUsage}
-            {...{ agent, launchPrompt, workspaceFooter }}
+            {...{ agent, launchPrompt, workspaceFooter, imageAttachments, contextUsage }}
             {...fieldOverrides}
           />
         </NativeChatComposerRoomProvider>

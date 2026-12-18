@@ -77,7 +77,8 @@ afterEach(() => {
 })
 
 const OPT_IN_ROWS: OptInOnlyExperimentVisibility = {
-  agentDashboard: false
+  agentDashboard: false,
+  bunAotRuntime: false
 }
 
 async function renderExperimentalPane(args: {

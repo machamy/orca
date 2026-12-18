@@ -1,4 +1,3 @@
-import type * as ReactModule from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildStoreState,
@@ -17,12 +16,7 @@ function withNoopListeners(group: Record<string, unknown>): Record<string, unkno
   })
 }
 
-/**
- * Fork contract: the two fork UI listeners registered through
- * registerForkUiIpcListeners are torn down by useIpcEvents' own effect cleanup
- * — exactly once each. This pins the cleanup boundary the extraction promised
- * to keep: the unsubs ride in the same `unsubs` array as every other listener.
- */
+/** Fork contract: fork UI listeners are torn down by the app IPC bridge's own cleanup, exactly once. */
 describe('useIpcEvents fork listener cleanup', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -30,19 +24,6 @@ describe('useIpcEvents fork listener cleanup', () => {
   })
 
   it('unmount tears each fork listener down exactly once', async () => {
-    const cleanups: (() => void)[] = []
-    vi.doMock('react', async () => {
-      const actual = await vi.importActual<typeof ReactModule>('react')
-      return {
-        ...actual,
-        useEffect: (effect: () => void | (() => void)) => {
-          const cleanup = effect()
-          if (typeof cleanup === 'function') {
-            cleanups.push(cleanup)
-          }
-        }
-      }
-    })
     const storeState: StoreLike = buildStoreState({
       setAgentStatus: vi.fn(),
       updateTabTitle: vi.fn(),
@@ -67,15 +48,13 @@ describe('useIpcEvents fork listener cleanup', () => {
     win.api.sharedBotHosts = withNoopListeners({ list: async () => ({ hosts: [] }) })
     vi.stubGlobal('window', win)
 
-    const { useIpcEvents } = await import('./useIpcEvents')
-    useIpcEvents()
+    const { installAppLifetimeIpcEvents } = await import('./ipc-events/app-lifetime-ipc-bridge')
+    const uninstall = installAppLifetimeIpcEvents()
     await Promise.resolve()
 
     expect(offerUnsub).not.toHaveBeenCalled()
 
-    for (const cleanup of cleanups) {
-      cleanup()
-    }
+    uninstall()
     expect(offerUnsub).toHaveBeenCalledTimes(1)
   })
 })

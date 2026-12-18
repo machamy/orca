@@ -48,6 +48,7 @@ export function NativeChatComposerField({
   imageAttachments,
   numberImages = false,
   attachmentEnvironmentId,
+  terminalHost,
   sendButtonDisabled,
   sendBlockedReason,
   sendPending = false,
@@ -293,6 +294,7 @@ export function NativeChatComposerField({
                     key={attachment.id}
                     attachment={attachment}
                     hostEnvironmentId={attachmentEnvironmentId}
+                    terminalHost={terminalHost}
                     notesScopeKey={draftScopeKey}
                     number={numberImages ? index + 1 : undefined}
                     onRemove={onRemoveImageAttachment}
@@ -416,9 +418,7 @@ export function NativeChatComposerField({
                 onSteerPreview={runSteerPreview}
                 onStop={onStop ? stop : undefined}
                 sessionOptionsSurface={sessionOptionsSurface}
-                sessionOptionsSnapshot={sessionOptionsSnapshot}
-                contextUsage={contextUsage}
-                sessionOptionsPickerRequest={sessionOptionsPickerRequest}
+                {...{ sessionOptionsSnapshot, contextUsage, sessionOptionsPickerRequest }}
                 {...{ harnessSwitch, focusComposer, onExitShellMode: shellMode.exit }}
                 onExitGoalMode={goalMode?.active ? exitGoalMode : undefined}
                 launchPrompt={launch}

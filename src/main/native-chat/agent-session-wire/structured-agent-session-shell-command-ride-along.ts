@@ -26,9 +26,10 @@ export async function carriedShellCommands(
   journal: ShellCommandJournal,
   turnScope: AgentJournalTurnScope,
   submission: AgentJournalSubmission,
+  personal: boolean,
   body: AgentJournalMessageItem
 ): Promise<NativeChatShellCommandRun[]> {
-  if (!sendCarriesRideAlong(turnScope, submission, body)) {
+  if (!sendCarriesRideAlong(turnScope, personal, body)) {
     return []
   }
   const { items, submissions } = await journal.reads.shellCommandRows()
