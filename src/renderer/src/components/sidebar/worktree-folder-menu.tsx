@@ -12,10 +12,11 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
-import { findRepoForHost } from '@/store/repos/repo-host-identity'
-import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Repo } from '../../../../shared/repository/repo-types'
+import { findWorktreeFolderOwnerRepo } from '../../../../shared/worktree-folder/owner-repo'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -42,22 +43,16 @@ export function shouldShowWorktreeFolderMenuItems(
 
 const EMPTY_REPOS: readonly Repo[] = []
 
-/**
- * The repo row folder mutations target. The parent's `useRepoById` answers for
- * the ACTIVE workspace's host, so a right-click on an inactive host's row could
- * create a folder on another host's same-id repo. Resolve from the clicked
- * row's own host stamp instead; an unstamped row falls back to the focused-host
- * disambiguation the membership slice already uses.
- */
-export function resolveWorktreeFolderMenuRepo(
-  repos: readonly Repo[],
-  worktree: Pick<Worktree, 'repoId' | 'hostId'>,
-  settings: Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
-): Repo | null {
-  return findRepoForHost(repos, worktree.repoId, {
-    hostId: worktree.hostId ?? undefined,
-    settings
-  })
+async function whilePending(
+  setPending: (pending: boolean) => void,
+  run: () => Promise<void>
+): Promise<void> {
+  setPending(true)
+  try {
+    await run()
+  } finally {
+    setPending(false)
+  }
 }
 
 /**
@@ -83,17 +78,14 @@ export function useWorktreeFolderWorktreeMenu(args: {
   dialogs: React.ReactNode
   lifecyclePending: boolean
 } {
+  const t = useTranslate()
   const { worktree, menuOpen, isDeleting } = args
-  const settings = useAppStore((s) => s.settings)
-  // ?? sentinel: partial test stores omit `repos`; a fresh [] per render would defeat the memo.
-  const repos = useAppStore((s) => s.repos ?? EMPTY_REPOS)
-  const createWorktreeFolder = useAppStore((s) => s.createWorktreeFolder)
-  const deleteWorktreeFolder = useAppStore((s) => s.deleteWorktreeFolder)
-  const setWorktreeFolderMembership = useAppStore((s) => s.setWorktreeFolderMembership)
-  const updateWorktreeLineage = useAppStore((s) => s.updateWorktreeLineage)
-  const repo = useMemo(
-    () => resolveWorktreeFolderMenuRepo(repos, worktree, settings),
-    [repos, settings, worktree]
+  const { createWorktreeFolder, deleteWorktreeFolder } = appStoreActions
+  const { setWorktreeFolderMembership, updateWorktreeLineage } = appStoreActions
+  const foldersOn = useAppStoreKey('settings', (settings) => settings?.experimentalWorktreeFolders)
+  // The parent's repo answers for the active host; folder writes belong to the clicked row's host.
+  const repo = useAppStoreKey('repos', (repos) =>
+    findWorktreeFolderOwnerRepo(repos ?? EMPTY_REPOS, worktree.repoId, worktree.hostId)
   )
   // The dialog outlives the menu, and the menu-gated lineage inputs empty on
   // close — so whether filing needs an un-nest is captured at item-select time.
@@ -106,7 +98,10 @@ export function useWorktreeFolderWorktreeMenu(args: {
     displayName: string
   } | null>(null)
 
-  const enabled = shouldShowWorktreeFolderMenuItems(settings, repo)
+  const enabled = shouldShowWorktreeFolderMenuItems(
+    { experimentalWorktreeFolders: foldersOn },
+    repo
+  )
   const directChildren = useMemo(
     () =>
       menuOpen && enabled
@@ -180,8 +175,7 @@ export function useWorktreeFolderWorktreeMenu(args: {
     if (!repo || converting) {
       return
     }
-    setConverting(true)
-    try {
+    await whilePending(setConverting, async () => {
       const result = await convertWorktreeToFolder(
         { createWorktreeFolder, setWorktreeFolderMembership, updateWorktreeLineage },
         { worktree, repo, directChildren }
@@ -207,9 +201,7 @@ export function useWorktreeFolderWorktreeMenu(args: {
         hostId: worktree.hostId,
         displayName: worktree.displayName
       })
-    } finally {
-      setConverting(false)
-    }
+    })
   }, [
     converting,
     createWorktreeFolder,
@@ -240,7 +232,7 @@ export function useWorktreeFolderWorktreeMenu(args: {
         disabled={isDeleting}
       >
         <FolderPlus className="size-3.5" />
-        {translate(
+        {t(
           'auto.components.sidebar.worktreeFolderMenu.newFolderFromWorkspace',
           'New Folder from Workspace…'
         )}
@@ -248,10 +240,7 @@ export function useWorktreeFolderWorktreeMenu(args: {
       {directChildren.length > 0 ? (
         <DropdownMenuItem onSelect={handleConvert} disabled={isDeleting || converting}>
           <FolderSymlink className="size-3.5" />
-          {translate(
-            'auto.components.sidebar.worktreeFolderMenu.convertToFolder',
-            'Convert to Folder…'
-          )}
+          {t('auto.components.sidebar.worktreeFolderMenu.convertToFolder', 'Convert to Folder…')}
         </DropdownMenuItem>
       ) : null}
     </>
@@ -261,17 +250,14 @@ export function useWorktreeFolderWorktreeMenu(args: {
     <>
       <ProjectGroupNameDialog
         open={createDialog !== null}
-        title={translate('auto.components.sidebar.worktreeFolderMenu.newFolderTitle', 'New Folder')}
-        description={translate(
+        title={t('auto.components.sidebar.worktreeFolderMenu.newFolderTitle', 'New Folder')}
+        description={t(
           'auto.components.sidebar.worktreeFolderMenu.newFolderDescription',
           'Create a folder and file this workspace into it.'
         )}
-        inputLabel={translate(
-          'auto.components.sidebar.worktreeFolderMenu.folderNameLabel',
-          'Folder Name'
-        )}
+        inputLabel={t('auto.components.sidebar.worktreeFolderMenu.folderNameLabel', 'Folder Name')}
         initialName={worktree.displayName}
-        confirmLabel={translate('auto.components.sidebar.worktreeFolderMenu.createLabel', 'Create')}
+        confirmLabel={t('auto.components.sidebar.worktreeFolderMenu.createLabel', 'Create')}
         onOpenChange={(open) => {
           if (!open) {
             setCreateDialog(null)
@@ -282,14 +268,14 @@ export function useWorktreeFolderWorktreeMenu(args: {
       <Dialog open={deleteOffer !== null} onOpenChange={(open) => !open && setDeleteOffer(null)}>
         <DialogContent className="max-w-sm sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-sm">
-              {translate(
+            <DialogTitle size="compact">
+              {t(
                 'auto.components.sidebar.worktreeFolderMenu.offerDeleteTitle',
                 'Delete the emptied worktree?'
               )}
             </DialogTitle>
-            <DialogDescription className="text-xs">
-              {translate(
+            <DialogDescription size="compact">
+              {t(
                 'auto.components.sidebar.worktreeFolderMenu.offerDeleteDescription',
                 '{{name}} is now a folder and its children moved in. The old worktree is empty — you can delete it or keep it.',
                 { name: deleteOffer?.displayName ?? '' }
@@ -297,26 +283,11 @@ export function useWorktreeFolderWorktreeMenu(args: {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-xs"
-              onClick={() => setDeleteOffer(null)}
-            >
-              {translate('auto.components.sidebar.worktreeFolderMenu.keepWorktree', 'Keep')}
+            <Button type="button" variant="outline" size="sm" onClick={() => setDeleteOffer(null)}>
+              {t('auto.components.sidebar.worktreeFolderMenu.keepWorktree', 'Keep')}
             </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              className="text-xs"
-              onClick={handleOfferedDelete}
-            >
-              {translate(
-                'auto.components.sidebar.worktreeFolderMenu.deleteWorktree',
-                'Delete Worktree…'
-              )}
+            <Button type="button" variant="destructive" size="sm" onClick={handleOfferedDelete}>
+              {t('auto.components.sidebar.worktreeFolderMenu.deleteWorktree', 'Delete Worktree…')}
             </Button>
           </DialogFooter>
         </DialogContent>

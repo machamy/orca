@@ -9,20 +9,27 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
 import { worktree as worktreeFixture } from './worktree-list/grouping/worktree-list-groups-test-fixtures'
 
-const spies = vi.hoisted(() => ({
-  toastError: vi.fn(),
-  runWorktreeDelete: vi.fn(),
-  createWorktreeFolder: vi.fn(),
-  deleteWorktreeFolder: vi.fn(),
-  setWorktreeFolderMembership: vi.fn(),
-  updateWorktreeLineage: vi.fn(),
-  storeState: {} as Record<string, unknown>
-}))
+const spies = vi.hoisted(() => {
+  const storeState: Record<string, unknown> = {}
+  return {
+    toastError: vi.fn(),
+    runWorktreeDelete: vi.fn(),
+    createWorktreeFolder: vi.fn(),
+    deleteWorktreeFolder: vi.fn(),
+    setWorktreeFolderMembership: vi.fn(),
+    updateWorktreeLineage: vi.fn(),
+    storeState
+  }
+})
 
 vi.mock('@/store', () => ({
   useAppStore: Object.assign(
     (selector: (state: Record<string, unknown>) => unknown) => selector(spies.storeState),
-    { getState: () => spies.storeState }
+    {
+      getState: () => spies.storeState,
+      getInitialState: () => spies.storeState,
+      subscribe: () => () => {}
+    }
   )
 }))
 vi.mock('sonner', () => ({

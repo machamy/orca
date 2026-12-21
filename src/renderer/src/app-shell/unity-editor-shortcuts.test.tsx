@@ -21,6 +21,8 @@ import type { UnityWorktreeStatus } from '../../../shared/unity-worktree'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { ActivePluginCommand } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { matchUnityEditorShortcut } from './unity-editor-shortcut-match'
+import { TEST_REPO } from '@/store/repos/repo.test-fixture'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 
 const UNITY_CHORD = { key: 'u', code: 'KeyU', control: false, alt: true, meta: true, shift: false }
 const RIDER_CHORD = { key: 'r', code: 'KeyR', control: false, alt: true, meta: true, shift: true }
@@ -107,12 +109,12 @@ describe('Unity editor shortcut registry', () => {
 })
 
 describe('Unity shortcut eligibility (C5)', () => {
-  const localWorktree = { hostId: 'local' } as Pick<Worktree, 'hostId'>
-  const gitRepo = {
+  const localWorktree: Pick<Worktree, 'hostId'> = { hostId: 'local' }
+  const gitRepo: Pick<Repo, 'kind' | 'connectionId' | 'executionHostId'> = {
     kind: 'git',
     connectionId: undefined,
     executionHostId: null
-  } as unknown as Repo
+  }
 
   it('covers local git repos only — SSH, runtime hosts and folder workspaces are out', () => {
     expect(isLocallyRunnableUnityWorkspace(localWorktree, gitRepo)).toBe(true)
@@ -126,9 +128,9 @@ describe('Unity shortcut eligibility (C5)', () => {
         executionHostId: 'runtime:synthetic'
       })
     ).toBe(false)
-    expect(
-      isLocallyRunnableUnityWorkspace(localWorktree, { ...gitRepo, kind: 'folder' } as Repo)
-    ).toBe(false)
+    expect(isLocallyRunnableUnityWorkspace(localWorktree, { ...gitRepo, kind: 'folder' })).toBe(
+      false
+    )
     expect(isLocallyRunnableUnityWorkspace(null, gitRepo)).toBe(false)
   })
 })
@@ -229,7 +231,7 @@ const storeState = (): Record<string, unknown> => ({
 vi.mock('../store', () => ({
   useAppStore: Object.assign(
     (select: (state: Record<string, unknown>) => unknown) => select(storeState()),
-    { getState: () => storeState() }
+    { getState: () => storeState(), subscribe: () => () => {} }
   )
 }))
 
@@ -248,7 +250,7 @@ function pluginCommandFixture(chord: string): ActivePluginCommand {
     keybindings: [{ key: chord, when: 'global' }],
     pluginKey: 'synthetic.plugin',
     pluginName: 'Synthetic Plugin'
-  } as ActivePluginCommand
+  }
 }
 
 const unityApi = {
@@ -259,7 +261,7 @@ const unityApi = {
 }
 
 function worktreeFixture(overrides: Partial<Worktree> = {}): Worktree {
-  return {
+  return makeWorktree({
     id: 'wt-shortcut',
     repoId: 'repo-shortcut',
     path: '/synthetic/checkouts/feature-row',
@@ -267,17 +269,18 @@ function worktreeFixture(overrides: Partial<Worktree> = {}): Worktree {
     isMainWorktree: false,
     hostId: 'local',
     ...overrides
-  } as unknown as Worktree
+  })
 }
 
 function repoFixture(overrides: Partial<Repo> = {}): Repo {
   return {
+    ...TEST_REPO,
     id: 'repo-shortcut',
     path: '/synthetic/checkouts/default-row',
-    name: 'synthetic-project',
+    displayName: 'synthetic-project',
     kind: 'git',
     ...overrides
-  } as unknown as Repo
+  }
 }
 
 function unityStatus(overrides: Partial<UnityWorktreeStatus> = {}): UnityWorktreeStatus {
@@ -329,7 +332,7 @@ beforeEach(() => {
   Object.values(unityApi).forEach((mock) => mock.mockReset())
   unityApi.openProject.mockResolvedValue({ opened: true })
   unityApi.openInRider.mockResolvedValue({ opened: true, target: 'solution' })
-  ;(window as unknown as { api: unknown }).api = { unity: unityApi }
+  Object.assign(window, { api: { unity: unityApi } })
   // Mac branch of getShortcutPlatform(); the chord is the same string anyway.
   Object.defineProperty(window.navigator, 'userAgent', {
     value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',

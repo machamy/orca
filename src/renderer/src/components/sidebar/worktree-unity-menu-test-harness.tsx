@@ -13,6 +13,7 @@ import { act } from '@testing-library/react'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnityApi } from '../../../../preload/api/unity-api'
 // Type-only: a runtime import here would pull the mocked modules in while this
 // module is still initializing, and every `vi.mock` factory that reads an export
 // of it would explode on a half-built namespace.
@@ -127,16 +128,17 @@ const storeState = { updateRepo, markUnityProjectRepoDetected }
 export function createAppStoreMock(): Record<string, unknown> {
   return {
     useAppStore: Object.assign((selector: (state: unknown) => unknown) => selector(storeState), {
-      getState: () => storeState
+      getState: () => storeState,
+      subscribe: () => () => {}
     })
   }
 }
 
-export const worktreeStatus: Mock = vi.fn()
-export const seedWorktreeCache: Mock = vi.fn()
-export const openProject: Mock = vi.fn()
-export const openInRider: Mock = vi.fn()
-export const applyWorktreeTint: Mock = vi.fn()
+export const worktreeStatus = vi.fn<UnityApi['worktreeStatus']>()
+export const seedWorktreeCache = vi.fn<UnityApi['seedWorktreeCache']>()
+export const openProject = vi.fn<UnityApi['openProject']>()
+export const openInRider = vi.fn<UnityApi['openInRider']>()
+export const applyWorktreeTint = vi.fn<UnityApi['applyWorktreeTint']>()
 
 export function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
   return {
@@ -169,7 +171,7 @@ export function makeRepo(overrides: Partial<Repo> = {}): Repo {
     badgeColor: '#000',
     addedAt: 0,
     ...overrides
-  } as Repo
+  }
 }
 
 export const READY_STATUS: UnityWorktreeStatus = {
@@ -225,6 +227,13 @@ export function createHarness(
       </div>
     )
   }
+}
+
+export function requireValue<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error('expected a value')
+  }
+  return value
 }
 
 export async function flush(): Promise<void> {

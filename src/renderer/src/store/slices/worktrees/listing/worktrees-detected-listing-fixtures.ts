@@ -1,9 +1,7 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import type { DetectedWorktreeListResult, Worktree } from '../../../../../../shared/worktree/types'
-import type {
-  DirectSshAuthority,
-  SshProviderEpoch
-} from '../../../../../../shared/remote-runtime/ssh/ssh-types'
+import type { DirectSshAuthority } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
+import { isAdmissibleDirectSshAuthority } from '../../../../../../shared/remote-runtime/ssh/ssh-retained-payload-admission'
 import type {
   HostQualifiedDetectedWorktreeResult,
   ListDetectedWorktreesArgs
@@ -28,11 +26,22 @@ export function makeDetectedResult(
   }
 }
 
-export const TEST_SSH_AUTHORITY: DirectSshAuthority = {
-  targetId: 'ssh-1',
-  providerEpoch: 'provider-ssh-1' as SshProviderEpoch,
-  connectionGeneration: 1
+function admitTestSshAuthority(authority: {
+  targetId: string
+  providerEpoch: string
+  connectionGeneration: number
+}): DirectSshAuthority {
+  if (!isAdmissibleDirectSshAuthority(authority)) {
+    throw new Error('Invalid test SSH authority')
+  }
+  return authority
 }
+
+export const TEST_SSH_AUTHORITY = admitTestSshAuthority({
+  targetId: 'ssh-1',
+  providerEpoch: 'provider-ssh-1',
+  connectionGeneration: 1
+})
 
 export function qualifyDetectedResult(
   args: ListDetectedWorktreesArgs,

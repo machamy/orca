@@ -1,8 +1,9 @@
-import { constants as fsConstants, existsSync } from 'node:fs'
+import { constants as fsConstants } from 'node:fs'
 import { copyFile, readdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { launchDetachedEditor, type EditorLauncher } from './detached-editor-launch'
+import { unityPathExists } from './unity-path-exists'
 import type { UnityRiderOpenResult } from '../../shared/unity-worktree'
 
 /**
@@ -20,10 +21,10 @@ import type { UnityRiderOpenResult } from '../../shared/unity-worktree'
 
 /** macOS only, matching the seeding feature: direct install and JetBrains
  *  Toolbox 2.x locations. Elsewhere the menu item is hidden via status. */
-export function findRiderAppPath(
+export async function findRiderAppPath(
   platform: NodeJS.Platform = process.platform,
-  fileExists: (path: string) => boolean = existsSync
-): string | null {
+  fileExists: (path: string) => boolean | Promise<boolean> = unityPathExists
+): Promise<string | null> {
   if (platform !== 'darwin') {
     return null
   }
@@ -31,7 +32,7 @@ export function findRiderAppPath(
     '/Applications/Rider.app',
     join(homedir(), 'Applications', 'Rider.app')
   ]) {
-    if (fileExists(candidate)) {
+    if (await fileExists(candidate)) {
       return candidate
     }
   }
@@ -50,13 +51,14 @@ async function findSolutionFile(projectPath: string): Promise<string | null> {
   // Sorted: readdir order is unspecified, and a project can hold a tooling sln
   // beside Unity's — the pick must at least be deterministic.
   const slns = (await listRootEntries(projectPath)).filter((entry) => entry.endsWith('.sln')).sort()
-  if (slns.length === 0) {
+  const [firstSln] = slns
+  if (firstSln === undefined) {
     return null
   }
   // Unity names the solution after the project folder; prefer that one when
   // several exist (e.g. a copied source-named sln beside a regenerated one).
   const folderNamed = `${basename(projectPath)}.sln`
-  return join(projectPath, slns.includes(folderNamed) ? folderNamed : (slns[0] as string))
+  return join(projectPath, slns.includes(folderNamed) ? folderNamed : firstSln)
 }
 
 /** One copy per worktree at a time: the seed's ride-along and a menu click can
@@ -132,10 +134,10 @@ export async function openUnityProjectInRider(args: {
   launch?: EditorLauncher
   riderAppPath?: string | null
 }): Promise<UnityRiderOpenResult> {
-  if (!existsSync(join(args.worktreePath, 'ProjectSettings', 'ProjectVersion.txt'))) {
+  if (!(await unityPathExists(join(args.worktreePath, 'ProjectSettings', 'ProjectVersion.txt')))) {
     return { opened: false, reason: 'not_a_unity_project' }
   }
-  const riderApp = args.riderAppPath !== undefined ? args.riderAppPath : findRiderAppPath()
+  const riderApp = args.riderAppPath !== undefined ? args.riderAppPath : await findRiderAppPath()
   if (!riderApp) {
     return { opened: false, reason: 'rider_missing' }
   }

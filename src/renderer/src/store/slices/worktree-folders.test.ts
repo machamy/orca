@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { create } from 'zustand'
 import { toast } from 'sonner'
 import type { AppState } from '../types'
 import type { Repo } from '../../../../shared/repository/repo-types'
@@ -10,11 +9,11 @@ import {
   createCompatibleRuntimeStatusResponse,
   type RuntimeEnvironmentCallRequest
 } from '../../runtime/rpc/testing/runtime-compatibility-test-fixture'
-import { createWorktreeSlice } from './worktrees/create-worktree-slice'
 import { createWorktreeFolderSlice, wouldCreateWorktreeFolderCycle } from './worktree-folders'
 import { makeWorktree } from './worktrees/worktree.test-fixture'
 import { makeDetectedResult } from './worktrees/listing/worktrees-detected-listing-fixtures'
 import {
+  createTestStore,
   mockApi,
   resetRemoteRuntimeMocks,
   resetWorktreeSliceModuleMemory,
@@ -45,33 +44,28 @@ function folderFixture(id: string, overrides: Partial<WorktreeFolder> = {}): Wor
 }
 
 function createFolderTestStore() {
-  const store = create<AppState>()(
-    (set, get, api) =>
-      ({
-        ...createWorktreeSlice(set, get, api),
-        ...createWorktreeFolderSlice(set, get, api),
-        repos: [repo1],
-        projectGroups: [],
-        folderWorkspaces: [],
-        runtimeEnvironmentCatalogHydrated: true,
-        removedRuntimeEnvironmentIds: new Set<string>(),
-        // Echo-applying stub: my slice's contract with updateRepo is "value in,
-        // store row replaced on success" — the recipes and gate are under test.
-        updateRepo: vi.fn(
-          async (repoId: string, updates: Partial<Repo>, options?: { hostId?: string }) => {
-            set((s) => ({
-              repos: s.repos.map((candidate) =>
-                candidate.id === repoId &&
-                (!options?.hostId || getRepoExecutionHostId(candidate) === options.hostId)
-                  ? { ...candidate, ...updates }
-                  : candidate
-              )
-            }))
-            return true
-          }
+  const store = createTestStore()
+  store.setState({
+    ...createWorktreeFolderSlice(store.setState, store.getState, store),
+    repos: [repo1],
+    projectGroups: [],
+    folderWorkspaces: [],
+    runtimeEnvironmentCatalogHydrated: true,
+    removedRuntimeEnvironmentIds: new Set<string>(),
+    // Echo-applying stub: the slice only writes `worktreeFolders` through updateRepo,
+    // "value in, store row replaced on success" — the recipes and gate are under test.
+    updateRepo: vi.fn<AppState['updateRepo']>(async (repoId, updates, options) => {
+      store.setState((s) => ({
+        repos: s.repos.map((candidate) =>
+          candidate.id === repoId &&
+          (!options?.hostId || getRepoExecutionHostId(candidate) === options.hostId)
+            ? { ...candidate, worktreeFolders: updates.worktreeFolders }
+            : candidate
         )
-      }) as unknown as AppState
-  )
+      }))
+      return true
+    })
+  })
   return store
 }
 
@@ -124,7 +118,7 @@ describe('worktree folder slice — record CRUD', () => {
   it('E3a: creating the first folder and filing the worktree yields member count 1', async () => {
     const store = createFolderTestStore()
     const worktree = makeWorktree({ id: 'repo1::/tmp/worktree-1', repoId: 'repo1' })
-    store.setState({ worktreesByRepo: { repo1: [worktree] } } as Partial<AppState>)
+    store.setState({ worktreesByRepo: { repo1: [worktree] } })
 
     const folder = await store.getState().createWorktreeFolder('repo1', { name: 'folder-a' })
     expect(folder).not.toBeNull()
@@ -148,7 +142,7 @@ describe('worktree folder slice — record CRUD', () => {
     const store = createFolderTestStore()
     store.setState({
       repos: [{ ...repo1, worktreeFolders: [folderFixture('folder-a')] }]
-    } as Partial<AppState>)
+    })
 
     expect(
       await store.getState().renameWorktreeFolder('repo1', 'folder-a', 'folder-a-renamed')
@@ -163,7 +157,7 @@ describe('worktree folder slice — record CRUD', () => {
       folderFixture('folder-a'),
       folderFixture('folder-b', { parentFolderId: 'folder-a' })
     ]
-    store.setState({ repos: [{ ...repo1, worktreeFolders: folders }] } as Partial<AppState>)
+    store.setState({ repos: [{ ...repo1, worktreeFolders: folders }] })
 
     expect(await store.getState().reparentWorktreeFolder('repo1', 'folder-a', 'folder-b')).toBe(
       false
@@ -221,7 +215,7 @@ describe('worktree folder slice — delete (B8/B8a)', () => {
       ],
       worktreesByRepo: { repo1: [visible] },
       detectedWorktreesByRepo: { repo1: makeDetectedResult('repo1', [hidden]) }
-    } as Partial<AppState>)
+    })
 
     expect(await store.getState().deleteWorktreeFolder('repo1', 'folder-a')).toBe(true)
 
@@ -235,7 +229,7 @@ describe('worktree folder slice — delete (B8/B8a)', () => {
     ).toBeUndefined()
     const unfiledIds = vi
       .mocked(mockApi.worktrees.updateMeta)
-      .mock.calls.map(([args]) => (args as { worktreeId: string }).worktreeId)
+      .mock.calls.map(([args]) => args.worktreeId)
     expect(unfiledIds).toEqual(expect.arrayContaining([visible.id, hidden.id]))
     // No workspace delete API is touched.
     expect(mockApi.worktrees.remove).not.toHaveBeenCalled()
@@ -253,7 +247,7 @@ describe('worktree folder slice — delete ordering and host scoping', () => {
     store.setState({
       repos: [{ ...repo1, worktreeFolders: [folderFixture('folder-a')] }],
       worktreesByRepo: { repo1: [member] }
-    } as Partial<AppState>)
+    })
     // Once: the module-level default (resolve) must survive for later tests.
     vi.mocked(mockApi.worktrees.updateMeta).mockRejectedValueOnce(new Error('persist failed'))
 
@@ -289,7 +283,7 @@ describe('worktree folder slice — delete ordering and host scoping', () => {
     store.setState({
       repos: [{ ...repo1, worktreeFolders: [folderFixture('folder-a')] }, sshRepo],
       worktreesByRepo: { repo1: [localMember, sshMember] }
-    } as Partial<AppState>)
+    })
 
     expect(
       await store.getState().deleteWorktreeFolder('repo1', 'folder-a', { hostId: 'local' })
@@ -300,7 +294,7 @@ describe('worktree folder slice — delete ordering and host scoping', () => {
     expect(ssh.worktreeFolderId).toBe('folder-a')
     const unfiledIds = vi
       .mocked(mockApi.worktrees.updateMeta)
-      .mock.calls.map(([args]) => (args as { worktreeId: string }).worktreeId)
+      .mock.calls.map(([args]) => args.worktreeId)
     expect(unfiledIds).toEqual([localMember.id])
     // The other host's record keeps its folder too.
     expect(
@@ -331,7 +325,7 @@ describe('worktree folder slice — paired-host capability gate (G4/G4a)', () =>
         }
       ],
       worktreesByRepo: { repo1: [worktree] }
-    } as Partial<AppState>)
+    })
 
     // Record write refused before updateRepo.
     expect(await store.getState().createWorktreeFolder('repo1', { name: 'folder-c' })).toBeNull()
@@ -345,7 +339,7 @@ describe('worktree folder slice — paired-host capability gate (G4/G4a)', () =>
     )
     expect(store.getState().worktreesByRepo.repo1[0].worktreeFolderId).toBe('folder-a')
     const folderRpcMethods = runtimeEnvironmentCall.mock.calls
-      .map(([args]) => (args as { method: string }).method)
+      .map(([args]) => args.method)
       .filter((method) => method === 'worktree.set' || method === 'repo.update')
     expect(folderRpcMethods).toEqual([])
     expect(vi.mocked(toast.error)).toHaveBeenCalledTimes(1)
@@ -366,7 +360,7 @@ describe('worktree folder slice — paired-host capability gate (G4/G4a)', () =>
         { ...repo1, executionHostId: 'runtime:env-1', worktreeFolders: [folderFixture('folder-a')] }
       ],
       worktreesByRepo: { repo1: [worktree] }
-    } as Partial<AppState>)
+    })
 
     expect(await store.getState().setWorktreeFolderMembership([worktree.id], 'folder-a')).toBe(true)
     expect(store.getState().worktreesByRepo.repo1[0].worktreeFolderId).toBe('folder-a')
@@ -393,7 +387,7 @@ describe('worktree folder slice — paired-host capability gate (G4/G4a)', () =>
         { ...repo1, worktreeFolders: [folderFixture('folder-a'), folderFixture('folder-b')] }
       ],
       worktreesByRepo: { repo1: [worktree] }
-    } as Partial<AppState>)
+    })
 
     let failFirst!: (error: Error) => void
     vi.mocked(mockApi.worktrees.updateMeta).mockImplementationOnce(
@@ -419,7 +413,7 @@ describe('worktree folder slice — paired-host capability gate (G4/G4a)', () =>
         { ...repo1, executionHostId: 'runtime:env-1', worktreeFolders: [folderFixture('folder-a')] }
       ],
       worktreesByRepo: { repo1: [worktree] }
-    } as Partial<AppState>)
+    })
 
     expect(await store.getState().setWorktreeFolderMembership([worktree.id], 'folder-a')).toBe(
       false

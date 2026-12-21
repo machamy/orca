@@ -30,11 +30,17 @@ const ERASURE_PROTECTED_KEYS: Record<Extract<RequiredKey<Worktree>, keyof Worktr
   lastActivityAt: true
 }
 
+type ErasureProtectedKey = keyof typeof ERASURE_PROTECTED_KEYS
+
+function isErasureProtectedKey(key: string): key is ErasureProtectedKey {
+  return Object.hasOwn(ERASURE_PROTECTED_KEYS, key)
+}
+
 export function withoutErasedRequiredWorktreeFields(
   updates: Partial<WorktreeMeta>
 ): Partial<WorktreeMeta> {
-  const erased = Object.keys(ERASURE_PROTECTED_KEYS).filter(
-    (key) => updates[key as keyof WorktreeMeta] === undefined && Object.hasOwn(updates, key)
+  const erased = Object.keys(updates).filter(
+    (key): key is ErasureProtectedKey => isErasureProtectedKey(key) && updates[key] === undefined
   )
   if (erased.length === 0) {
     return updates
@@ -42,7 +48,7 @@ export function withoutErasedRequiredWorktreeFields(
 
   const next = { ...updates }
   for (const key of erased) {
-    delete next[key as keyof WorktreeMeta]
+    delete next[key]
   }
   return next
 }

@@ -104,7 +104,7 @@ describe('readAgentModelBadge', () => {
 
   it('renders nothing for an agent with no model catalog', () => {
     expect(
-      readAgentModelBadge({ agent: 'amp' as never, reportedModel: 'whatever', screen: null })
+      readAgentModelBadge({ agent: 'amp', reportedModel: 'whatever', screen: null })
     ).toBeNull()
   })
 

@@ -50,14 +50,6 @@ export const OptionalBoolean = lazyZodSchema(() =>
     .optional()
 )
 
-/**
- * Fork: reject a non-boolean instead of coercing it to `undefined`. For a flag whose
- * default is destructive-if-wrong, the lenient form fails OPEN: a buggy peer
- * sending `includeUntracked: "false"` had the string dropped and got the
- * carry-untracked default — the opposite of what it asked for.
- */
-export const StrictOptionalBoolean = z.boolean().optional()
-
 // Preserve three update meanings: undefined leaves unchanged, null clears, number sets.
 export const TriStateLinkedIssue = lazyZodSchema(() =>
   z

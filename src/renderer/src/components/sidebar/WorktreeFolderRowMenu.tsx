@@ -10,8 +10,9 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import type { WorktreeFolder } from '../../../../shared/worktree-folder/types'
 import { compareWorktreeFolderSiblings } from '../../../../shared/worktree-folder/resolve'
 import type { WorktreeFolderRow } from '../../../../shared/sidebar-list/row-types'
@@ -68,10 +69,9 @@ export function WorktreeFolderRowMenu({
   row: WorktreeFolderRow
   children: React.ReactNode
 }): React.JSX.Element {
-  const renameWorktreeFolder = useAppStore((s) => s.renameWorktreeFolder)
-  const deleteWorktreeFolder = useAppStore((s) => s.deleteWorktreeFolder)
-  const reorderWorktreeFolders = useAppStore((s) => s.reorderWorktreeFolders)
-  const reparentWorktreeFolder = useAppStore((s) => s.reparentWorktreeFolder)
+  const t = useTranslate()
+  const { renameWorktreeFolder, deleteWorktreeFolder } = appStoreActions
+  const { reorderWorktreeFolders, reparentWorktreeFolder } = appStoreActions
   const [menuOpen, setMenuOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [deletePlan, setDeletePlan] = useState<WorktreeFolderDeletePlan | null>(null)
@@ -96,7 +96,7 @@ export function WorktreeFolderRowMenu({
     [folders, menuOpen, row.folder.parentFolderId]
   )
   const siblingIndex = siblingIds.indexOf(folderId)
-  const reparentTargets = useMemo(
+  const nestCandidates = useMemo(
     () => (menuOpen ? getEligibleWorktreeFolderReparentTargets(folders, folderId) : []),
     [folderId, folders, menuOpen]
   )
@@ -151,28 +151,25 @@ export function WorktreeFolderRowMenu({
         <ContextMenuContent className="w-52">
           <ContextMenuItem onSelect={() => setRenameOpen(true)}>
             <Pencil className="size-3.5" />
-            {translate('auto.components.sidebar.WorktreeFolderRowMenu.rename', 'Rename Folder…')}
+            {t('auto.components.sidebar.WorktreeFolderRowMenu.rename', 'Rename Folder…')}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem disabled={siblingIndex <= 0} onSelect={() => moveAmongSiblings(-1)}>
             <ArrowUp className="size-3.5" />
-            {translate('auto.components.sidebar.WorktreeFolderRowMenu.moveUp', 'Move Up')}
+            {t('auto.components.sidebar.WorktreeFolderRowMenu.moveUp', 'Move Up')}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={siblingIndex === -1 || siblingIndex >= siblingIds.length - 1}
             onSelect={() => moveAmongSiblings(1)}
           >
             <ArrowDown className="size-3.5" />
-            {translate('auto.components.sidebar.WorktreeFolderRowMenu.moveDown', 'Move Down')}
+            {t('auto.components.sidebar.WorktreeFolderRowMenu.moveDown', 'Move Down')}
           </ContextMenuItem>
-          {reparentTargets.length > 0 || row.folder.parentFolderId ? (
+          {nestCandidates.length > 0 || row.folder.parentFolderId ? (
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <FolderInput className="size-3.5" />
-                {translate(
-                  'auto.components.sidebar.WorktreeFolderRowMenu.moveToFolder',
-                  'Move to Folder'
-                )}
+                {t('auto.components.sidebar.WorktreeFolderRowMenu.moveToFolder', 'Move to Folder')}
               </ContextMenuSubTrigger>
               <ContextMenuSubContent>
                 {row.folder.parentFolderId ? (
@@ -181,20 +178,17 @@ export function WorktreeFolderRowMenu({
                       void reparentWorktreeFolder(repoId, folderId, null, writeOptions)
                     }
                   >
-                    {translate(
-                      'auto.components.sidebar.WorktreeFolderRowMenu.topLevel',
-                      'Top Level'
-                    )}
+                    {t('auto.components.sidebar.WorktreeFolderRowMenu.topLevel', 'Top Level')}
                   </ContextMenuItem>
                 ) : null}
-                {reparentTargets.map((target) => (
+                {nestCandidates.map((parent) => (
                   <ContextMenuItem
-                    key={target.id}
+                    key={parent.id}
                     onSelect={() =>
-                      void reparentWorktreeFolder(repoId, folderId, target.id, writeOptions)
+                      void reparentWorktreeFolder(repoId, folderId, parent.id, writeOptions)
                     }
                   >
-                    <span className="max-w-48 truncate">{target.name}</span>
+                    <span className="max-w-48 truncate">{parent.name}</span>
                   </ContextMenuItem>
                 ))}
               </ContextMenuSubContent>
@@ -203,26 +197,23 @@ export function WorktreeFolderRowMenu({
           <ContextMenuSeparator />
           <ContextMenuItem variant="destructive" onSelect={handleOpenDelete}>
             <Trash2 className="size-3.5" />
-            {translate('auto.components.sidebar.WorktreeFolderRowMenu.delete', 'Delete Folder…')}
+            {t('auto.components.sidebar.WorktreeFolderRowMenu.delete', 'Delete Folder…')}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
       <ProjectGroupNameDialog
         open={renameOpen}
-        title={translate(
-          'auto.components.sidebar.WorktreeFolderRowMenu.renameTitle',
-          'Rename Folder'
-        )}
-        description={translate(
+        title={t('auto.components.sidebar.WorktreeFolderRowMenu.renameTitle', 'Rename Folder')}
+        description={t(
           'auto.components.sidebar.WorktreeFolderRowMenu.renameDescription',
           'Rename this worktree folder.'
         )}
-        inputLabel={translate(
+        inputLabel={t(
           'auto.components.sidebar.WorktreeFolderRowMenu.folderNameLabel',
           'Folder Name'
         )}
         initialName={row.folder.name}
-        confirmLabel={translate('auto.components.sidebar.WorktreeFolderRowMenu.save', 'Save')}
+        confirmLabel={t('auto.components.sidebar.WorktreeFolderRowMenu.save', 'Save')}
         onOpenChange={setRenameOpen}
         onSubmit={handleRenameSubmit}
       />

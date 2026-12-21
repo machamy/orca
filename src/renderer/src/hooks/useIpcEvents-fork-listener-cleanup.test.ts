@@ -40,17 +40,15 @@ describe('useIpcEvents fork listener cleanup', () => {
     stubAuxiliaryModules()
 
     const offerUnsub = vi.fn()
-    const win = buildWindowApi({ onSet: () => () => {} }) as unknown as {
-      api: Record<'ui' | 'app' | 'sharedBotHosts', Record<string, unknown>>
-    }
+    const win = buildWindowApi({ onSet: () => () => {} })
     win.api.ui = withNoopListeners({ ...win.api.ui, onUnityAutoSeedOffer: () => offerUnsub })
     win.api.app = withNoopListeners(win.api.app ?? {})
     win.api.sharedBotHosts = withNoopListeners({ list: async () => ({ hosts: [] }) })
     vi.stubGlobal('window', win)
 
     const bridge = await import('./ipc-events/app-lifetime-ipc-bridge')
-    const { installAppLifetimeIpcEventsWithFork } = await import('./fork-ui-ipc-listeners')
-    const uninstall = installAppLifetimeIpcEventsWithFork(bridge)
+    const { withForkUiIpcListeners } = await import('./fork-ui-ipc-listeners')
+    const uninstall = withForkUiIpcListeners(bridge.installAppLifetimeIpcEvents())
     await Promise.resolve()
 
     expect(offerUnsub).not.toHaveBeenCalled()

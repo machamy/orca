@@ -1,6 +1,6 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
-import { useAppStore } from '../../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -18,7 +18,7 @@ export function NativeChatShellCommandTurnSetting({
 }): React.JSX.Element | null {
   const enabled = settings.nativeChatShellCommandStartsTurn !== false
   const entry = getChatShellCommandTurnSearchEntry()
-  const query = useAppStore((state) => state.settingsSearchQuery)
+  const query = useAppStoreKey('settingsSearchQuery')
   if (!forceVisible && !matchesSettingsSearch(query, [entry])) {
     return null
   }

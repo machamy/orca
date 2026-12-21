@@ -230,7 +230,7 @@ export function createLocalLineageTestStore(lineage: WorktreeLineage) {
         })
       ]
     }
-  } as Partial<AppState>)
+  })
   return store
 }
 

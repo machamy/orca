@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { AppState } from '@/store/types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
@@ -118,11 +119,13 @@ describe('getValidWorktreeLineageParent', () => {
 describe('unnestAndFileWorktreesIntoFolder (E5 primitive)', () => {
   it('files a root row without touching lineage, and sequences un-nest before filing', async () => {
     const store = {
-      setWorktreeFolderMembership: vi.fn().mockResolvedValue(true),
-      updateWorktreeLineage: vi.fn().mockResolvedValue(undefined)
+      setWorktreeFolderMembership: vi
+        .fn<AppState['setWorktreeFolderMembership']>()
+        .mockResolvedValue(true),
+      updateWorktreeLineage: vi.fn<AppState['updateWorktreeLineage']>().mockResolvedValue(undefined)
     }
     const result = await unnestAndFileWorktreesIntoFolder(
-      store as never,
+      store,
       [
         { id: childA.id, requiresUnnest: true },
         { id: 'worktree-root', requiresUnnest: false }
@@ -143,11 +146,15 @@ describe('unnestAndFileWorktreesIntoFolder (E5 primitive)', () => {
 
   it('never files a row whose un-nest failed and reports the incompleteness', async () => {
     const store = {
-      setWorktreeFolderMembership: vi.fn().mockResolvedValue(true),
-      updateWorktreeLineage: vi.fn().mockRejectedValue(new Error('unnest failed'))
+      setWorktreeFolderMembership: vi
+        .fn<AppState['setWorktreeFolderMembership']>()
+        .mockResolvedValue(true),
+      updateWorktreeLineage: vi
+        .fn<AppState['updateWorktreeLineage']>()
+        .mockRejectedValue(new Error('unnest failed'))
     }
     const result = await unnestAndFileWorktreesIntoFolder(
-      store as never,
+      store,
       [{ id: childA.id, requiresUnnest: true }],
       'folder-a'
     )
@@ -160,14 +167,16 @@ describe('convertWorktreeToFolder (E5)', () => {
   it('clears exactly the direct children, files them, and only OFFERS deletion', async () => {
     const store = {
       createWorktreeFolder: vi
-        .fn()
+        .fn<AppState['createWorktreeFolder']>()
         .mockResolvedValue({ id: 'folder-a', name: 'worktree-1', createdAt: 1 }),
-      setWorktreeFolderMembership: vi.fn().mockResolvedValue(true),
-      updateWorktreeLineage: vi.fn().mockResolvedValue(undefined)
+      setWorktreeFolderMembership: vi
+        .fn<AppState['setWorktreeFolderMembership']>()
+        .mockResolvedValue(true),
+      updateWorktreeLineage: vi.fn<AppState['updateWorktreeLineage']>().mockResolvedValue(undefined)
     }
     const direct = getDirectWorktreeLineageChildren(parent, worktrees, lineageById, new Set())
 
-    const result = await convertWorktreeToFolder(store as never, {
+    const result = await convertWorktreeToFolder(store, {
       worktree: parent,
       repo: repo1,
       directChildren: direct
@@ -196,18 +205,22 @@ describe('convertWorktreeToFolder (E5)', () => {
   it('does not file a child whose un-nest failed — lineage would win and hide the write', async () => {
     const store = {
       createWorktreeFolder: vi
-        .fn()
+        .fn<AppState['createWorktreeFolder']>()
         .mockResolvedValue({ id: 'folder-a', name: 'worktree-1', createdAt: 1 }),
-      setWorktreeFolderMembership: vi.fn().mockResolvedValue(true),
-      updateWorktreeLineage: vi.fn(async (worktreeId: string) => {
-        if (worktreeId === childB.id) {
-          throw new Error('unnest failed')
+      setWorktreeFolderMembership: vi
+        .fn<AppState['setWorktreeFolderMembership']>()
+        .mockResolvedValue(true),
+      updateWorktreeLineage: vi.fn<AppState['updateWorktreeLineage']>(
+        async (worktreeId: string) => {
+          if (worktreeId === childB.id) {
+            throw new Error('unnest failed')
+          }
         }
-      })
+      )
     }
     const direct = getDirectWorktreeLineageChildren(parent, worktrees, lineageById, new Set())
 
-    const result = await convertWorktreeToFolder(store as never, {
+    const result = await convertWorktreeToFolder(store, {
       worktree: parent,
       repo: repo1,
       directChildren: direct
@@ -219,11 +232,11 @@ describe('convertWorktreeToFolder (E5)', () => {
 
   it('stops without touching lineage when the folder create is refused', async () => {
     const store = {
-      createWorktreeFolder: vi.fn().mockResolvedValue(null),
-      setWorktreeFolderMembership: vi.fn(),
-      updateWorktreeLineage: vi.fn()
+      createWorktreeFolder: vi.fn<AppState['createWorktreeFolder']>().mockResolvedValue(null),
+      setWorktreeFolderMembership: vi.fn<AppState['setWorktreeFolderMembership']>(),
+      updateWorktreeLineage: vi.fn<AppState['updateWorktreeLineage']>()
     }
-    const result = await convertWorktreeToFolder(store as never, {
+    const result = await convertWorktreeToFolder(store, {
       worktree: parent,
       repo: repo1,
       directChildren: [childA, childB]

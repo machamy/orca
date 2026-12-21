@@ -5,7 +5,7 @@
  * doubles as the syntax hint for typing a different set.
  */
 
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
 export const SOURCE_CONTROL_REVIEW_FILTER_PRESET = '.cs .json .md'
@@ -17,6 +17,7 @@ export function SourceControlFilterPreset({
   filterQuery: string
   onFilterQueryChange: (query: string) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const active = filterQuery.trim() === SOURCE_CONTROL_REVIEW_FILTER_PRESET
   return (
     <button
@@ -24,7 +25,7 @@ export function SourceControlFilterPreset({
       // Why toggle: the chip is the fastest way back to "everything" once it is on.
       onClick={() => onFilterQueryChange(active ? '' : SOURCE_CONTROL_REVIEW_FILTER_PRESET)}
       aria-pressed={active}
-      title={translate(
+      title={t(
         'auto.components.right.sidebar.SourceControl.fork.reviewPreset.title',
         'Review preset: only code, data and docs. Type your own like ".cs .cs.meta".'
       )}

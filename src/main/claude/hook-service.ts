@@ -34,6 +34,8 @@ import {
 } from './hooks/windows-hook-files'
 
 import { getManagedStatusLineScript } from './hooks/statusline-script'
+// oxfmt-ignore
+import { installClaudeManagedStatusLine, retireClaudeManagedStatusLine } from './hooks/statusline-install'
 import { refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
 import * as modelBadge from './hooks/statusline-with-model-badge'
 import { publishClaudeHookPlugin, removeClaudeHookPlugin } from './hooks/claude-hook-plugin'
@@ -223,9 +225,11 @@ export class ClaudeHookService {
     }
     // Profiles inherit statusLine from the default-home settings copy.
     if (options.configDir === undefined && plan.statusLine === 'install') {
-      nextConfig = modelBadge.installBadgedStatusLine(nextConfig, this.options.settings)
+      nextConfig = installClaudeManagedStatusLine(nextConfig, this.options.settings)
+      nextConfig = modelBadge.wrapStatusLineWithModelBadge(nextConfig, this.options.settings)
     } else if (options.configDir === undefined && plan.statusLine === 'retire') {
-      nextConfig = modelBadge.retireBadgedStatusLine(nextConfig, this.options.settings)
+      nextConfig = modelBadge.unwrapModelBadgeStatusLine(nextConfig, this.options.settings)
+      nextConfig = retireClaudeManagedStatusLine(nextConfig, this.options.settings)
     }
     writeHooksJson(configPath, nextConfig)
     return this.getStatus(options)

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import {
   canOpenMarkdownPreview,
@@ -118,37 +119,37 @@ describe('markdown preview helpers', () => {
   it('matches the VS Code-style shortcut on macOS and Windows/Linux', () => {
     expect(
       isMarkdownPreviewShortcut(
-        {
+        new KeyboardEvent('keydown', {
           key: 'V',
           metaKey: true,
           ctrlKey: false,
           shiftKey: true,
           altKey: false
-        } as KeyboardEvent,
+        }),
         'darwin'
       )
     ).toBe(true)
     expect(
       isMarkdownPreviewShortcut(
-        {
+        new KeyboardEvent('keydown', {
           key: 'v',
           metaKey: false,
           ctrlKey: true,
           shiftKey: true,
           altKey: false
-        } as KeyboardEvent,
+        }),
         'linux'
       )
     ).toBe(true)
     expect(
       isMarkdownPreviewShortcut(
-        {
+        new KeyboardEvent('keydown', {
           key: 'v',
           metaKey: false,
           ctrlKey: true,
           shiftKey: false,
           altKey: false
-        } as KeyboardEvent,
+        }),
         'linux'
       )
     ).toBe(false)

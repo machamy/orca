@@ -12,11 +12,54 @@ import { copyFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect } from '@stablyai/playwright-test'
 import { test } from './desktop/electron-fixtures/orca-app'
-import {
-  getActiveWorktreeContext,
-  openMarkdownFixture
-} from './editor/markdown/markdown-editor-fixture'
+import type { Page } from '@stablyai/playwright-test'
 import { waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+
+type ActiveWorktreeContext = { worktreeId: string; rootPath: string }
+
+async function getActiveWorktreeContext(page: Page): Promise<ActiveWorktreeContext> {
+  return page.evaluate(() => {
+    const state = window.__store?.getState()
+    const worktreeId = state?.activeWorktreeId
+    const worktree = Object.values(state?.worktreesByRepo ?? {})
+      .flat()
+      .find((entry) => entry.id === worktreeId)
+    if (!worktreeId || !worktree) {
+      throw new Error(`active worktree not found: ${worktreeId}`)
+    }
+    return { worktreeId, rootPath: worktree.path }
+  })
+}
+
+async function openMarkdownFixture(
+  page: Page,
+  context: ActiveWorktreeContext,
+  filePath: string
+): Promise<void> {
+  const relativePath = path.relative(context.rootPath, filePath)
+  await page.evaluate(
+    ({ filePath, relativePath, worktreeId }) => {
+      window.__store?.getState().openFile({
+        filePath,
+        relativePath,
+        worktreeId,
+        language: 'markdown',
+        mode: 'edit'
+      })
+    },
+    { filePath, relativePath, worktreeId: context.worktreeId }
+  )
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const state = window.__store?.getState()
+          return state?.openFiles.find((entry) => entry.id === state.activeFileId)?.filePath
+        }),
+      { timeout: 5_000, message: `Active editor file did not become ${filePath}` }
+    )
+    .toBe(filePath)
+}
 
 function syntheticRefusedDoc(): string {
   const filler = Array.from(

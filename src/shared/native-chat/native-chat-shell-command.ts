@@ -54,7 +54,9 @@ export function nativeChatShellCommandOf(
   if (typeof run !== 'object' || run === null) {
     return null
   }
-  const { runId, text, readWith } = run as Record<string, unknown>
+  const runId = 'runId' in run ? run.runId : undefined
+  const text = 'text' in run ? run.text : undefined
+  const readWith = 'readWith' in run ? run.readWith : undefined
   return typeof runId === 'string' && typeof text === 'string'
     ? { runId, text, ...(typeof readWith === 'string' ? { readWith } : {}) }
     : null

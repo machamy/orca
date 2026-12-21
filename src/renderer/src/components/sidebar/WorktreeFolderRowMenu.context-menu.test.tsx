@@ -47,7 +47,7 @@ describe('WorktreeFolderRowMenu — right-click invocation (styleguide: ContextM
     useAppStore.setState({
       worktreesByRepo: {},
       detectedWorktreesByRepo: {}
-    } as never)
+    })
   })
 
   afterEach(() => {

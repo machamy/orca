@@ -6,16 +6,20 @@ import type {
 import { shouldClearResumeClaimLoserRecord } from './cold-restore-resume-claim'
 
 function record(
-  agent: string,
+  agent: SleepingAgentSessionRecord['agent'],
   providerSession: AgentProviderSessionMetadata
 ): SleepingAgentSessionRecord {
   return {
+    paneKey: 'pane-a',
     worktreeId: 'r1::/wt',
     tabId: 'tab-1',
     agent,
     providerSession,
-    capturedAt: 0
-  } as SleepingAgentSessionRecord
+    prompt: '',
+    state: 'done',
+    capturedAt: 0,
+    updatedAt: 0
+  }
 }
 
 const SESSION: AgentProviderSessionMetadata = {

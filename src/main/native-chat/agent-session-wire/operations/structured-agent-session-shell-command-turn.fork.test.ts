@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { ProcessResult } from '@orca/process-host/process-spec'
 
 vi.mock('../../../runtime/agent-session/environment/structured-agent-shell-environment', () => ({
   hostShellEnvironment: async () => ({})
@@ -9,9 +10,12 @@ import {
   type StructuredShellCommandDeps
 } from './structured-agent-session-shell-command'
 
+type SendParams = Parameters<StructuredShellCommandDeps['host']['send']>[1]
+
 function harness(startsTurn: boolean) {
-  const send = vi.fn(async () => ({ ok: true as const }))
+  const send = vi.fn(async (_caller: unknown, _params: SendParams) => ({ ok: true as const }))
   const appendItem = vi.fn(async () => undefined)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the !cmd turn reads only the record, conversation fence, journal append and send.
   const host = {
     deps: {
       store: {
@@ -28,14 +32,14 @@ function harness(startsTurn: boolean) {
     }),
     send
   } as unknown as StructuredShellCommandDeps['host']
-  const run = vi.fn(async () => ({
+  const run = vi.fn(async (): Promise<ProcessResult> => ({
     stdout: 'clean\n',
     stderr: '',
     code: 0,
     signal: null,
     timedOut: false
   }))
-  const deps = { host, startsTurn, run } as unknown as StructuredShellCommandDeps
+  const deps: StructuredShellCommandDeps = { host, startsTurn, run }
   return { deps, send, appendItem }
 }
 
@@ -47,14 +51,7 @@ describe('a !cmd turn', () => {
     })
     expect(appendItem).toHaveBeenCalledTimes(1)
     expect(send).toHaveBeenCalledTimes(1)
-    const [, params] = send.mock.calls[0] as unknown as [
-      unknown,
-      {
-        envelope: { sessionId: string; expectedRuntimeFence: number }
-        body: unknown
-        personsMessage?: boolean
-      }
-    ]
+    const [, params] = send.mock.calls[0]
     expect(params.envelope.sessionId).toBe('s1')
     expect(params.envelope.expectedRuntimeFence).toBe(7)
     expect(params.body).toEqual({

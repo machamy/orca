@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
 import { isLocallyRunnableUnityRepo } from '../../../../shared/unity-repo-eligibility'
@@ -51,10 +52,7 @@ export function useWorktreeSidebarUnityTint(
   const repoId = repo?.id ?? null
   // One repo's entry, not the record: a preview on repo A must leave repo B's
   // rows untouched, and this selector's result only moves for its own repo.
-  // The `?.` covers sidebar tests that stand in a partial store state.
-  const previewMode = useAppStore((state) =>
-    repoId == null ? null : (state.unityTintSidebarPreviewByRepoId?.[repoId] ?? null)
-  )
+  const previewMode = useAppStoreEntry('unityTintSidebarPreviewByRepoId', repoId) ?? null
   const mode = previewMode ?? resolveUnitySidebarTintMode(repo?.unityTintInSidebar)
   const overrides = repo?.unityTintOverrides
   // No `|| path` fallback here: the menu keys the override map on the bare
@@ -74,10 +72,8 @@ export function useWorktreeSidebarUnityTint(
     // The default checkout keeps Unity's own grey toolbar, so it has no colour.
     !isDefaultCheckoutWorkspace(worktree, repo) &&
     (worktree.hostId ?? 'local') === 'local'
-  const unityProbe = useAppStore((state) =>
-    repoId == null ? null : (state.unityProjectRepoProbeByRepoId?.[repoId] ?? null)
-  )
-  const probeUnityProjectRepo = useAppStore((state) => state.probeUnityProjectRepo)
+  const unityProbe = useAppStoreEntry('unityProjectRepoProbeByRepoId', repoId) ?? null
+  const probeUnityProjectRepo = appStoreActions.probeUnityProjectRepo
   // The slice answers once per repo however many rows ask, so a mount-time call
   // per row costs one IPC per repo — not one per row, and none per render.
   useEffect(() => {

@@ -3,11 +3,14 @@ import type { AppState } from '@/store/types'
 import type { WorktreeFolder } from '../../../../shared/worktree-folder/types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { collectRawWorktreeFolderMemberIds } from '@/store/slices/worktree-folder-membership'
+import { makeDetectedResult } from '@/store/slices/worktrees/listing/worktrees-detected-listing-fixtures'
 import { worktree as worktreeFixture } from './worktree-list/grouping/worktree-list-groups-test-fixtures'
 import {
   buildWorktreeFolderDeletePlan,
   getWorktreeFolderDeleteDialogLines
 } from './WorktreeFolderDeleteDialog'
+
+type MembershipTestState = Pick<AppState, 'worktreesByRepo' | 'detectedWorktreesByRepo'>
 
 function folder(id: string, overrides: Partial<WorktreeFolder> = {}): WorktreeFolder {
   return { id, name: id, parentFolderId: null, createdAt: 1, ...overrides }
@@ -56,7 +59,7 @@ describe('B8a raw member enumeration for the dialog count', () => {
     // worktree-2 renders under folder-a only through lineage; its stored
     // membership is absent, so the dialog must not count it. worktree-3 is
     // hidden (detected list only) and MUST be counted.
-    const state = {
+    const state: MembershipTestState = {
       worktreesByRepo: {
         repo1: [
           makeWorktree('repo1::/tmp/worktree-1', { worktreeFolderId: 'folder-a' }),
@@ -64,11 +67,11 @@ describe('B8a raw member enumeration for the dialog count', () => {
         ]
       },
       detectedWorktreesByRepo: {
-        repo1: {
-          worktrees: [makeWorktree('repo1::/tmp/worktree-3', { worktreeFolderId: 'folder-a' })]
-        }
+        repo1: makeDetectedResult('repo1', [
+          makeWorktree('repo1::/tmp/worktree-3', { worktreeFolderId: 'folder-a' })
+        ])
       }
-    } as unknown as Pick<AppState, 'worktreesByRepo' | 'detectedWorktreesByRepo'>
+    }
 
     const memberIds = collectRawWorktreeFolderMemberIds(state, { id: 'repo1' }, 'folder-a')
     expect(memberIds.sort()).toEqual(['repo1::/tmp/worktree-1', 'repo1::/tmp/worktree-3'])
@@ -76,10 +79,10 @@ describe('B8a raw member enumeration for the dialog count', () => {
 
   it('deduplicates a member present in both the visible and detected lists', () => {
     const shared = makeWorktree('repo1::/tmp/worktree-1', { worktreeFolderId: 'folder-a' })
-    const state = {
+    const state: MembershipTestState = {
       worktreesByRepo: { repo1: [shared] },
-      detectedWorktreesByRepo: { repo1: { worktrees: [shared] } }
-    } as unknown as Pick<AppState, 'worktreesByRepo' | 'detectedWorktreesByRepo'>
+      detectedWorktreesByRepo: { repo1: makeDetectedResult('repo1', [shared]) }
+    }
     expect(collectRawWorktreeFolderMemberIds(state, { id: 'repo1' }, 'folder-a')).toEqual([
       'repo1::/tmp/worktree-1'
     ])

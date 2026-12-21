@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { worktree as worktreeFixture } from '../grouping/worktree-list-groups-test-fixtures'
@@ -17,8 +18,10 @@ const repo1: Repo = {
   ]
 }
 
-const settingsOn = { experimentalWorktreeFolders: true } as never
-const settingsOff = { experimentalWorktreeFolders: false } as never
+type FolderSettings = Pick<GlobalSettings, 'experimentalWorktreeFolders'>
+
+const settingsOn: FolderSettings = { experimentalWorktreeFolders: true }
+const settingsOff: FolderSettings = { experimentalWorktreeFolders: false }
 
 function makeWorktree(id: string, overrides: Partial<Worktree> = {}): Worktree {
   return {
@@ -47,7 +50,7 @@ function keysFor(args: {
   worktree: Worktree
   all: Worktree[]
   lineageById?: Record<string, WorktreeLineage>
-  settings?: never
+  settings?: FolderSettings
   repos?: readonly Repo[]
   groupBy?: 'none' | 'repo' | 'workspace-status' | 'pr-status'
 }): string[] {

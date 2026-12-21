@@ -355,8 +355,6 @@
           "stepsSucceeded_other": "{{count}} succeeded"
         },
         "CombinedDiffViewer": {
-          "39e73e7181": "were excluded from this diff view.",
-          "689b99f8ad": "unresolved conflict",
           "changedFilesIn_one": "{{count}} changed file in {{compareRef}}",
           "changedFilesIn_other": "{{count}} changed files in {{compareRef}}",
           "changedFilesVs_one": "{{count}} changed file vs {{baseRef}}",
@@ -545,12 +543,7 @@
             "scopeCommitCount_one": "{{count}} commit",
             "scopeCommitCount_other": "{{count}} commits",
             "scopeFileCount_one": "{{count}} file",
-            "scopeFileCount_other": "{{count}} files",
-            "b715ef615b": "{{value0}} commits ahead of {{value1}}",
-            "c1a8f3e204": "1 commit behind {{value0}}",
-            "createPrIntentEmptyGeneratedBody": "Generated review details did not include a description. Retry Create PR.",
-            "d2b9g4f315": "{{value0}} commits behind {{value1}}",
-            "f9b2441bb6": "1 commit ahead of {{value0}}"
+            "scopeFileCount_other": "{{count}} files"
           },
           "checks": {
             "panel": {
@@ -835,8 +828,6 @@
           "wslUnavailable": "WSL is not available. Switch this project to Windows or repair WSL."
         },
         "ReleaseChannelSection": {
-          "devChannelMacOnly": "{{value0}} builds are produced only for macOS. Linux and Windows stay on Stable or RC.",
-          "devChannelMacOnlyAria": "{{value0}} (macOS only)",
           "devChannelPlatforms": "macOS, Windows, and Linux"
         },
         "RepositoryRemoveProjectSection": {
@@ -934,26 +925,6 @@
           "imported_other": "Imported {{value0}} themes",
           "over_limit_one": "Importing these themes would exceed the {{value0}} custom terminal theme limit. Deselect {{value1}} new theme and try again.",
           "over_limit_other": "Importing these themes would exceed the {{value0}} custom terminal theme limit. Deselect {{value1}} new themes and try again."
-        },
-        "ExperimentalPane": {
-          "worktreeFolders": {
-            "copy": "Shows folder rows in the worktree sidebar so a project can file its worktrees under named folders. Turning this off only hides them — folders and their membership are kept and come back when re-enabled.",
-            "description": "File worktrees into named sidebar folders inside each project.",
-            "title": "Worktree folders",
-            "toggleLabel": "Toggle worktree folders"
-          }
-        },
-        "HiddenExperimentalGroup": {
-          "1014ddbfaf": "Does nothing today. Reserved as the first slot for hidden experimental options.",
-          "232cf83de8": "Unlisted toggles for internal testing. Nothing here is supported.",
-          "3e9e827ca5": "Hidden experimental",
-          "d0f914a528": "Placeholder toggle"
-        },
-        "fork": {
-          "markdownDefaultView": {
-            "description": "How markdown files open. Preview renders like GitHub, including HTML and docs the rich editor cannot edit. The toggle in the editor switches per file.",
-            "title": "Markdown Default View"
-          }
         }
       },
       "sidebar": {
@@ -1051,18 +1022,9 @@
           "workspacesMatch_one": "{{matchCount}} of {{count}} workspace matches",
           "workspacesMatch_other": "{{matchCount}} of {{count}} workspaces match"
         },
-        "WorktreeCard": {
-          "unityTintDot": "Unity colour for this worktree"
-        },
         "WorktreeCardPorts": {
           "livePorts_one": "{{count}} live port",
           "livePorts_other": "{{count}} live ports"
-        },
-        "WorktreeContextMenu": {
-          "3350101edb": "Copy Path",
-          "439fa94d53": "Update",
-          "copyWorktreeName": "Copy Worktree Name",
-          "openBranchOnHost": "View branch on {{host}}"
         },
         "WorktreeList": {
           "childCount_one": "{{count}} child",
@@ -1323,12 +1285,6 @@
           "workspaceSpaceFormat": {
             "scanningRepos_one": "Scanning {{scanned}} of {{count}} repo · {{current}}",
             "scanningRepos_other": "Scanning {{scanned}} of {{count}} repos · {{current}}"
-          },
-          "CaffeinateStatusSegment": {
-            "auto": "Agent",
-            "off": "Off",
-            "on": "On",
-            "title": "Caffeinate"
           }
         }
       },
@@ -1364,7 +1320,6 @@
       "terminal": {
         "pane": {
           "TerminalErrorToast": {
-            "7ee11bc0db": "Orca couldn't confirm whether this terminal's previous session is still running, so it left the session untouched. Reopen this pane to retry.",
             "hostTerminalCap": "The host is already running as many terminals as Orca allows. Close a terminal you no longer need, then try again.",
             "ptyAllocationLimit": "Your system cannot allocate any more pty devices. Close some terminals you are not using, in Orca or another program, then try again.",
             "terminalProcessLimit": "Your system cannot start another terminal process. Close unused terminals or quit unused processes, then try again."
@@ -1382,22 +1337,6 @@
                 "uploadingFilesToRemote_other": "Uploading {{count}} files to remote…",
                 "uploadingFiles_one": "Uploading {{count}} file to runtime…",
                 "uploadingFiles_other": "Uploading {{count}} files to runtime…"
-              }
-            }
-          }
-        }
-      },
-      "tab": {
-        "bar": {
-          "TabBarCreateEntry": {
-            "0e5b7a3f16": "Search open tabs, files, URLs, agents…"
-          },
-          "tab": {
-            "create": {
-              "entry": {
-                "classifier": {
-                  "c41f8d20b7": "Search open tabs, files, URLs, agents…"
-                }
               }
             }
           }
@@ -4462,11 +4401,6 @@
     "filter": {
       "ariaActiveCount_one": "Filter: {{count}} active.",
       "ariaActiveCount_other": "Filter: {{count}} active."
-    }
-  },
-  "wslDriveUnc": {
-    "offline": {
-      "projectSplitNamed": "Orca can’t open this whole project at {{drivePath}}. It also holds {{paths}}, which Orca doesn’t open through {{distro}}. Remove what’s listed from Orca first to open the rest at {{drivePath}}, or remove this project. Your files stay where they are."
     }
   },
   "wslMove": {

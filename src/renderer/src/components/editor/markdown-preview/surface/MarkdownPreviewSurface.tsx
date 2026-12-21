@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 import 'katex/dist/katex.min.css'
 import '@/assets/markdown-preview.css'
 import '@/assets/markdown-preview-github.css'
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
+import { useCallback, useMemo, useState, type RefObject } from 'react'
 import { Collapse, HorizontalCollapse } from '@/components/ui/collapse'
 import { parseMarkdownDocLinkHref } from '../../markdown/documents/markdown-doc-links'
 import { extractFrontMatter } from '../../../../../../shared/markdown/markdown-front-matter'
@@ -122,15 +122,17 @@ export function MarkdownPreviewSurface({
   // Fork: GitHub-flavored HTML opt-in. Small previews only — the large-preview worker
   // renders with the default schema.
   const [htmlMode, setHtmlMode] = useState<MarkdownPreviewHtmlMode>('default')
+  const [htmlModeFilePath, setHtmlModeFilePath] = useState(filePath)
+  // Opening another file must not inherit the previous one's opt-in.
+  if (htmlModeFilePath !== filePath) {
+    setHtmlModeFilePath(filePath)
+    setHtmlMode('default')
+  }
   const limitedHtml = useMemo(
     () =>
       largePreview ? { limited: false, tags: [] } : detectLimitedMarkdownHtml(renderedContent),
     [largePreview, renderedContent]
   )
-  // Opening another file must not inherit the previous one's opt-in.
-  useEffect(() => {
-    setHtmlMode('default')
-  }, [filePath])
 
   const { navigateToTableOfContentsItem, setRootRef } = viewport
 

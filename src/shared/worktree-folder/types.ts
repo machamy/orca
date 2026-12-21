@@ -36,6 +36,10 @@ export function resolveWorktreeFolderStatusGrouping(
 
 const MAX_WORKTREE_FOLDER_NAME_LENGTH = 200
 
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 /**
  * Boundary sanitizer for persisted/RPC input. Drops entries that could never
  * resolve (no id, no usable name) and normalizes the optional fields; structural
@@ -49,11 +53,10 @@ export function normalizeWorktreeFolders(value: unknown): WorktreeFolder[] | und
   }
   const seenIds = new Set<string>()
   const folders: WorktreeFolder[] = []
-  for (const entry of value) {
-    if (!entry || typeof entry !== 'object') {
+  for (const candidate of value) {
+    if (!isObjectRecord(candidate)) {
       continue
     }
-    const candidate = entry as Partial<WorktreeFolder>
     const id = typeof candidate.id === 'string' ? candidate.id.trim() : ''
     const name = typeof candidate.name === 'string' ? candidate.name.trim() : ''
     if (!id || !name || seenIds.has(id)) {

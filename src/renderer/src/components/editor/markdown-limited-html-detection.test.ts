@@ -53,23 +53,29 @@ describe('detectLimitedMarkdownHtml', () => {
   })
 })
 
+function elapsedMs(run: () => void): number {
+  // ast-grep-ignore: test-no-wall-clock -- the regression is a backtracking freeze, so elapsed time is the thing guarded.
+  const started = Date.now()
+  run()
+  // ast-grep-ignore: test-no-wall-clock -- the regression is a backtracking freeze, so elapsed time is the thing guarded.
+  return Date.now() - started
+}
+
 describe('adversarial input', () => {
   it('stays linear on a long run of backticks', () => {
     // Regression: the fence regex backtracked quadratically here — 80k
     // backticks took 3.4s, 1MB took over nine minutes, and this scan runs on
     // every markdown file opened, so a README was a renderer-wide freeze.
-    const started = Date.now()
-    detectLimitedMarkdownHtml('`'.repeat(200_000))
-
-    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(elapsedMs(() => detectLimitedMarkdownHtml('`'.repeat(200_000)))).toBeLessThan(1_000)
   })
 
   it('stays linear on unclosed fences and long lines', () => {
-    const started = Date.now()
-    detectLimitedMarkdownHtml(`\`\`\`\n${'~'.repeat(100_000)}`)
-    detectLimitedMarkdownHtml('<'.repeat(100_000))
+    const elapsed = elapsedMs(() => {
+      detectLimitedMarkdownHtml(`\`\`\`\n${'~'.repeat(100_000)}`)
+      detectLimitedMarkdownHtml('<'.repeat(100_000))
+    })
 
-    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(elapsed).toBeLessThan(1_000)
   })
 })
 

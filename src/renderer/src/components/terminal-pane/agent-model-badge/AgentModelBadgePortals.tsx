@@ -5,7 +5,8 @@
 
 import { useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   resolveAgentModelBadgeSettings,
   type AgentModelBadgeCorner
@@ -20,8 +21,8 @@ export function AgentModelBadgePortals({
   controller: TerminalPaneController
 }): React.JSX.Element | null {
   const { isVisible, managedPanes, tabAgentTypeByLeaf, tabId } = controller
-  const stored = useAppStore((state) => state.settings?.agentModelBadge)
-  const updateSettings = useAppStore((state) => state.updateSettings)
+  const stored = useAppStoreKey('settings', (settings) => settings?.agentModelBadge)
+  const updateSettings = appStoreActions.updateSettings
   const badge = resolveAgentModelBadgeSettings(stored)
   const readings = useAgentModelBadgeReadings({
     tabId,

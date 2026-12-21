@@ -2,8 +2,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import type { Repo } from '../../../../shared/repository/repo-types'
-import type { Worktree } from '../../../../shared/worktree/types'
 import {
   UNITY_TINT_ALL_COLORS,
   UNITY_TINT_FALLBACK_PALETTE,
@@ -23,6 +21,7 @@ import {
   flush,
   makeRepo,
   makeWorktree,
+  requireValue,
   resetUnityMenuMocks,
   updateRepo
 } from './worktree-unity-menu-test-harness'
@@ -96,7 +95,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   it('shows the check on a stored second-tier pick and names it, never "Custom"', async () => {
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { feature: '#eaa8a4' } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { feature: '#eaa8a4' } })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
@@ -111,15 +110,15 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   it("disables a second-tier colour another worktree's override already uses", async () => {
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { other: '#a4eabe' } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { other: '#a4eabe' } })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
     await flush()
-    const mint = within(subcontent()).getByText(/Mint/).closest('[role="menuitem"]')
-    expect(mint?.getAttribute('aria-disabled')).toBe('true')
-    expect(mint?.textContent).toContain('(in use)')
-    fireEvent.click(mint as HTMLElement)
+    const mint = requireValue(within(subcontent()).getByText(/Mint/).closest('[role="menuitem"]'))
+    expect(mint.getAttribute('aria-disabled')).toBe('true')
+    expect(mint.textContent).toContain('(in use)')
+    fireEvent.click(mint)
     await flush()
     expect(updateRepo).not.toHaveBeenCalled()
   })
@@ -131,7 +130,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       makeWorktree({ id: `r1::/wt/w${index}`, path: `/wt/w${index}` })
     )
     const all = [makeWorktree(), ...many]
-    const labels = all.map((entry) => entry.path.split('/').at(-1) as string)
+    const labels = all.map((entry) => entry.path.split('/').at(-1) ?? '')
     const fallbackHexes = new Set(UNITY_TINT_FALLBACK_PALETTE.map((entry) => entry.hex))
     const autoFallback = labels
       .filter((label) => label !== 'feature')
@@ -141,7 +140,9 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
 
     render(<Harness allWorktrees={all} />)
     await flush()
-    const name = UNITY_TINT_ALL_COLORS.find((entry) => entry.hex === autoFallback)?.name as string
+    const name = requireValue(
+      UNITY_TINT_ALL_COLORS.find((entry) => entry.hex === autoFallback)
+    ).name
     fireEvent.click(within(subcontent()).getByText(name))
     await flush()
     expect(updateRepo).toHaveBeenCalledWith('r1', {
@@ -150,7 +151,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   })
 
   it('hides the submenu entirely when the repo turned the tint off', async () => {
-    render(<Harness repo={makeRepo({ unityWorktreeTint: false } as Partial<Repo>)} />)
+    render(<Harness repo={makeRepo({ unityWorktreeTint: false })} />)
     await flush()
     expect(screen.queryByTestId('tint-subtrigger')).toBeNull()
   })
@@ -174,15 +175,15 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   it("disables a colour another worktree's override already uses", async () => {
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { other: '#f38ba8' } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { other: '#f38ba8' } })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
     await flush()
-    const red = within(subcontent()).getByText(/Red/).closest('[role="menuitem"]')
-    expect(red?.getAttribute('aria-disabled')).toBe('true')
-    expect(red?.textContent).toContain('(in use)')
-    fireEvent.click(red as HTMLElement)
+    const red = requireValue(within(subcontent()).getByText(/Red/).closest('[role="menuitem"]'))
+    expect(red.getAttribute('aria-disabled')).toBe('true')
+    expect(red.textContent).toContain('(in use)')
+    fireEvent.click(red)
     await flush()
     expect(updateRepo).not.toHaveBeenCalled()
   })
@@ -192,7 +193,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       <Harness
         repo={makeRepo({
           unityTintOverrides: { feature: '#89b4fa', other: '#f38ba8' }
-        } as Partial<Repo>)}
+        })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
@@ -225,7 +226,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   it('checks No Colour — and not Automatic — for an opted-out worktree', async () => {
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { feature: UNITY_TINT_OPT_OUT } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { feature: UNITY_TINT_OPT_OUT } })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
@@ -241,7 +242,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     // An opted-out sibling paints nothing, so nothing of its is "in use".
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { other: UNITY_TINT_OPT_OUT } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { other: UNITY_TINT_OPT_OUT } })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
@@ -257,7 +258,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       makeWorktree({ id: `r1::/wt/${name}`, path: `/wt/${name}` })
     )
     const all = [makeWorktree(), ...siblings]
-    const labels = all.map((entry) => entry.path.split('/').at(-1) as string)
+    const labels = all.map((entry) => entry.path.split('/').at(-1) ?? '')
     const moved = labels.filter(
       (label) =>
         label !== 'feature' &&
@@ -272,7 +273,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     await flush()
 
     const rewritten = applyWorktreeTint.mock.calls.map(
-      (call) => call[0].worktreePath.split('/').at(-1) as string
+      (call) => call[0].worktreePath.split('/').at(-1) ?? ''
     )
     expect(rewritten).toContain('feature')
     for (const label of moved) {
@@ -286,7 +287,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   it('restores a colour when switching back from No Colour to Automatic', async () => {
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { feature: UNITY_TINT_OPT_OUT } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { feature: UNITY_TINT_OPT_OUT } })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
@@ -297,7 +298,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     const payload = applyWorktreeTint.mock.calls.find(
       (call) => call[0].worktreePath === '/wt/feature'
     )?.[0]
-    expect(payload.tintOverridesByLabel).toEqual({})
+    expect(payload?.tintOverridesByLabel).toEqual({})
     // With the opt-out gone the writer has a real colour to put back.
     expect(pickUnityWorktreeTint('feature', ['feature', 'other'], {}).hex).toMatch(/^#[0-9a-f]{6}$/)
   })
@@ -357,7 +358,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       <Harness
         repo={makeRepo({
           unityTintOverrides: { feature: '#f38ba8', other: '#f38ba8' }
-        } as Partial<Repo>)}
+        })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
@@ -374,7 +375,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       makeWorktree({ id: `r1::/wt/${name}`, path: `/wt/${name}` })
     )
     const all = [makeWorktree(), ...siblings]
-    const labels = all.map((entry) => entry.path.split('/').at(-1) as string)
+    const labels = all.map((entry) => entry.path.split('/').at(-1) ?? '')
     const moved = labels.filter(
       (label) =>
         label !== 'feature' &&
@@ -384,17 +385,14 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     expect(moved.length).toBeGreaterThan(0)
 
     render(
-      <Harness
-        repo={makeRepo({ unityTintOverrides: { feature: '#123456' } } as Partial<Repo>)}
-        allWorktrees={all}
-      />
+      <Harness repo={makeRepo({ unityTintOverrides: { feature: '#123456' } })} allWorktrees={all} />
     )
     await flush()
     fireEvent.click(within(subcontent()).getByText('Automatic'))
     await flush()
 
     const rewritten = applyWorktreeTint.mock.calls.map(
-      (call) => call[0].worktreePath.split('/').at(-1) as string
+      (call) => call[0].worktreePath.split('/').at(-1) ?? ''
     )
     expect(rewritten).toContain('feature')
     for (const label of moved) {
@@ -414,11 +412,11 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       id: 'r1::/srv/remote-wt',
       path: '/srv/remote-wt',
       hostId: 'ssh:box'
-    } as Partial<Worktree>)
+    })
     const local = makeWorktree({ id: 'r1::/wt/local-wt', path: '/wt/local-wt' })
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { feature: '#123456' } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { feature: '#123456' } })}
         allWorktrees={[makeWorktree(), local, remote]}
       />
     )
@@ -426,13 +424,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     fireEvent.click(within(subcontent()).getByText('Automatic'))
     await flush()
 
-    const written = applyWorktreeTint.mock.calls.map((call) => call[0].worktreePath as string)
+    const written = applyWorktreeTint.mock.calls.map((call) => call[0].worktreePath)
     expect(written).toContain('/wt/feature')
     expect(written).not.toContain('/srv/remote-wt')
   })
 
   it('derives the label from a Windows path with a trailing separator', async () => {
-    const win = makeWorktree({ id: 'r1::win', path: 'C:\\wt\\feature-win\\' } as Partial<Worktree>)
+    const win = makeWorktree({ id: 'r1::win', path: 'C:\\wt\\feature-win\\' })
     render(<Harness worktree={win} allWorktrees={[win]} />)
     await flush()
     fireEvent.click(within(subcontent()).getByText('Green'))
@@ -445,7 +443,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   it('refuses a custom colour a sibling deliberately picked', async () => {
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: { other: '#123456' } } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: { other: '#123456' } })}
         allWorktrees={[makeWorktree(), sibling]}
       />
     )
@@ -456,7 +454,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       target: { value: '#123456' }
     })
     expect(screen.getByText(/already uses this color/)).toBeTruthy()
-    expect((screen.getByText('Apply') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Apply')).toHaveProperty('disabled', true)
     fireEvent.click(screen.getByText('Apply'))
     await flush()
     expect(updateRepo).not.toHaveBeenCalled()
@@ -482,7 +480,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       unityTintOverrides: { feature: siblingAutoHex }
     })
     // The displaced sibling gets its script rewritten in the same pass.
-    const written = applyWorktreeTint.mock.calls.map((call) => call[0].worktreePath as string)
+    const written = applyWorktreeTint.mock.calls.map((call) => call[0].worktreePath)
     expect(written).toContain('/wt/other')
   })
 
@@ -511,7 +509,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     )
     render(
       <Harness
-        repo={makeRepo({ unityTintOverrides: overrides } as Partial<Repo>)}
+        repo={makeRepo({ unityTintOverrides: overrides })}
         allWorktrees={[makeWorktree(), ...siblings]}
       />
     )

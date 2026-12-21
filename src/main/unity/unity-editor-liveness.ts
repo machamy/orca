@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
+import { unityPathExists } from './unity-path-exists'
 import { unityEditorRecentlyLaunched } from './unity-recent-launch-stamp'
 
 /** Unity's own project lock; created seconds AFTER start, removed on clean quit. */
@@ -45,6 +45,6 @@ export async function editorIsRunningOn(
   } catch {
     // No process table, no verdict — fall back to the lockfile and refuse
     // toward safety when it is present.
-    return existsSync(editorLockfilePath(projectPath))
+    return unityPathExists(editorLockfilePath(projectPath))
   }
 }

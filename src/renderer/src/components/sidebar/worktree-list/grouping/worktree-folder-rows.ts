@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
@@ -22,8 +22,11 @@ import {
   type SidebarWorktreeFolderProject
 } from '../../../../../../shared/sidebar-list/worktree-folder-rows'
 import { getCyclicProjectedWorktreeLineageIds } from '../../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
-import { getProjectedWorktreeLineage } from '../../../../../../shared/worktree/lineage/workspace-lineage-graph'
-import { findRepoForHost } from '@/store/repos/repo-host-identity'
+import {
+  getProjectedWorktreeLineage,
+  type WorktreeWithInlineLineage
+} from '../../../../../../shared/worktree/lineage/workspace-lineage-graph'
+import { findWorktreeFolderOwnerRepo } from '../../../../../../shared/worktree-folder/owner-repo'
 
 // Emission and row keys live in the shared builder; the window only resolves membership.
 export {
@@ -32,10 +35,7 @@ export {
   type SidebarWorktreeFolderModel
 } from '../../../../../../shared/sidebar-list/worktree-folder-rows'
 
-type FolderSettings = Pick<
-  GlobalSettings,
-  'activeRuntimeEnvironmentId' | 'experimentalWorktreeFolders'
-> | null
+type FolderSettings = Pick<GlobalSettings, 'experimentalWorktreeFolders'> | null
 
 /** The one slice of runtime status folder emission reads. */
 export type WorktreeFolderRuntimeStatusLookup = ReadonlyMap<
@@ -80,7 +80,8 @@ export function resolveWorktreeFolderTreeForProject(args: {
   const byId = new Map(args.worktrees.map((worktree) => [worktree.id, worktree]))
   const members: WorktreeFolderMember[] = args.worktrees.map((worktree) => {
     const projected = getProjectedWorktreeLineage(worktree, args.lineageById)
-    const inline = (worktree as Worktree & { lineage?: WorktreeLineage | null }).lineage
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolved rows may carry an inline lineage the Worktree type omits; it is only read, never trusted over a matching projection.
+    const inline = (worktree as WorktreeWithInlineLineage).lineage
     const lineage = projected?.worktreeInstanceId === worktree.instanceId ? projected : inline
     const parent =
       lineage && !args.cyclicLineageIds.has(worktree.id) ? byId.get(lineage.parentWorktreeId) : null
@@ -134,12 +135,11 @@ export function resolveSidebarWorktreeFolders(args: {
       continue
     }
     const repoId = slot.worktrees[0].repoId
-    // Host-correct record first; a worktree carrying the focused default host can
-    // still belong to a repo registered without one, so fall back to the sole
-    // (or focused-host-unambiguous) record instead of dropping its folders.
+    // Host-correct record first; a worktree carrying the default host can still
+    // belong to a repo registered without one, so fall back to the sole record.
     const repo =
-      findRepoForHost(args.repos, repoId, { hostId: slot.hostId }) ??
-      findRepoForHost(args.repos, repoId, { settings: args.settings })
+      findWorktreeFolderOwnerRepo(args.repos, repoId, slot.hostId) ??
+      findWorktreeFolderOwnerRepo(args.repos, repoId, null)
     if (!repo?.worktreeFolders?.length) {
       continue
     }
@@ -188,8 +188,9 @@ export function useSidebarWorktreeFolderModel(args: {
 }): SidebarWorktreeFolderModel | null {
   const { worktrees, repos, repoMap, settings, lineageById, worktreeMap, defaultHostId } = args
   // Why a key: subscribing to the whole status map re-planned the sidebar on every health tick.
-  const capabilityGapKey = useAppStore((s) =>
-    worktreeFolderCapabilityGapKey(s.runtimeStatusByEnvironmentId)
+  const capabilityGapKey = useAppStoreKey(
+    'runtimeStatusByEnvironmentId',
+    worktreeFolderCapabilityGapKey
   )
   const runtimeStatusByEnvironmentId = useMemo(
     () => capabilityGapLookup(capabilityGapKey),

@@ -251,7 +251,7 @@ function hueToRgb(
 ): { r: number; g: number; b: number } {
   const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation
   const second = chroma * (1 - Math.abs((hue % 2) - 1))
-  const [r, g, b] = (
+  const [r, g, b]: [number, number, number] =
     hue < 1
       ? [chroma, second, 0]
       : hue < 2
@@ -263,7 +263,6 @@ function hueToRgb(
             : hue < 5
               ? [second, 0, chroma]
               : [chroma, 0, second]
-  ) as [number, number, number]
   const offset = lightness - chroma / 2
   return { r: r + offset, g: g + offset, b: b + offset }
 }
@@ -334,7 +333,10 @@ export function pickUnityWorktreeTint(
 }
 
 function tintFromPaletteSlot(index: number): UnityWorktreeTint {
-  const entry = UNITY_TINT_ALL_COLORS[index] as { name: string; hex: string }
+  const entry = UNITY_TINT_ALL_COLORS[index]
+  if (!entry) {
+    throw new RangeError(`no Unity tint palette slot ${index}`)
+  }
   const rgb = hexToRgb(entry.hex)
   return {
     name: entry.name,
@@ -407,7 +409,10 @@ export function getUnityWorktreeTintAssignment(
   ASSIGNMENT_CACHE.set(key, assignment)
   // Insertion-ordered, so the first key is the oldest.
   if (ASSIGNMENT_CACHE.size > ASSIGNMENT_CACHE_LIMIT) {
-    ASSIGNMENT_CACHE.delete(ASSIGNMENT_CACHE.keys().next().value as string)
+    const oldest = ASSIGNMENT_CACHE.keys().next()
+    if (!oldest.done) {
+      ASSIGNMENT_CACHE.delete(oldest.value)
+    }
   }
   return assignment
 }

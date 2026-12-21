@@ -1,3 +1,4 @@
+import { isRepoOnCatalogHost } from './execution-host/execution-host'
 import { isGitRepoKind } from './repository/repo-kind'
 import type { Repo } from './repository/repo-types'
 import type { Worktree } from './worktree/types'
@@ -14,12 +15,7 @@ import type { Worktree } from './worktree/types'
 export function isLocallyRunnableUnityRepo(
   repo: Pick<Repo, 'kind' | 'connectionId' | 'executionHostId'> | null | undefined
 ): boolean {
-  return (
-    repo != null &&
-    isGitRepoKind(repo) &&
-    !repo.connectionId &&
-    (repo.executionHostId == null || repo.executionHostId === 'local')
-  )
+  return repo != null && isGitRepoKind(repo) && isRepoOnCatalogHost(repo)
 }
 
 /**

@@ -4,28 +4,25 @@ import {
   removeManagedStatusLine,
   type ClaudeCompatibleHookSettings
 } from './hook-settings'
-import { installClaudeManagedStatusLine, retireClaudeManagedStatusLine } from './statusline-install'
 import {
   installModelBadgeStatusLineWrapper,
   restoreModelBadgeStatusLine
 } from './statusline-model-badge-wrapper'
 
-/** Fork: upstream's managed status line, then the model-badge wrapper around whatever the slot holds. */
-export function installBadgedStatusLine(
+/** Fork: wraps whatever the slot holds after upstream installed its managed status line. */
+export function wrapStatusLineWithModelBadge(
   config: HooksConfig,
   settings: ClaudeCompatibleHookSettings
 ): HooksConfig {
-  const next = installClaudeManagedStatusLine(config, settings)
-  return installModelBadgeStatusLineWrapper(next, settings)
+  return installModelBadgeStatusLineWrapper(config, settings)
 }
 
-export function retireBadgedStatusLine(
+// Unwrap before upstream retires, so it still recognizes its own entry.
+export function unwrapModelBadgeStatusLine(
   config: HooksConfig,
   settings: ClaudeCompatibleHookSettings
 ): HooksConfig {
-  // Unwrap first so upstream still recognizes, and retires, its own entry.
-  const unwrapped = restoreModelBadgeStatusLine(config, settings).config
-  return retireClaudeManagedStatusLine(unwrapped, settings)
+  return restoreModelBadgeStatusLine(config, settings).config
 }
 
 export function removeBadgedStatusLine(

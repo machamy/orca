@@ -11,12 +11,12 @@ function record(
   paneKey: string,
   worktreeId: string,
   sessionId: string,
-  agent = 'claude'
+  agent: SleepingAgentSessionRecord['agent'] = 'claude'
 ): SleepingAgentSessionRecord {
   return {
     paneKey,
     worktreeId,
-    agent: agent as SleepingAgentSessionRecord['agent'],
+    agent,
     providerSession: { key: 'session_id' as const, id: sessionId },
     prompt: '',
     state: 'done',

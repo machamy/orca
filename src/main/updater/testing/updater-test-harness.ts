@@ -127,7 +127,6 @@ export function createUpdaterMocks(): UpdaterMocks {
     const loadedGeneration = currentGeneration
     return new Proxy(autoUpdaterMock, {
       get(target, property) {
-        // oxlint-disable-next-line anti-slop/no-reflect-get -- Proxy `get` trap: raw string|symbol pass-through; the receiver stays the target on purpose.
         const value = Reflect.get(target, property)
         if (loadedGeneration === currentGeneration || typeof value !== 'function') {
           return value
@@ -157,7 +156,7 @@ export function createUpdaterMocks(): UpdaterMocks {
     autoUpdaterMock.disableDifferentialDownload = false
     autoUpdaterMock.autoRunAppAfterInstall = true
     autoUpdaterMock.logger = undefined
-    delete (autoUpdaterMock as Record<string, unknown>).verifyUpdateCodeSignature
+    Reflect.deleteProperty(autoUpdaterMock, 'verifyUpdateCodeSignature')
   }
 
   const autoUpdaterMock: AutoUpdaterMock = {
@@ -167,13 +166,13 @@ export function createUpdaterMocks(): UpdaterMocks {
     allowPrerelease: false,
     allowDowngrade: false,
     disableDifferentialDownload: false,
-    logger: undefined as { error: (message: unknown) => void } | undefined,
+    logger: undefined,
     on,
     checkForUpdates: vi.fn(),
     downloadUpdate: vi.fn(),
     quitAndInstall: vi.fn(),
     setFeedURL: vi.fn(),
-    updateConfigPath: undefined as string | undefined,
+    updateConfigPath: undefined,
     emit,
     reset
   }

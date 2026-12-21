@@ -37,6 +37,10 @@ export type UnitySidebarTintMode = 'off' | 'bar' | 'wash' | 'chip'
 
 const UNITY_SIDEBAR_TINT_MODES: readonly UnitySidebarTintMode[] = ['off', 'bar', 'wash', 'chip']
 
+function isUnitySidebarTintMode(value: unknown): value is UnitySidebarTintMode {
+  return UNITY_SIDEBAR_TINT_MODES.some((mode) => mode === value)
+}
+
 /** Reads the persisted setting, including records written when it was a boolean. */
 export function resolveUnitySidebarTintMode(value: unknown): UnitySidebarTintMode {
   // The boolean era was a show/hide toggle, so both of its values carry real
@@ -44,11 +48,8 @@ export function resolveUnitySidebarTintMode(value: unknown): UnitySidebarTintMod
   if (typeof value === 'boolean') {
     return value ? 'bar' : 'off'
   }
-  if (
-    typeof value === 'string' &&
-    (UNITY_SIDEBAR_TINT_MODES as readonly string[]).includes(value)
-  ) {
-    return value as UnitySidebarTintMode
+  if (isUnitySidebarTintMode(value)) {
+    return value
   }
   // Absent = never chosen, which is now the bar. Unreadable values land here
   // too: they hold no intent either, and a repo showing the default is far

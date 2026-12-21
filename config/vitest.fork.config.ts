@@ -15,9 +15,9 @@ import { FORK_CONTRACT_TESTS } from './fork-contract-tests.mjs'
  * Why the projects override: the base config runs per-runtime projects that each
  * carry their own `include`, so a top-level include alone still ran every suite.
  */
-export default defineConfig(async (env) => {
+export default defineConfig((env) => {
   // The base config is a function of the run, so it is evaluated before its projects are read.
-  const base = typeof baseConfig === 'function' ? await baseConfig(env) : baseConfig
+  const base = typeof baseConfig === 'function' ? baseConfig(env) : baseConfig
   const nodeProjects = (base.test?.projects ?? []).flatMap((project) =>
     typeof project === 'object' &&
     project !== null &&

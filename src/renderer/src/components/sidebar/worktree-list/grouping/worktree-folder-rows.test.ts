@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { WorktreeFolder } from '../../../../../../shared/worktree-folder/types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
@@ -41,8 +42,14 @@ const folderB: WorktreeFolder = {
 
 const repo1WithFolders: Repo = { ...repo1, worktreeFolders: [folderA, folderB] }
 
-const settingsOn = { experimentalWorktreeFolders: true } as never
-const settingsOff = { experimentalWorktreeFolders: false } as never
+const settingsOn: GlobalSettings = {
+  ...getDefaultSettings('/tmp/home'),
+  experimentalWorktreeFolders: true
+}
+const settingsOff: GlobalSettings = {
+  ...getDefaultSettings('/tmp/home'),
+  experimentalWorktreeFolders: false
+}
 
 function makeWorktree(id: string, overrides: Partial<Worktree> = {}): Worktree {
   return {
@@ -73,7 +80,7 @@ function build(args: {
   repoMap?: Map<string, Repo>
   collapsedGroups?: Set<string>
   lineageById?: Record<string, WorktreeLineage>
-  settings?: never
+  settings?: GlobalSettings
   repos?: readonly Repo[]
   runtimeStatusByEnvironmentId?: Map<string, { status: { capabilities?: string[] } | null }>
 }): Row[] {
@@ -364,7 +371,7 @@ describe('worktree folder rows — drag units and renderable rows (C8, C9)', () 
 
   it('C8: two independent lineage roots in one folder stay separate drag units', () => {
     const rows = build({ worktrees, lineageById, settings: settingsOn, repos: [repo1WithFolders] })
-    const groups = getWorktreeDragUnitGroups(rows as never)
+    const groups = getWorktreeDragUnitGroups(rows)
     expect(groups).toHaveLength(1)
     expect(groups[0].units.map((unit) => unit.worktreeIds)).toEqual([
       [getWorktreeHostIdentity(rootOne), getWorktreeHostIdentity(childOfOne)],

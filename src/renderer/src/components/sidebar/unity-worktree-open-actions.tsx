@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { shouldOfferUnityCacheCopy } from './unity-cache-copy-offer'
 import { unityFocusFailureMessage } from './unity-focus-failure-message'
 import type { Repo } from '../../../../shared/repository/repo-types'
@@ -37,6 +38,18 @@ export type UnityWorktreeOpenActions = {
   confirmOpen: boolean
 }
 
+async function withSeedingFlag<T>(
+  setSeeding: (seeding: boolean) => void,
+  run: () => Promise<T>
+): Promise<T> {
+  setSeeding(true)
+  try {
+    return await run()
+  } finally {
+    setSeeding(false)
+  }
+}
+
 export function useUnityWorktreeOpenActions(args: {
   worktree: Worktree
   repo: Repo | null
@@ -45,6 +58,7 @@ export function useUnityWorktreeOpenActions(args: {
   /** Lets the menu keep its cached probe in sync after a seed. */
   onSeeded?: () => void
 }): UnityWorktreeOpenActions {
+  const t = useTranslate()
   const { worktree, repo, isDefaultWorktreePath, unityTintSiblingLabels, onSeeded } = args
   const [seeding, setSeeding] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -167,8 +181,7 @@ export function useUnityWorktreeOpenActions(args: {
     if (!repo) {
       return false
     }
-    setSeeding(true)
-    try {
+    return withSeedingFlag(setSeeding, async () => {
       const result = await window.api.unity.seedWorktreeCache({
         worktreePath: worktree.path,
         sourcePath: repo.path,
@@ -203,9 +216,7 @@ export function useUnityWorktreeOpenActions(args: {
         )
       )
       return false
-    } finally {
-      setSeeding(false)
-    }
+    })
   }, [repo, worktree.path, unityTintSiblingLabels, onSeeded])
 
   const requestUnityOpen = useCallback(
@@ -225,13 +236,13 @@ export function useUnityWorktreeOpenActions(args: {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {translate(
+            {t(
               'auto.components.sidebar.WorktreeContextMenu.unityConfirmTitle',
               'Copy the Unity cache first?'
             )}
           </DialogTitle>
           <DialogDescription>
-            {translate(
+            {t(
               'auto.components.sidebar.WorktreeContextMenu.unityConfirmBody',
               'This worktree has no Library yet, so Unity would reimport everything on first open. Copying the default worktree’s cache takes seconds and skips that.'
             )}
@@ -244,7 +255,7 @@ export function useUnityWorktreeOpenActions(args: {
               setConfirmOpen(false)
             }}
           >
-            {translate('auto.components.sidebar.WorktreeContextMenu.unityConfirmCancel', 'Cancel')}
+            {t('auto.components.sidebar.WorktreeContextMenu.unityConfirmCancel', 'Cancel')}
           </Button>
           <Button
             variant="outline"
@@ -253,7 +264,7 @@ export function useUnityWorktreeOpenActions(args: {
               void openUnityNow()
             }}
           >
-            {translate(
+            {t(
               'auto.components.sidebar.WorktreeContextMenu.unityConfirmOpenOnly',
               'Open Without Copying'
             )}
@@ -270,10 +281,7 @@ export function useUnityWorktreeOpenActions(args: {
               })()
             }}
           >
-            {translate(
-              'auto.components.sidebar.WorktreeContextMenu.unityConfirmSeedOpen',
-              'Copy and Open'
-            )}
+            {t('auto.components.sidebar.WorktreeContextMenu.unityConfirmSeedOpen', 'Copy and Open')}
           </Button>
         </DialogFooter>
       </DialogContent>

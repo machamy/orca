@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { retryBrowserTabLoad } from './retry-browser-page-load'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import { browserPageFixture } from './browser-page.test-fixture'
 import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 
 type PathStat = { isDirectory: boolean; escapesWorktree: boolean }
@@ -50,6 +51,14 @@ vi.mock('@/store', () => ({
   }
 }))
 
+function asRetryWebview(webview: {
+  src: string
+  dataset: Record<string, string>
+}): Electron.WebviewTag {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a retry only assigns src and reads dataset on the guest element.
+  return webview as unknown as Electron.WebviewTag
+}
+
 describe('retryBrowserTabLoad', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -61,13 +70,12 @@ describe('retryBrowserTabLoad', () => {
     const webview = { src: 'chrome-error://chromewebdata/', dataset: {} }
     const onUpdatePageState = vi.fn()
     retryBrowserTabLoad(
-      webview as Electron.WebviewTag,
-      {
+      asRetryWebview(webview),
+      browserPageFixture({
         id: 'page-1',
-        worktreeId: 'wt-1',
         url: 'https://example.com/app',
         loadError: { code: -102, description: 'refused', validatedUrl: 'https://example.com/app' }
-      } as BrowserPageState,
+      }),
       onUpdatePageState
     )
     expect(onUpdatePageState).toHaveBeenCalledWith('page-1', {
@@ -81,22 +89,21 @@ describe('retryBrowserTabLoad', () => {
     const onUpdatePageState = vi.fn()
     retryBrowserTabLoad(
       null,
-      { id: 'page-1', worktreeId: 'wt-1', url: 'https://example.com' } as BrowserPageState,
+      browserPageFixture({ id: 'page-1', url: 'https://example.com' }),
       onUpdatePageState
     )
     expect(onUpdatePageState).not.toHaveBeenCalled()
   })
 
   it('hands a retried markdown document to the editor and parks the page', async () => {
-    const retriedPage = {
+    const retriedPage = browserPageFixture({
       id: 'page-1',
-      worktreeId: 'wt-1',
       url: 'file:///workspace/sample-project/docs/guide.md'
-    } as BrowserPageState
+    })
     browserPagesByWorkspace = { 'workspace-1': [retriedPage] }
     const webview = { src: 'chrome-error://chromewebdata/', dataset: {} }
     const onUpdatePageState = vi.fn()
-    retryBrowserTabLoad(webview as Electron.WebviewTag, retriedPage, onUpdatePageState)
+    retryBrowserTabLoad(asRetryWebview(webview), retriedPage, onUpdatePageState)
 
     await vi.waitFor(() => expect(openFile).toHaveBeenCalled())
     // The page is parked blank (store AND guest), never re-navigated to the document.

@@ -49,10 +49,10 @@ export class ClaudeApiKeyAccounts {
     const authMethod = claudeSavedCredentialKind(apiKey)
     try {
       if (authMethod === 'oauth-token') {
-        writeClaudeOAuthTokenSetting(folder.readPath, apiKey)
+        await writeClaudeOAuthTokenSetting(folder.readPath, apiKey)
       } else {
         await storeClaudeApiKey(accountId, folder.readPath, apiKey, this.deps.platform)
-        writeClaudeApiKeyHelperSetting(
+        await writeClaudeApiKeyHelperSetting(
           folder.readPath,
           claudeApiKeyHelperCommand(accountId, folder.readPath, this.deps.platform)
         )

@@ -63,6 +63,7 @@ function navigate(url: string): { webview: { src: string; dataset: Record<string
     activeLoadFailureRef: ref(null),
     lastKnownWebviewUrlRef: ref<string | null>(null),
     recoveryNavigationValidationRef: ref(null),
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: navigation only assigns src and reads dataset on the guest element.
     webviewRef: ref(webview as unknown as Electron.WebviewTag),
     onSetUrlRef: ref(vi.fn()),
     onUpdatePageStateRef: ref(vi.fn()),

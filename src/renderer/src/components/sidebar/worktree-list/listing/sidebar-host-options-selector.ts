@@ -6,19 +6,22 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { selectWslHostsServing } from '../../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
 import {
   type SidebarHostOption,
-  buildSidebarHostOptions,
+  type buildSidebarHostOptions,
   sidebarHostSemantics
 } from '../controls/sidebar-host-options'
 
-export function createSidebarHostOptionsSelector() {
-  let prev: Parameters<typeof buildSidebarHostOptions>[0] | undefined
+type BuildSidebarHostOptions = typeof buildSidebarHostOptions
+
+/** Memoizes host options per input; the caller supplies the builder so its host reads stay counted there. */
+export function createSidebarHostOptionsSelector(build: BuildSidebarHostOptions) {
+  let prev: Parameters<BuildSidebarHostOptions>[0] | undefined
   let result: SidebarHostOption[] = []
   return (
     state: AppState,
     statuses: RuntimeStatuses,
     repos: readonly Repo[],
     settings: AppState['settings'],
-    hostLabelOverrides: Parameters<typeof buildSidebarHostOptions>[0]['hostLabelOverrides']
+    hostLabelOverrides: Parameters<BuildSidebarHostOptions>[0]['hostLabelOverrides']
   ): SidebarHostOption[] => {
     const wslHostsEnabled = selectWslHostsServing(state)
     const wslHostServerFilesMissing = state.wslHostServerFiles === 'missing'
@@ -52,7 +55,7 @@ export function createSidebarHostOptionsSelector() {
       wslHostServerFilesMissing,
       ephemeralVmHosts
     }
-    const next = buildSidebarHostOptions(prev)
+    const next = build(prev)
     if (!persistedUIValuesEqual(result.map(sidebarHostSemantics), next.map(sidebarHostSemantics))) {
       result = next
     }

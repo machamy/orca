@@ -14,18 +14,24 @@ function folderRowFixture(): WorktreeFolderRow {
   return {
     type: 'worktree-folder',
     key: 'worktree-folder:local:repo-1:folder-1:0',
-    folder: { id: 'folder-1', name: 'experiments' },
-    repo: { id: 'repo-1' },
+    folder: { id: 'folder-1', name: 'experiments', parentFolderId: null, createdAt: 0 },
+    repo: {
+      id: 'repo-1',
+      path: '/tmp/repo-1',
+      displayName: 'repo-1',
+      badgeColor: '#000000',
+      addedAt: 0
+    },
     hostId: 'local',
     sectionKey: 'repo-1',
     groupDepth: 0,
     folderDepth: 0,
     collapsed: false,
     memberCount: 2
-  } as unknown as WorktreeFolderRow
+  }
 }
 
-const vItemFixture = { key: 'row-1', index: 0, start: 0, size: 28 } as unknown as VirtualItem
+const vItemFixture: VirtualItem = { key: 'row-1', index: 0, start: 0, end: 28, size: 28, lane: 0 }
 
 let container: HTMLDivElement
 let root: Root

@@ -468,5 +468,13 @@
     "dynamic": false,
     "count": 1,
     "reason": "Shape of a Telegram bot token, not prose."
+  },
+  {
+    "filePath": "src/renderer/src/components/settings/accounts/claude/claude-api-key-account-dialog.tsx",
+    "kind": "jsx-attribute:placeholder",
+    "text": "sk-ant-…",
+    "dynamic": false,
+    "count": 1,
+    "reason": "Shape of an Anthropic API key prefix, not prose."
   }
 ]

@@ -18,8 +18,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   AGENT_MODEL_BADGE_CORNERS,
+  isAgentModelBadgeCorner,
   type AgentModelBadgeCorner
 } from '../../../../../shared/agent-model-badge-settings'
 import type { AgentModelBadgeReading } from './agent-model-badge-reading'
@@ -56,6 +58,7 @@ export function AgentModelBadge({
   onMoveToCorner: (corner: AgentModelBadgeCorner) => void
   onHide: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   const openFromContextMenu = useCallback((event: React.MouseEvent) => {
     event.preventDefault()
@@ -87,11 +90,11 @@ export function AgentModelBadge({
           </TooltipTrigger>
           <TooltipContent side="left">
             {reading.observed
-              ? translate(
+              ? t(
                   'auto.components.terminalPane.AgentModelBadge.tooltip.observed',
                   'Model and effort reported by the running agent.'
                 )
-              : translate(
+              : t(
                   'auto.components.terminalPane.AgentModelBadge.tooltip.unconfirmed',
                   'What Orca launched this agent with. The agent has not reported back, so it may have changed since.'
                 )}
@@ -99,11 +102,15 @@ export function AgentModelBadge({
         </Tooltip>
         <DropdownMenuContent align="end" className="pointer-events-auto">
           <DropdownMenuLabel>
-            {translate('auto.components.terminalPane.AgentModelBadge.menu.position', 'Position')}
+            {t('auto.components.terminalPane.AgentModelBadge.menu.position', 'Position')}
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={corner}
-            onValueChange={(next) => onMoveToCorner(next as AgentModelBadgeCorner)}
+            onValueChange={(next) => {
+              if (isAgentModelBadgeCorner(next)) {
+                onMoveToCorner(next)
+              }
+            }}
           >
             {AGENT_MODEL_BADGE_CORNERS.map((candidate) => (
               <DropdownMenuRadioItem key={candidate} value={candidate}>
@@ -113,7 +120,7 @@ export function AgentModelBadge({
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onHide}>
-            {translate(
+            {t(
               'auto.components.terminalPane.AgentModelBadge.menu.hide',
               'Hide (Settings → Experimental to restore)'
             )}

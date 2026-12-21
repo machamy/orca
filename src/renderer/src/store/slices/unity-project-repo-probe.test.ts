@@ -1,23 +1,10 @@
 // @vitest-environment happy-dom
 
-import { create } from 'zustand'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createUnityProjectRepoProbeSlice } from './unity-project-repo-probe'
-import type { AppState } from '../types'
+import { createTestStore } from '../testing/app-store-test-fixture'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
 
-type ProbeStore = Pick<
-  AppState,
-  'unityProjectRepoProbeByRepoId' | 'probeUnityProjectRepo' | 'markUnityProjectRepoDetected'
->
-
-function makeStore() {
-  return create<ProbeStore>()((...args) =>
-    createUnityProjectRepoProbeSlice(
-      ...(args as Parameters<typeof createUnityProjectRepoProbeSlice>)
-    )
-  )
-}
+const makeStore = createTestStore
 
 function status(isUnityProject: boolean): UnityWorktreeStatus {
   return {
@@ -34,12 +21,12 @@ function stubWorktreeStatus(
   impl: (args: { worktreePath: string; sourcePath: string }) => Promise<UnityWorktreeStatus>
 ): ReturnType<typeof vi.fn> {
   const worktreeStatus = vi.fn(impl)
-  ;(window as unknown as { api?: unknown }).api = { unity: { worktreeStatus } }
+  Object.assign(window, { api: { unity: { worktreeStatus } } })
   return worktreeStatus
 }
 
 afterEach(() => {
-  delete (window as unknown as { api?: unknown }).api
+  Reflect.deleteProperty(window, 'api')
   vi.clearAllMocks()
 })
 

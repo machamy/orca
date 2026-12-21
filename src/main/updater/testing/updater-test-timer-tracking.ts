@@ -13,8 +13,7 @@ type TimerGlobals = {
   clearInterval: ClearTimer
 }
 
-// DOM and Node timer overloads disagree; preserve their handles while tracking both shapes.
-const timerGlobals = globalThis as unknown as TimerGlobals
+const timerGlobals: TimerGlobals = globalThis
 
 const armedTimeouts = new Set<RealTimerHandle>()
 const armedIntervals = new Set<RealTimerHandle>()

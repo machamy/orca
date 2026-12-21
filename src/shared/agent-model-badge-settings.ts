@@ -22,7 +22,7 @@ export const DEFAULT_AGENT_MODEL_BADGE: AgentModelBadgeSettings = {
 }
 
 export function isAgentModelBadgeCorner(value: unknown): value is AgentModelBadgeCorner {
-  return AGENT_MODEL_BADGE_CORNERS.includes(value as AgentModelBadgeCorner)
+  return AGENT_MODEL_BADGE_CORNERS.some((corner) => corner === value)
 }
 
 /** Why total: a profile written before this feature has no record at all, and a

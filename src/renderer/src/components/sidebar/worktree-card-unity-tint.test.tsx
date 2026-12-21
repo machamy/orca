@@ -15,16 +15,19 @@ const markUnityProjectRepoDetected = vi.fn()
 const probeUnityProjectRepo = vi.fn()
 // A static store: the probe cache is pre-seeded per test rather than resolved,
 // so these cases test the treatments and the gates, not the probe's timing.
+const unityTintSidebarPreviewByRepoId: Record<string, string> = {}
+const unityProjectRepoProbeByRepoId: Record<string, { path: string; state: string }> = {}
 const storeState = {
   updateRepo,
   markUnityProjectRepoDetected,
   probeUnityProjectRepo,
-  unityTintSidebarPreviewByRepoId: {} as Record<string, string>,
-  unityProjectRepoProbeByRepoId: {} as Record<string, { path: string; state: string }>
+  unityTintSidebarPreviewByRepoId,
+  unityProjectRepoProbeByRepoId
 }
 vi.mock('@/store', () => ({
   useAppStore: Object.assign((selector: (state: unknown) => unknown) => selector(storeState), {
-    getState: () => storeState
+    getState: () => storeState,
+    subscribe: () => () => {}
   })
 }))
 // The row subscribes per repo; the fixture answers for the repo under test only.
@@ -84,7 +87,7 @@ function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
     sortOrder: 0,
     lastActivityAt: 0,
     ...overrides
-  } as Worktree
+  }
 }
 
 function makeRepo(overrides: Partial<Repo> = {}): Repo {
@@ -96,7 +99,7 @@ function makeRepo(overrides: Partial<Repo> = {}): Repo {
     addedAt: 0,
     unityTintInSidebar: 'bar',
     ...overrides
-  } as Repo
+  }
 }
 
 const DEFAULT_ROW = makeWorktree({ id: 'r1::/repo', path: '/repo', isMainWorktree: true })
@@ -352,16 +355,16 @@ describe('WorktreeCardUnityTint colour', () => {
 })
 
 describe('WorktreeCardUnityTint agrees with the Unity menu', () => {
-  it.each([
+  it.each<[string, Partial<Repo>]>([
     ['/wt/feature', {}],
     ['/wt/other', {}],
     ['/wt/third', { unityTintOverrides: { other: '#f38ba8' } }]
   ])('matches the submenu swatch for %s', async (path, repoOverrides) => {
     const worktree = makeWorktree({ id: `r1::${path}`, path })
-    const repo = makeRepo(repoOverrides as Partial<Repo>)
+    const repo = makeRepo(repoOverrides)
     const hex = rowHex(worktree, repo)
     cleanup()
     expect(hex).not.toBeNull()
-    expect(toHex((await menuHex(worktree, repo, SIBLINGS)) ?? '')).toBe(toHex(hex as string))
+    expect(toHex((await menuHex(worktree, repo, SIBLINGS)) ?? '')).toBe(toHex(hex ?? ''))
   })
 })

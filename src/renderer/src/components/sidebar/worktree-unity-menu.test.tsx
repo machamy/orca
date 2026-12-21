@@ -2,9 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { Repo } from '../../../../shared/repository/repo-types'
-import type { Worktree } from '../../../../shared/worktree/types'
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnitySeedResult, UnityWorktreeStatus } from '../../../../shared/unity-worktree'
 import {
   READY_STATUS,
   createAppStoreMock,
@@ -131,7 +129,7 @@ describe('useUnityWorktreeMenu target invalidation', () => {
   })
 
   it('keeps a seed’s optimistic Library flag tied to the pair that was seeded', async () => {
-    const seed = deferred<{ seeded: boolean }>()
+    const seed = deferred<UnitySeedResult>()
     seedWorktreeCache.mockReturnValue(seed.promise)
     const other = makeWorktree({ id: 'r1::/wt/other', path: '/wt/other' })
     const { rerender } = render(<Harness />)
@@ -194,12 +192,12 @@ describe('useUnityWorktreeMenu tint sibling labels', () => {
       id: 'r1::ssh',
       path: '/wt/ssh',
       hostId: 'ssh:x'
-    } as Partial<Worktree>)
+    })
     const runtime = makeWorktree({
       id: 'r1::rt',
       path: '/wt/runtime',
       hostId: 'runtime:r1'
-    } as Partial<Worktree>)
+    })
     const local = makeWorktree({ id: 'r1::/wt/other', path: '/wt/other' })
     render(<Harness allWorktrees={[makeWorktree(), ssh, runtime, local]} />)
     await flush()
@@ -249,13 +247,10 @@ describe('useUnityWorktreeMenu tint sibling labels', () => {
 describe('useUnityWorktreeMenu gating', () => {
   const gateCases: [string, Partial<Parameters<typeof Harness>[0]>][] = [
     ['repo:null', { repo: null }],
-    ['ssh repo', { repo: makeRepo({ connectionId: 'c1' } as Partial<Repo>) }],
-    ['folder repo', { repo: makeRepo({ kind: 'folder' } as Partial<Repo>) }],
-    ['remote worktree host', { worktree: makeWorktree({ hostId: 'ssh:x' } as Partial<Worktree>) }],
-    [
-      'runtime execution host',
-      { repo: makeRepo({ executionHostId: 'runtime:r1' } as Partial<Repo>) }
-    ]
+    ['ssh repo', { repo: makeRepo({ connectionId: 'c1' }) }],
+    ['folder repo', { repo: makeRepo({ kind: 'folder' }) }],
+    ['remote worktree host', { worktree: makeWorktree({ hostId: 'ssh:x' }) }],
+    ['runtime execution host', { repo: makeRepo({ executionHostId: 'runtime:r1' }) }]
   ]
   for (const [name, props] of gateCases) {
     it(`renders nothing for ${name}`, async () => {
@@ -275,8 +270,8 @@ describe('useUnityWorktreeMenu gating', () => {
   it('treats undefined hostId and executionHostId as local', async () => {
     render(
       <Harness
-        worktree={makeWorktree({ hostId: undefined } as Partial<Worktree>)}
-        repo={makeRepo({ executionHostId: undefined } as Partial<Repo>)}
+        worktree={makeWorktree({ hostId: undefined })}
+        repo={makeRepo({ executionHostId: undefined })}
       />
     )
     await flush()
@@ -336,7 +331,7 @@ describe('useUnityWorktreeMenu disabled contract', () => {
 describe('useUnityWorktreeMenu payload preservation', () => {
   it('passes the exact payloads for open, seed, and rider', async () => {
     const sibling = makeWorktree({ id: 'r1::/wt/other', path: '/wt/other' })
-    const winSibling = makeWorktree({ id: 'r1::win', path: 'C:\\wt\\feature' } as Partial<Worktree>)
+    const winSibling = makeWorktree({ id: 'r1::win', path: 'C:\\wt\\feature' })
     const defaultRow = makeWorktree({ id: 'r1::/repo', path: '/repo' })
     // Library already present so "Open in Unity" opens directly (no dialog).
     worktreeStatus.mockResolvedValue({ ...READY_STATUS, worktreeHasLibrary: true })
@@ -446,7 +441,7 @@ describe('useUnityWorktreeMenu confirm dialog and lifecycle', () => {
   })
 
   it('Copy and Open opens only after the seed succeeds', async () => {
-    const seed = deferred<{ seeded: boolean }>()
+    const seed = deferred<UnitySeedResult>()
     seedWorktreeCache.mockReturnValue(seed.promise)
     const pending = vi.fn()
     await openConfirm(pending)

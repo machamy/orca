@@ -4,28 +4,20 @@ import {
   selectSummaryFocusAgent,
   summaryFocusAgentLabel
 } from './worktree-card-summary-focus-agent'
+import { dashboardAgentRowFixture } from './dashboard-agent-row.test-fixture'
+import type { AgentRowState } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
 
 function makeAgent(
   overrides: {
-    state?: string
+    state?: AgentRowState
     tabTitle?: string
     customTitle?: string | null
     updatedAt?: number
     interrupted?: boolean
   } = {}
 ): DashboardAgentRowData {
-  const { state = 'idle', tabTitle = 'tab', customTitle = null, updatedAt = 0 } = overrides
-  return {
-    paneKey: `${tabTitle}:leaf`,
-    agentType: 'claude',
-    state,
-    tab: { id: tabTitle, title: tabTitle, customTitle },
-    entry: {
-      updatedAt,
-      stateStartedAt: updatedAt,
-      ...(overrides.interrupted === true ? { interrupted: true } : {})
-    }
-  } as unknown as DashboardAgentRowData
+  const { state = 'idle', tabTitle = 'tab', ...rest } = overrides
+  return dashboardAgentRowFixture({ state, tabTitle, ...rest })
 }
 
 describe('selectSummaryFocusAgent', () => {

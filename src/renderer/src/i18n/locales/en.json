@@ -6844,8 +6844,7 @@
             "wslBridgeDistroMissing": "This project's files are in that distro. If you removed it, reinstall or import it, or remove the project from Orca.",
             "ownerUnaskedDaemon": "An older terminal service may still be running this terminal, so Orca didn't start a second copy. Quit and reopen Orca to try reconnecting it.",
             "retryStillHeld": "Still held. Quit and reopen Orca.",
-            "retryRunningElsewhere": "This agent session is already running in another tab.",
-            "7ee11bc0db": "Orca couldn't confirm whether this terminal's previous session is still running, so it left the session untouched. Reopen this pane to retry."
+            "retryRunningElsewhere": "This agent session is already running in another tab."
           },
           "TerminalProcessExitOverlay": {
             "capacityTitle": "Git Bash console limit reached",
@@ -7270,8 +7269,7 @@
             "chooseAction": "Choose an action.",
             "searchProvider": "Search {{value0}}",
             "openPage": "Open page",
-            "omniboxPlaceholderWithHistory": "Search open tabs, history, files, URLs, agents…",
-            "0e5b7a3f16": "Search open tabs, files, URLs, agents…"
+            "omniboxPlaceholderWithHistory": "Search open tabs, history, files, URLs, agents…"
           },
           "TabBarQuickCommandsButton": {
             "20bbd75896": "No commands",
@@ -7307,8 +7305,7 @@
                   "queryTooLarge": "Search text is too large.",
                   "absolutePathRemoteBlocked": "Absolute paths require a local workspace.",
                   "checkingDomain": "Checking domain...",
-                  "domainLookupFailed": "Could not verify domain. Enter an http:// or https:// URL.",
-                  "c41f8d20b7": "Search open tabs, files, URLs, agents…"
+                  "domainLookupFailed": "Could not verify domain. Enter an http:// or https:// URL."
                 }
               },
               "menu": {
@@ -7907,11 +7904,7 @@
             "tooltipOff": "Keep computer awake: Off",
             "onDescription": "Keep this computer awake continuously",
             "autoDescription": "Stay awake while an agent is working",
-            "offDescription": "Allow normal system sleep behavior",
-            "auto": "Agent",
-            "off": "Off",
-            "on": "On",
-            "title": "Caffeinate"
+            "offDescription": "Allow normal system sleep behavior"
           },
           "RuntimeHostStatusRow": {
             "previous_connection_closed": "The previous connection closed",
@@ -9546,8 +9539,7 @@
           "runtimeHostDistroStopped": "Distro stopped. Start it to connect.",
           "runtimeHostDistroStoppedNamed": "{{hostName}}’s distro is stopped. Start it to connect.",
           "ef18787206": "Queued for deletion",
-          "notificationsMuted": "Notifications muted",
-          "unityTintDot": "Unity colour for this worktree"
+          "notificationsMuted": "Notifications muted"
         },
         "WorktreeCardAgents": {
           "1b0a156717": "Agents",
@@ -9648,10 +9640,6 @@
           "muteNotifications": "Mute Notifications",
           "unmuteNotifications": "Unmute Notifications",
           "copyAutoNameError": "Auto-Name Error",
-          "439fa94d53": "Update",
-          "3350101edb": "Copy Path",
-          "copyWorktreeName": "Copy Worktree Name",
-          "openBranchOnHost": "View branch on {{host}}",
           "unityCachePresent": "Unity Cache Already Present",
           "unityConfirmBody": "This worktree has no Library yet, so Unity would reimport everything on first open. Copying the default worktree’s cache takes seconds and skips that.",
           "unityConfirmCancel": "Cancel",
@@ -11199,12 +11187,6 @@
             "confirmAppRailCancel": "Cancel",
             "confirmAppRailConfirm": "Turn on both"
           },
-          "worktreeFolders": {
-            "copy": "Shows folder rows in the worktree sidebar so a project can file its worktrees under named folders. Turning this off only hides them — folders and their membership are kept and come back when re-enabled.",
-            "description": "File worktrees into named sidebar folders inside each project.",
-            "title": "Worktree folders",
-            "toggleLabel": "Toggle worktree folders"
-          },
           "browserMarkdownHandoff": {
             "title": "Browser markdown handoff",
             "description": "Open markdown file URLs from the embedded browser in the editor instead of as raw source.",
@@ -11419,11 +11401,7 @@
         "HiddenExperimentalGroup": {
           "7c4e18d2f6": "Arms the bold-glitch capture gestures on this machine: {{samplingShortcut}} starts a sampling burst; {{captureShortcut}} captures pane evidence to disk.",
           "b09f24a51d": "Terminal render diagnostics",
-          "f2c81d904a": "Hidden experimental settings",
-          "1014ddbfaf": "Does nothing today. Reserved as the first slot for hidden experimental options.",
-          "232cf83de8": "Unlisted toggles for internal testing. Nothing here is supported.",
-          "3e9e827ca5": "Hidden experimental",
-          "d0f914a528": "Placeholder toggle"
+          "f2c81d904a": "Hidden experimental settings"
         },
         "InputPane": {
           "db15068196": "Uses the Linux selection clipboard or a private buffer elsewhere. On by default on Linux and macOS.",
@@ -15583,9 +15561,7 @@
           "rcLabel": "RC",
           "hourlyLabel": "Hourly",
           "adhocLabel": "Ad hoc",
-          "devChannelPlatforms": "macOS, Windows, and Linux",
-          "devChannelMacOnly": "{{value0}} builds are produced only for macOS. Linux and Windows stay on Stable or RC.",
-          "devChannelMacOnlyAria": "{{value0}} (macOS only)"
+          "devChannelPlatforms": "macOS, Windows, and Linux"
         },
         "VoiceMicrophoneSetting": {
           "systemDefault": "System default",
@@ -17091,18 +17067,13 @@
             "bottomRight": "Bottom right"
           }
         },
-        "fork": {
-          "markdownDefaultView": {
-            "title": "Markdown Default View",
-            "description": "How markdown files open. Preview renders like GitHub, including HTML and docs the rich editor cannot edit. The toggle in the editor switches per file."
-          }
-        },
         "OfficialUpdateChecksSetting": {
           "forkUpdates": "This fork has no automatic updates. New versions are on GitHub.",
           "openGitHub": "Open GitHub",
           "internalBuild": "Internal build. New versions come from the company update folder, and official Orca releases are never offered.",
           "title": "Notify about official Orca releases",
-          "description": "Checks for official Orca releases in the background and shows an update card. Off by default in this fork build, because installing one replaces the fork. Check for Updates still works."
+          "description": "Checks for official Orca releases in the background and shows an update card. Off by default in this fork build, because installing one replaces the fork. Check for Updates still works.",
+          "officialKeyword": "official"
         }
       },
       "right": {
@@ -17637,11 +17608,6 @@
             "generateCommitFailed": "Failed to generate commit message",
             "loadCommitsFailed": "Failed to load commits",
             "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
-            "b715ef615b": "{{value0}} commits ahead of {{value1}}",
-            "c1a8f3e204": "1 commit behind {{value0}}",
-            "createPrIntentEmptyGeneratedBody": "Generated review details did not include a description. Retry Create PR.",
-            "d2b9g4f315": "{{value0}} commits behind {{value1}}",
-            "f9b2441bb6": "1 commit ahead of {{value0}}",
             "fork": {
               "filterPlaceholder": "Filter files… (.cs .json for extensions)",
               "reviewPreset": {
@@ -19939,9 +19905,7 @@
           "changedFiles_other": "{{count}} changed files",
           "openDiff": "Open diff",
           "openInEditor": "Open in editor",
-          "skippedConflictsExcluded": "{{count}} unresolved conflicts were excluded from this diff view.",
-          "39e73e7181": "were excluded from this diff view.",
-          "689b99f8ad": "unresolved conflict"
+          "skippedConflictsExcluded": "{{count}} unresolved conflicts were excluded from this diff view."
         },
         "ConflictComponents": {
           "f338288514": "Loading conflict contents...",

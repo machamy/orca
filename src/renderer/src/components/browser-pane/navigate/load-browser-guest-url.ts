@@ -5,6 +5,7 @@ import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/work
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { canOpenMarkdownPreview } from '@/components/editor/view-mode/markdown-preview-controls'
 import { useAppStore } from '@/store'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { readRuntimeFilePreview } from '@/runtime/files/reads/runtime-file-read-client'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
@@ -87,8 +88,9 @@ function getWorkspaceRootPath(store: AppStoreState, worktreeId: string): string 
   const workspaceScope = parseWorkspaceKey(worktreeId)
   if (workspaceScope?.type === 'folder') {
     return (
-      store.folderWorkspaces?.find((workspace) => workspace.id === workspaceScope.folderWorkspaceId)
-        ?.folderPath ?? null
+      selectFolderWorkspaces(store)?.find(
+        (workspace) => workspace.id === workspaceScope.folderWorkspaceId
+      )?.folderPath ?? null
     )
   }
   return store.allWorktrees().find((worktree) => worktree.id === worktreeId)?.path ?? null

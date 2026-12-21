@@ -29,7 +29,6 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/components/editor/use-markdown-preview-table-column-resize.test.tsx',
   'src/main/claude/hooks/statusline-model-badge-wrapper.test.ts',
   'src/renderer/src/components/terminal-pane/agent-model-badge/agent-model-badge-statusline-feed.test.ts',
-  'src/main/ipc/worktree-listing-completeness.test.ts',
   'src/main/persistence/persistence-worktree-folder-membership-migration.test.ts',
   'src/main/persistence/tracking-repos/repo-hydration.test.ts',
   'src/main/unity/unity-editor-focus.test.ts',

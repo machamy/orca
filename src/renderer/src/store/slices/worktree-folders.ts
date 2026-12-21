@@ -9,7 +9,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { AppState } from '../types'
-import { findRepoForHost } from '@/store/repos/repo-host-identity'
+import { findWorktreeFolderOwnerRepo } from '../../../../shared/worktree-folder/owner-repo'
 import { getRepoHostIdentity } from '../../../../shared/repository/repo-host-identity'
 import {
   collectRawWorktreeFolderMemberIds,
@@ -17,6 +17,10 @@ import {
   showWorktreeFolderHostUpdateToast,
   writeWorktreeFolderMembership
 } from './worktree-folder-membership'
+import {
+  selectDetectedWorktreesByRepo,
+  selectWorktreesByRepo
+} from '../workspaces/catalog/workspace-record-fields'
 
 export type WorktreeFolderWriteOptions = {
   /** Names the owning host row when the same repo id exists on several hosts. */
@@ -121,10 +125,7 @@ export const createWorktreeFolderSlice: StateCreator<AppState, [], [], WorktreeF
   get
 ) => {
   const repoFor = (repoId: string, options?: WorktreeFolderWriteOptions): Repo | null =>
-    findRepoForHost(get().repos, repoId, {
-      hostId: options?.hostId ?? undefined,
-      settings: get().settings
-    })
+    findWorktreeFolderOwnerRepo(get().repos, repoId, options?.hostId)
 
   // Fork G4: the paired-runtime path zod-strips unknown keys and reports
   // success, so record writes require the host capability. Local and direct-SSH
@@ -170,7 +171,7 @@ export const createWorktreeFolderSlice: StateCreator<AppState, [], [], WorktreeF
       return get().updateRepo(
         repoId,
         { worktreeFolders: next },
-        options?.hostId ? { hostId: options.hostId as ExecutionHostId } : undefined
+        options?.hostId ? { hostId: getRepoExecutionHostId(repo) } : undefined
       )
     }
     const previous = mutationChains.get(chainKey)
@@ -324,14 +325,12 @@ export const createWorktreeFolderSlice: StateCreator<AppState, [], [], WorktreeF
           // Host-correct record: a same-id repo row on another host must not
           // answer for whether this row's project has the folder.
           const hostId =
-            state.worktreesByRepo[repoId]?.find((worktree) => worktree.id === worktreeId)?.hostId ??
-            state.detectedWorktreesByRepo[repoId]?.worktrees.find(
+            selectWorktreesByRepo(state)[repoId]?.find((worktree) => worktree.id === worktreeId)
+              ?.hostId ??
+            selectDetectedWorktreesByRepo(state)[repoId]?.worktrees.find(
               (worktree) => worktree.id === worktreeId
             )?.hostId
-          const repo = findRepoForHost(state.repos, repoId, {
-            hostId,
-            settings: state.settings
-          })
+          const repo = findWorktreeFolderOwnerRepo(state.repos, repoId, hostId)
           if (!repo?.worktreeFolders?.some((folder) => folder.id === folderId)) {
             continue
           }

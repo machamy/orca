@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { FileCode2, Gamepad2, HardDriveDownload } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
+import { shallow } from '@/store/shallow'
 import {
   selectUnityTintSiblingWorktrees,
   unityTintSiblingLabelsOf
@@ -43,6 +44,7 @@ export function useUnityWorktreeMenu(args: {
   confirmDialog: React.ReactNode
   lifecyclePending: boolean
 } {
+  const t = useTranslate()
   const { worktree, repo, menuOpen, isDeleting, allWorktrees } = args
   // Fork: a probe answers for one (worktree, source) pair, and the Agent Map
   // swaps that pair under a live hook — so the answer is stored with the pair it
@@ -52,7 +54,7 @@ export function useUnityWorktreeMenu(args: {
     target: string
     status: UnityWorktreeStatus
   } | null>(null)
-  const markUnityProjectRepoDetected = useAppStore((store) => store.markUnityProjectRepoDetected)
+  const markUnityProjectRepoDetected = appStoreActions.markUnityProjectRepoDetected
   const unityEligible = isLocallyRunnableUnityWorkspace(worktree, repo)
   const repoPath = repo?.path
   const isDefaultWorktreePath = isDefaultCheckoutWorkspace(worktree, repo)
@@ -96,11 +98,10 @@ export function useUnityWorktreeMenu(args: {
         : entry
     )
   }, [unityProbeTarget])
-  const openMenuWorktreesRef = useRef(allWorktrees)
-  if (menuOpen) {
-    openMenuWorktreesRef.current = allWorktrees
+  const [openMenuWorktrees, setOpenMenuWorktrees] = useState(allWorktrees)
+  if (menuOpen && !shallow(openMenuWorktrees, allWorktrees)) {
+    setOpenMenuWorktrees(allWorktrees)
   }
-  const openMenuWorktrees = openMenuWorktreesRef.current
   const unityTintSiblingWorktrees = useMemo(
     () => selectUnityTintSiblingWorktrees(openMenuWorktrees, worktree.repoId, repoPath),
     [openMenuWorktrees, repoPath, worktree.repoId]
@@ -147,11 +148,11 @@ export function useUnityWorktreeMenu(args: {
           >
             <HardDriveDownload className="size-3.5" />
             {unityStatus.worktreeHasLibrary
-              ? translate(
+              ? t(
                   'auto.components.sidebar.WorktreeContextMenu.unityCachePresent',
                   'Unity Cache Already Present'
                 )
-              : translate(
+              : t(
                   'auto.components.sidebar.WorktreeContextMenu.unitySeed',
                   'Copy Unity Cache (from Default)'
                 )}
@@ -159,7 +160,7 @@ export function useUnityWorktreeMenu(args: {
         ) : null}
         <DropdownMenuItem onSelect={handleUnityOpen} disabled={isDeleting || unitySeeding}>
           <Gamepad2 className="size-3.5" />
-          {translate('auto.components.sidebar.WorktreeContextMenu.unityOpen', 'Open in Unity')}
+          {t('auto.components.sidebar.WorktreeContextMenu.unityOpen', 'Open in Unity')}
         </DropdownMenuItem>
         {unityStatus.riderInstalled ? (
           <DropdownMenuItem
@@ -169,10 +170,7 @@ export function useUnityWorktreeMenu(args: {
             disabled={isDeleting || unitySeeding}
           >
             <FileCode2 className="size-3.5" />
-            {translate(
-              'auto.components.sidebar.WorktreeContextMenu.unityRiderOpen',
-              'Open in Rider'
-            )}
+            {t('auto.components.sidebar.WorktreeContextMenu.unityRiderOpen', 'Open in Rider')}
           </DropdownMenuItem>
         ) : null}
         {tintMenu.tintMenuItems}

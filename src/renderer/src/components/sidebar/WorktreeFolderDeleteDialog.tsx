@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { WorktreeFolder } from '../../../../shared/worktree-folder/types'
 
 export type WorktreeFolderDeletePlan = {
@@ -100,6 +101,7 @@ export function WorktreeFolderDeleteDialog({
   onOpenChange,
   onConfirm
 }: WorktreeFolderDeleteDialogProps): React.JSX.Element {
+  const t = useTranslate()
   const [deleting, setDeleting] = useState(false)
   const confirmButtonRef = useRef<HTMLButtonElement>(null)
   const mountedRef = useRef(true)
@@ -150,11 +152,11 @@ export function WorktreeFolderDeleteDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-sm">
-            {translate('auto.components.sidebar.WorktreeFolderDeleteDialog.title', 'Delete Folder')}
+          <DialogTitle size="compact">
+            {t('auto.components.sidebar.WorktreeFolderDeleteDialog.title', 'Delete Folder')}
           </DialogTitle>
-          <DialogDescription className="text-xs">
-            {translate('auto.components.sidebar.WorktreeFolderDeleteDialog.delete', 'Delete')}{' '}
+          <DialogDescription size="compact">
+            {t('auto.components.sidebar.WorktreeFolderDeleteDialog.delete', 'Delete')}{' '}
             <span className="break-all font-medium text-foreground">{plan?.folderName ?? ''}</span>.
           </DialogDescription>
         </DialogHeader>
@@ -170,27 +172,22 @@ export function WorktreeFolderDeleteDialog({
             type="button"
             variant="outline"
             size="sm"
-            className="text-xs"
             disabled={deleting}
             onClick={() => onOpenChange(false)}
           >
-            {translate('auto.components.sidebar.WorktreeFolderDeleteDialog.cancel', 'Cancel')}
+            {t('auto.components.sidebar.WorktreeFolderDeleteDialog.cancel', 'Cancel')}
           </Button>
           <Button
             ref={confirmButtonRef}
             type="button"
             variant="destructive"
             size="sm"
-            className="text-xs"
             disabled={deleting || !plan}
             onClick={handleConfirm}
           >
             {deleting
-              ? translate(
-                  'auto.components.sidebar.WorktreeFolderDeleteDialog.deleting',
-                  'Deleting...'
-                )
-              : translate(
+              ? t('auto.components.sidebar.WorktreeFolderDeleteDialog.deleting', 'Deleting...')
+              : t(
                   'auto.components.sidebar.WorktreeFolderDeleteDialog.deleteFolder',
                   'Delete Folder'
                 )}

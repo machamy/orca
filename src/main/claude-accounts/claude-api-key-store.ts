@@ -1,9 +1,9 @@
-import { execFile } from 'node:child_process'
-import { chmodSync, rmSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { writeFileAtomically } from '../filesystem/atomic-file-publication'
+import { runProcess } from '@orca/process-host'
 import { execSecurityCommand, isKeychainNotFoundError } from '../macos-keychain/generic-password'
-import { readClaudeProfileObject } from './profiles/claude-profile-paths'
+import { updateClaudeAccountSettings } from './claude-account-settings-file'
+import { writeSecretFileAtomically } from './sign-in/claude-reauth-credentials'
 
 /** Fork: where an API key account's key lives and how Claude's apiKeyHelper reads it back. */
 export const CLAUDE_API_KEY_KEYCHAIN_SERVICE = 'Orca Claude API key'
@@ -37,21 +37,17 @@ export function claudeApiKeyHelperCommand(
 }
 
 // Via `security -i` so the key never shows up in another process's argument list.
-function addKeychainPassword(accountId: string, apiKey: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = execFile(
-      '/usr/bin/security',
-      ['-i'],
-      { timeout: 10_000 },
-      (error, _out, stderr) =>
-        error || String(stderr).trim()
-          ? reject(error ?? new Error(String(stderr).trim()))
-          : resolve()
-    )
-    child.stdin?.end(
-      `add-generic-password -U -s "${CLAUDE_API_KEY_KEYCHAIN_SERVICE}" -a "${accountId}" -w "${apiKey}"\n`
-    )
+async function addKeychainPassword(accountId: string, apiKey: string): Promise<void> {
+  const result = await runProcess({
+    program: '/usr/bin/security',
+    args: ['-i'],
+    timeoutMs: 10_000,
+    input: `add-generic-password -U -s "${CLAUDE_API_KEY_KEYCHAIN_SERVICE}" -a "${accountId}" -w "${apiKey}"\n`
   })
+  const stderr = result.stderr.trim()
+  if (result.code !== 0 || result.timedOut || stderr) {
+    throw new Error(stderr || `security exited with ${result.code ?? result.signal}`)
+  }
 }
 
 export async function storeClaudeApiKey(
@@ -67,9 +63,7 @@ export async function storeClaudeApiKey(
     await addKeychainPassword(accountId, apiKey)
     return
   }
-  const file = claudeApiKeyFile(accountHome)
-  writeFileSync(file, apiKey, { mode: 0o600 })
-  chmodSync(file, 0o600)
+  await writeSecretFileAtomically(claudeApiKeyFile(accountHome), Buffer.from(apiKey))
 }
 
 export async function deleteClaudeApiKey(
@@ -77,7 +71,7 @@ export async function deleteClaudeApiKey(
   accountHome: string,
   platform: NodeJS.Platform = process.platform
 ): Promise<void> {
-  rmSync(claudeApiKeyFile(accountHome), { force: true })
+  await rm(claudeApiKeyFile(accountHome), { force: true })
   if (platform !== 'darwin') {
     return
   }
@@ -97,18 +91,12 @@ export async function deleteClaudeApiKey(
 }
 
 /** Sets apiKeyHelper in the account's own settings; profile sync keeps keys the default home never set. */
-export function writeClaudeApiKeyHelperSetting(accountHome: string, command: string): void {
-  const file = join(accountHome, 'settings.json')
-  const current = readClaudeProfileObject(file)
-  if (current.kind === 'unavailable' && !(current.error instanceof SyntaxError)) {
-    throw new Error('Claude settings in the account folder are unreadable.')
-  }
-  const settings = current.kind === 'present' ? current.value : {}
-  writeFileAtomically(
-    file,
-    `${JSON.stringify({ ...settings, apiKeyHelper: command }, null, 2)}\n`,
-    {
-      mode: 0o600
-    }
-  )
+export function writeClaudeApiKeyHelperSetting(
+  accountHome: string,
+  command: string
+): Promise<void> {
+  return updateClaudeAccountSettings(accountHome, (settings) => ({
+    ...settings,
+    apiKeyHelper: command
+  }))
 }

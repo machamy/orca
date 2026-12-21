@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { worktree as worktreeFixture } from '../grouping/worktree-list-groups-test-fixtures'
-import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
+import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 
 const repo1: Repo = {
@@ -52,9 +52,9 @@ function effectiveGroups(args: {
       worktreeLineageById: {},
       prCache: null,
       workspaceStatuses: [],
-      settings: { experimentalWorktreeFolders: true } as never,
+      settings: { ...getDefaultSettings('/tmp/home'), experimentalWorktreeFolders: true },
       projectGroups: [],
-      projectGrouping: undefined as unknown as ProjectGroupingModel,
+      projectGrouping: { projects: [], projectHostSetups: [] },
       folderWorkspaces: [],
       defaultHostId: 'local'
     })

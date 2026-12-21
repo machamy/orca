@@ -14,6 +14,10 @@ import { applyWorktreeUpdates } from '@/store/slices/worktrees/metadata/worktree
 import { applyDetectedWorktreeUpdates } from './worktrees/listing/detected-worktree-meta'
 import { tryRuntimeTargetForWorktreeOwner } from './worktrees/listing/worktree-owner-target'
 import { persistWorktreeMeta } from './worktrees/metadata/worktree-meta-persist'
+import {
+  selectDetectedWorktreesByRepo,
+  selectWorktreesByRepo
+} from '../workspaces/catalog/workspace-record-fields'
 
 type MembershipState = Pick<AppState, 'worktreesByRepo' | 'detectedWorktreesByRepo'>
 type MembershipSet = (
@@ -50,8 +54,8 @@ export function collectRawWorktreeFolderMemberIds(
       }
     }
   }
-  collect(state.worktreesByRepo[repo.id])
-  collect(state.detectedWorktreesByRepo[repo.id]?.worktrees)
+  collect(selectWorktreesByRepo(state)[repo.id])
+  collect(selectDetectedWorktreesByRepo(state)[repo.id]?.worktrees)
   return [...memberIds]
 }
 
@@ -93,8 +97,10 @@ function applyMembershipEntries(
     return
   }
   set((s) => {
-    let nextWorktrees = s.worktreesByRepo
-    let nextDetected = s.detectedWorktreesByRepo
+    const currentWorktrees = selectWorktreesByRepo(s)
+    const currentDetected = selectDetectedWorktreesByRepo(s)
+    let nextWorktrees = currentWorktrees
+    let nextDetected = currentDetected
     for (const [worktreeId, folderId] of entries) {
       nextWorktrees = applyWorktreeUpdates(nextWorktrees, worktreeId, {
         worktreeFolderId: folderId
@@ -103,7 +109,7 @@ function applyMembershipEntries(
         worktreeFolderId: folderId
       })
     }
-    if (nextWorktrees === s.worktreesByRepo && nextDetected === s.detectedWorktreesByRepo) {
+    if (nextWorktrees === currentWorktrees && nextDetected === currentDetected) {
       return {}
     }
     return {
@@ -116,13 +122,13 @@ function applyMembershipEntries(
 }
 
 function findMembershipValue(state: MembershipState, worktreeId: string): string | undefined {
-  for (const worktrees of Object.values(state.worktreesByRepo)) {
+  for (const worktrees of Object.values(selectWorktreesByRepo(state))) {
     const match = worktrees.find((worktree) => worktree.id === worktreeId)
     if (match) {
       return match.worktreeFolderId
     }
   }
-  for (const detected of Object.values(state.detectedWorktreesByRepo)) {
+  for (const detected of Object.values(selectDetectedWorktreesByRepo(state))) {
     const match = detected.worktrees.find((worktree) => worktree.id === worktreeId)
     if (match) {
       return match.worktreeFolderId

@@ -1,9 +1,17 @@
 import { spawn } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   CLAUDE_STATUSLINE_MODEL_PATHNAME,
   parseClaudeStatusLineModelBody
@@ -15,6 +23,7 @@ import {
   restoreModelBadgeStatusLine,
   type WrapperPaths
 } from './statusline-model-badge-wrapper'
+import { settleModelBadgeWrapperFiles } from './statusline-model-badge-files'
 
 const posixOnly = process.platform === 'win32' ? describe.skip : describe
 
@@ -86,12 +95,15 @@ function runWrapper(payload: string, env: Record<string, string>): Promise<strin
   })
 }
 
-async function settle(count: number): Promise<void> {
-  for (let i = 0; i < 40 && posts.length < count; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 50))
-  }
-  // Give a would-be extra post time to arrive before asserting its absence.
-  await new Promise((resolve) => setTimeout(resolve, 150))
+// The wrapper posts from a detached curl that outlives it.
+async function waitForPosts(count: number): Promise<void> {
+  // Why 2s: a cold curl start on a loaded CI runner can exceed the 1s default.
+  await vi.waitFor(() => expect(posts).toHaveLength(count), { timeout: 2_000 })
+}
+
+// The stamp is written right before the post is sent, before the wrapper exits.
+function postStamps(): string[] {
+  return readdirSync(dir).filter((name) => name.startsWith('orca-model-badge-'))
 }
 
 const orcaEnv = (): Record<string, string> => ({
@@ -114,8 +126,7 @@ posixOnly('model badge statusline wrapper script', () => {
   it('posts the model and effort for its pane, then only when they change', async () => {
     writeFileSync(paths().inner, 'cat >/dev/null\n')
     await runWrapper(PAYLOAD, orcaEnv())
-    await settle(1)
-    expect(posts).toHaveLength(1)
+    await waitForPosts(1)
     expect(posts[0].path).toBe(CLAUDE_STATUSLINE_MODEL_PATHNAME)
     expect(posts[0].token).toBe('secret-token')
     expect(parseClaudeStatusLineModelBody(posts[0].body)).toEqual({
@@ -124,13 +135,10 @@ posixOnly('model badge statusline wrapper script', () => {
       effort: 'xhigh'
     })
 
+    // An unchanged payload must not post; the changed one after it is the next post.
     await runWrapper(PAYLOAD, orcaEnv())
-    await settle(1)
-    expect(posts).toHaveLength(1)
-
     await runWrapper(PAYLOAD.replace('"xhigh"', '"medium"'), orcaEnv())
-    await settle(2)
-    expect(posts).toHaveLength(2)
+    await waitForPosts(2)
     expect(posts[1].body.effort).toBe('medium')
   })
 
@@ -142,7 +150,7 @@ posixOnly('model badge statusline wrapper script', () => {
       2
     )
     await runWrapper(pretty, orcaEnv())
-    await settle(1)
+    await waitForPosts(1)
     expect(posts[0].body).toMatchObject({ model: 'claude-sonnet-5', effort: 'high' })
   })
 
@@ -151,20 +159,20 @@ posixOnly('model badge statusline wrapper script', () => {
     expect(
       await runWrapper(PAYLOAD, { ORCA_AGENT_HOOK_PORT: String(port), ORCA_AGENT_HOOK_TOKEN: 't' })
     ).toBe('plain terminal')
-    await settle(0)
+    expect(postStamps()).toEqual([])
     expect(posts).toHaveLength(0)
   })
 
   it('does not post from a background job worker that inherited a pane key', async () => {
     writeFileSync(paths().inner, 'cat >/dev/null\n')
     await runWrapper(PAYLOAD, { ...orcaEnv(), CLAUDE_JOB_DIR: dir })
-    await settle(0)
+    expect(postStamps()).toEqual([])
     expect(posts).toHaveLength(0)
   })
 })
 
 posixOnly('model badge statusline install and restore', () => {
-  it('wraps a user status line, keeps its other fields, and restores it exactly', () => {
+  it('wraps a user status line, keeps its other fields, and restores it exactly', async () => {
     const p = paths()
     const config = { statusLine: { type: 'command', command: 'my-status --fancy', padding: 0 } }
     const installed = installModelBadgeStatusLineWrapper(config, undefined, p)
@@ -173,6 +181,7 @@ posixOnly('model badge statusline install and restore', () => {
       command: getModelBadgeWrapperCommand('my-status --fancy'),
       padding: 0
     })
+    await settleModelBadgeWrapperFiles()
     expect(readFileSync(p.inner, 'utf8').trim()).toBe('my-status --fancy')
     expect(existsSync(p.script)).toBe(true)
 
@@ -182,17 +191,19 @@ posixOnly('model badge statusline install and restore', () => {
     const restored = restoreModelBadgeStatusLine(installed, undefined, p)
     expect(restored.changed).toBe(true)
     expect(restored.config.statusLine).toEqual(config.statusLine)
+    await settleModelBadgeWrapperFiles()
     expect(existsSync(p.inner)).toBe(false)
     expect(existsSync(p.script)).toBe(false)
   })
 
-  it('restores from the settings entry itself even if the sidecar is gone', () => {
+  it('restores from the settings entry itself even if the sidecar is gone', async () => {
     const p = paths()
     const installed = installModelBadgeStatusLineWrapper(
       { statusLine: { type: 'command', command: 'my-status' } },
       undefined,
       p
     )
+    await settleModelBadgeWrapperFiles()
     rmSync(p.inner, { force: true })
     expect(restoreModelBadgeStatusLine(installed, undefined, p).config.statusLine).toEqual({
       type: 'command',
@@ -246,6 +257,7 @@ posixOnly('model badge statusline settings command', () => {
       undefined,
       p
     )
+    await settleModelBadgeWrapperFiles()
     // The wrapper announces itself only through its sidecar run, so swap the inner to prove it ran.
     writeFileSync(p.inner, "cat >/dev/null; printf 'via wrapper'\n")
     const slot = installed.statusLine

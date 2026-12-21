@@ -115,11 +115,11 @@ describe('Claude API key accounts (fork)', () => {
     expect(isAcceptableClaudeApiKey(`${KEY}\nadd-generic-password`)).toBe(false)
   })
 
-  it('adds the helper beside settings Claude already saved in the account folder', () => {
+  it('adds the helper beside settings Claude already saved in the account folder', async () => {
     const home = tempRoot()
     writeFileSync(join(home, 'settings.json'), JSON.stringify({ model: 'opus' }))
 
-    writeClaudeApiKeyHelperSetting(home, 'cat /x')
+    await writeClaudeApiKeyHelperSetting(home, 'cat /x')
 
     expect(JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8'))).toEqual({
       model: 'opus',

@@ -46,10 +46,13 @@ test('markdown opened in the embedded browser hands off to the editor', async ({
   await waitForActiveWorktree(page)
   const worktreeId = await getActiveWorktreeId(page)
   expect(worktreeId).toBeTruthy()
+  if (!worktreeId) {
+    throw new Error('no active worktree')
+  }
 
   const fixture = writeMarkdownFixture()
   try {
-    await openInOrcaBrowser(page, worktreeId as string, fixture.path)
+    await openInOrcaBrowser(page, worktreeId, fixture.path)
 
     // The handoff is async (authorize + stat); the winning state is an editor tab.
     await expect.poll(async () => getActiveTabType(page), { timeout: 15_000 }).toBe('editor')

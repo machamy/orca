@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { readdir, readFile, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cloneWorktreePathWithApfs } from '../ipc/worktrees/linked-paths/worktree-apfs-clone'
@@ -8,6 +7,7 @@ import type { UnityProcessRow } from './unity-editor-process-lookup'
 import { openExistingUnityEditorWindow, type FocusCommandRunner } from './unity-editor-window-focus'
 import { copyUnitySolutionFiles, findRiderAppPath } from './unity-rider-open'
 import { editorIsRunningOn, editorLockfilePath } from './unity-editor-liveness'
+import { unityPathExists } from './unity-path-exists'
 import {
   stampUnityEditorLaunch,
   unityLaunchStampStillBlocksRelaunch
@@ -98,7 +98,7 @@ export async function seedUnityWorktreeCache(args: {
   }
   // A deleted worktree must not be resurrected: the clone's mkdir would
   // recreate the vanished worktree root and fill it with an orphan Library.
-  if (!existsSync(join(args.worktreePath, PROJECT_VERSION_RELPATH))) {
+  if (!(await unityPathExists(join(args.worktreePath, PROJECT_VERSION_RELPATH)))) {
     return { seeded: false, reason: 'worktree_missing' }
   }
   if (seedsInFlight.has(targetLibrary)) {
@@ -185,7 +185,10 @@ export async function getUnityWorktreeStatus(args: {
   sourcePath: string
 }): Promise<UnityWorktreeStatus> {
   const editorVersion = await readUnityEditorVersion(args.worktreePath)
-  if (editorVersion === null && !existsSync(join(args.worktreePath, PROJECT_VERSION_RELPATH))) {
+  if (
+    editorVersion === null &&
+    !(await unityPathExists(join(args.worktreePath, PROJECT_VERSION_RELPATH)))
+  ) {
     return {
       isUnityProject: false,
       editorVersion: null,
@@ -198,10 +201,11 @@ export async function getUnityWorktreeStatus(args: {
   return {
     isUnityProject: true,
     editorVersion,
-    editorInstalled: editorVersion !== null && existsSync(unityEditorBinaryPath(editorVersion)),
+    editorInstalled:
+      editorVersion !== null && (await unityPathExists(unityEditorBinaryPath(editorVersion))),
     worktreeHasLibrary: await directoryHasEntries(join(args.worktreePath, 'Library')),
     sourceHasLibrary: await directoryHasEntries(join(args.sourcePath, 'Library')),
-    riderInstalled: findRiderAppPath() !== null
+    riderInstalled: (await findRiderAppPath()) !== null
   }
 }
 
@@ -240,7 +244,7 @@ async function openUnityProjectExclusive(args: {
   /** Test seams for the already-open-editor path; nothing may spawn in tests. */
   listProcesses?: () => Promise<readonly UnityProcessRow[]>
   runFocusCommand?: FocusCommandRunner
-  editorBinaryExists?: (binaryPath: string) => boolean
+  editorBinaryExists?: (binaryPath: string) => boolean | Promise<boolean>
 }): Promise<UnityOpenResult> {
   const launch = args.launch ?? launchDetachedEditor
   const platform = args.platform ?? process.platform
@@ -278,7 +282,7 @@ async function openUnityProjectExclusive(args: {
   if (
     unityLaunchStampStillBlocksRelaunch(
       args.worktreePath,
-      existsSync(editorLockfilePath(args.worktreePath))
+      await unityPathExists(editorLockfilePath(args.worktreePath))
     )
   ) {
     return {
@@ -290,11 +294,11 @@ async function openUnityProjectExclusive(args: {
     }
   }
   const binary = unityEditorBinaryPath(editorVersion, platform)
-  if (!(args.editorBinaryExists ?? existsSync)(binary)) {
+  if (!(await (args.editorBinaryExists ?? unityPathExists)(binary))) {
     // hubOpened is reported honestly: the UI used to claim "opened Unity Hub
     // instead" on every platform while only macOS ever tried.
     let hubOpened = false
-    if (platform === 'darwin' && existsSync('/Applications/Unity Hub.app')) {
+    if (platform === 'darwin' && (await unityPathExists('/Applications/Unity Hub.app'))) {
       hubOpened = (await launch('/usr/bin/open', ['-a', 'Unity Hub'])).ok
     }
     return { opened: false, reason: 'editor_missing', editorVersion, hubOpened }

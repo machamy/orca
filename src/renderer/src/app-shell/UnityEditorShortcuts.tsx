@@ -13,6 +13,8 @@ import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-wor
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useAppStore } from '../store'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isLocallyRunnableUnityWorkspace } from '../../../shared/unity-repo-eligibility'
 import { isDefaultCheckoutWorkspace } from '../../../shared/worktree/visibility/ownership'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -49,12 +51,15 @@ function ActiveWorktreeUnityShortcuts(props: {
   const { worktree, repo } = props
   const allWorktrees = useAllWorktrees()
   const pluginCommands = usePluginCommands()
-  const keybindings = useAppStore((store) => store.keybindings)
-  const terminalShortcutPolicy = useAppStore((store) => store.settings?.terminalShortcutPolicy)
-  const markUnityProjectRepoDetected = useAppStore((store) => store.markUnityProjectRepoDetected)
+  const keybindings = useAppStoreKey('keybindings')
+  const terminalShortcutPolicy = useAppStoreKey(
+    'settings',
+    (settings) => settings?.terminalShortcutPolicy
+  )
+  const markUnityProjectRepoDetected = appStoreActions.markUnityProjectRepoDetected
   // Same gate as the menu's disabled Unity entries: no launch on a vanishing checkout.
-  const isDeleting = useAppStore((store) =>
-    Boolean(getDeleteStateForWorktreeHost(worktree, store.deleteStateByWorktreeId)?.isDeleting)
+  const isDeleting = useAppStoreKey('deleteStateByWorktreeId', (deleteStates) =>
+    Boolean(getDeleteStateForWorktreeHost(worktree, deleteStates)?.isDeleting)
   )
   const isDefaultWorktreePath = isDefaultCheckoutWorkspace(worktree, repo)
   const repoPath = repo.path

@@ -3,7 +3,7 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { findRepoForHost } from '@/store/repos/repo-host-identity'
+import { findWorktreeFolderOwnerRepo } from '../../../../../../shared/worktree-folder/owner-repo'
 import { getCyclicProjectedWorktreeLineageIds } from '../../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import {
@@ -22,10 +22,7 @@ export function getWorktreeFolderRevealGroupKeys(args: {
   hostWorktreeMap: ReadonlyMap<string, Worktree>
   hostLineageById: Record<string, WorktreeLineage>
   repos: readonly Repo[]
-  settings:
-    | Pick<GlobalSettings, 'activeRuntimeEnvironmentId' | 'experimentalWorktreeFolders'>
-    | null
-    | undefined
+  settings: Pick<GlobalSettings, 'experimentalWorktreeFolders'> | null | undefined
   groupBy: WorktreeGroupBy
   hostId: ExecutionHostId
 }): string[] {
@@ -36,8 +33,8 @@ export function getWorktreeFolderRevealGroupKeys(args: {
     return []
   }
   const repo =
-    findRepoForHost(args.repos, args.worktree.repoId, { hostId: args.hostId }) ??
-    findRepoForHost(args.repos, args.worktree.repoId, { settings: args.settings })
+    findWorktreeFolderOwnerRepo(args.repos, args.worktree.repoId, args.hostId) ??
+    findWorktreeFolderOwnerRepo(args.repos, args.worktree.repoId, null)
   if (!repo?.worktreeFolders?.length) {
     return []
   }

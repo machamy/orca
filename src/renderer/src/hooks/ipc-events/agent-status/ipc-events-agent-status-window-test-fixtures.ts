@@ -19,7 +19,7 @@ export function buildWindowApi(args: {
   runtime?: Record<string, unknown>
   ssh?: Record<string, unknown>
   ui?: Record<string, unknown>
-}): Record<string, unknown> {
+}): { api: Record<string, Record<string, unknown>> } & Record<string, unknown> {
   return {
     api: {
       runtimeEnvironments: {},

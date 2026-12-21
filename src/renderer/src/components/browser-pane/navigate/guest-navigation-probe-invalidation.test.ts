@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadBrowserGuestUrl } from './load-browser-guest-url'
 import { createBrowserPageWebviewNavigationHandlers } from '../host-guest/lifecycle/browser-page-webview-navigation-handlers'
+import { browserPageFixture } from './browser-page.test-fixture'
 import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 
 type PathStat = { isDirectory: boolean; escapesWorktree: boolean }
@@ -57,6 +58,7 @@ function ref<T>(current: T): { current: T } {
 }
 
 function createGuestNavigationHandlers(webviewUrl: () => string) {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the navigation handlers read only these guest accessors and src.
   const webview = {
     getURL: webviewUrl,
     getTitle: () => 'Guest page',
@@ -98,7 +100,7 @@ describe('guest-originated navigation vs in-flight handoff probe', () => {
     vi.clearAllMocks()
     statUserOpenedPath.mockResolvedValue({ isDirectory: false, escapesWorktree: false })
     browserPagesByWorkspace = {
-      'workspace-1': [{ id: 'page-1', url: 'https://example.com/app' } as BrowserPageState]
+      'workspace-1': [browserPageFixture({ id: 'page-1', url: 'https://example.com/app' })]
     }
   })
 

@@ -4,8 +4,7 @@ import { translate } from '@/i18n/i18n'
 
 /**
  * Fork: the Unity auto-seed offer UI IPC listener.
- * A plain function, called inside useIpcEvents' effect where the blocks used
- * to sit, so registration order and the cleanup boundary are unchanged.
+ * Registered right after the app IPC bridge and removed with it.
  * Optional-chained because desktop preloads older than these fork APIs
  * omit them (the web preload stubs it).
  */
@@ -79,13 +78,10 @@ export function registerForkUiIpcListeners(): (() => void)[] {
 }
 
 /** Fork listeners share the app IPC bridge's lifetime without adding lines to upstream's bridge. */
-export function installAppLifetimeIpcEventsWithFork(bridge: {
-  installAppLifetimeIpcEvents: () => () => void
-}): () => void {
+export function withForkUiIpcListeners(uninstallAppLifetimeIpcEvents: () => void): () => void {
   const forkUnsubs = registerForkUiIpcListeners()
-  const uninstall = bridge.installAppLifetimeIpcEvents()
   return () => {
-    uninstall()
+    uninstallAppLifetimeIpcEvents()
     for (const unsub of forkUnsubs) {
       unsub()
     }

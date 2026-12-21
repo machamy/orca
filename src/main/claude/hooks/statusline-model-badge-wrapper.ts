@@ -9,14 +9,17 @@
  * POSIX only: Windows keeps upstream's behavior (no wrapper, badge falls back to hooks).
  */
 
-import { rmSync, writeFileSync } from 'node:fs'
 import { CLAUDE_STATUSLINE_MODEL_PATHNAME } from '../../../shared/claude-statusline-model-badge'
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
-import { writeManagedScript } from '../../agent-hooks/installation/scripts/managed-hook-script-write'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { CLAUDE_HOOK_SETTINGS, getStatusLineScriptBaseName } from './hook-settings'
+import {
+  removeModelBadgeWrapperFiles,
+  writeModelBadgeWrapperFiles,
+  type WrapperPaths
+} from './statusline-model-badge-files'
 
-export type WrapperPaths = { script: string; inner: string }
+export type { WrapperPaths }
 
 // Why this name: it must not match upstream's managed-statusline matcher
 // (`agent-hooks/claude-statusline.sh`), or upstream would treat the wrapper as its own.
@@ -179,9 +182,8 @@ export function installModelBadgeStatusLineWrapper(
     return config
   }
   const original = wrappedOriginal(slot.command, settings) ?? slot.command
-  // Script first: writing it creates the agent-hooks directory the sidecar lives in.
-  writeManagedScript(paths.script, getModelBadgeWrapperScript(paths.inner))
-  writeFileSync(paths.inner, `${original}\n`, { mode: 0o600 })
+  // Off the main thread; until the script lands, the settings command runs the original directly.
+  writeModelBadgeWrapperFiles(paths, getModelBadgeWrapperScript(paths.inner), `${original}\n`)
   return {
     ...config,
     statusLine: { ...slot, command: getModelBadgeWrapperCommand(original, settings) }
@@ -206,7 +208,6 @@ export function restoreModelBadgeStatusLine(
   } else {
     delete next.statusLine
   }
-  rmSync(paths.inner, { force: true })
-  rmSync(paths.script, { force: true })
+  removeModelBadgeWrapperFiles(paths)
   return { config: next, changed: true }
 }

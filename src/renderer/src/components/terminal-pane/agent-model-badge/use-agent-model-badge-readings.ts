@@ -1,10 +1,10 @@
 /**
  * Fork: keeps each agent pane's model/effort badge current.
  *
- * Polled rather than event-driven because the strongest source is Claude's own
- * TUI frame, which changes with no event Orca can subscribe to. Only Claude
- * panes are serialized — no other agent's screen is parseable, so reading it
- * would cost a full screen dump per tick for nothing.
+ * Resampled on each source's change signal: the statusline feed, the agent status
+ * store, and output parsed by Claude panes, whose TUI frame has no event of its own.
+ * Only Claude panes are serialized — no other agent's screen is parseable, so
+ * reading it would cost a full screen dump for nothing.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -17,8 +17,7 @@ import {
   ensureAgentModelBadgeStatusLineFeed,
   readAgentModelBadgeStatusLine
 } from './agent-model-badge-statusline-feed'
-
-const POLL_INTERVAL_MS = 3000
+import { installAgentModelBadgeSampleTriggers } from './agent-model-badge-sample-triggers'
 
 export type AgentModelBadgeReadings = Readonly<Record<number, AgentModelBadgeReading>>
 
@@ -51,12 +50,17 @@ export function useAgentModelBadgeReadings(args: {
 }): AgentModelBadgeReadings {
   const { tabId, managedPanes, agentByLeaf, enabled } = args
   const [readings, setReadings] = useState<AgentModelBadgeReadings>(EMPTY_READINGS)
-  // Why refs: the poll must see the current panes without restarting its timer
-  // on every pane-array identity change, which happens on each layout render.
+  // Why refs: the pane array changes identity on each layout render, so the
+  // triggers re-install only when the signature of panes and agents changes.
   const panesRef = useRef(managedPanes)
   const agentByLeafRef = useRef(agentByLeaf)
-  panesRef.current = managedPanes
-  agentByLeafRef.current = agentByLeaf
+  const paneSignature = managedPanes
+    .map((pane) => `${pane.id}:${pane.leafId}:${agentByLeaf[pane.leafId] ?? ''}`)
+    .join('|')
+  useEffect(() => {
+    panesRef.current = managedPanes
+    agentByLeafRef.current = agentByLeaf
+  }, [managedPanes, agentByLeaf])
 
   useEffect(() => {
     if (!enabled) {
@@ -90,9 +94,13 @@ export function useAgentModelBadgeReadings(args: {
       setReadings((previous) => (sameReadings(previous, next) ? previous : next))
     }
     sample()
-    const timer = window.setInterval(sample, POLL_INTERVAL_MS)
-    return () => window.clearInterval(timer)
-  }, [enabled, tabId])
+    return installAgentModelBadgeSampleTriggers({
+      screenPanes: panesRef.current.filter(
+        (pane) => agentByLeafRef.current[pane.leafId] === 'claude'
+      ),
+      sample
+    })
+  }, [enabled, tabId, paneSignature])
 
   return readings
 }

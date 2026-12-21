@@ -122,7 +122,12 @@ function makeRepo(overrides: Partial<Repo> = {}): Repo {
     badgeColor: '#000',
     addedAt: 0,
     ...overrides
-  } as Repo
+  }
+}
+
+/** A record persisted before the four-way mode, still holding the old boolean. */
+function makeLegacyRepo(unityTintInSidebar: boolean): Repo {
+  return JSON.parse(JSON.stringify({ ...makeRepo(), unityTintInSidebar }))
 }
 
 const ACTIONS = {
@@ -163,10 +168,10 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('Unity project settings visibility', () => {
-  it.each([
-    ['a folder workspace', { kind: 'folder' as Repo['kind'] }],
+  it.each<[string, Partial<Repo>]>([
+    ['a folder workspace', { kind: 'folder' }],
     ['an SSH repo', { connectionId: 'ssh-1' }],
-    ['a runtime-hosted repo', { executionHostId: 'runtime:remote-1' as Repo['executionHostId'] }]
+    ['a runtime-hosted repo', { executionHostId: 'runtime:remote-1' }]
   ])('offers no Unity settings for %s', (_name, overrides) => {
     renderMenu(makeRepo(overrides))
     expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0)
@@ -202,7 +207,7 @@ describe('Unity sidebar tint mode menu', () => {
   })
 
   it('checks the left bar for a repo saved before the four-way choice', () => {
-    renderMenu(makeRepo({ unityTintInSidebar: true as unknown as Repo['unityTintInSidebar'] }))
+    renderMenu(makeLegacyRepo(true))
     expect(checkedModeLabel()).toBe('Left colour bar')
   })
 

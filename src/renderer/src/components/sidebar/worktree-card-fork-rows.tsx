@@ -1,7 +1,7 @@
 import type React from 'react'
 import { useMemo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
-import { useAppStore } from '@/store'
+import { useShallow } from '@/store/shallow'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { resolveQualifiedWorktreeExecutionOwner } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
@@ -14,10 +14,14 @@ import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-t
 import { WorktreeCardTerminalTabRows } from './worktree-card-terminal-tab-rows'
 
 const NO_TABS: TerminalTab[] = []
+type CardTabState = Pick<
+  AppState,
+  'tabsByWorktree' | 'unifiedTabsByWorktree' | 'ptyIdsByTabId' | 'worktreesByRepo' | 'repos'
+>
 
 // Same-ID worktrees on two hosts share `tabsByWorktree[id]`; a tab of known host shows on its card only.
 function terminalTabsOnCardHost(
-  state: AppState,
+  state: CardTabState,
   worktreeId: string,
   hostId: ExecutionHostId | undefined
 ): TerminalTab[] {
@@ -53,7 +57,8 @@ function useWorktreeCardUncoveredTabs(
   // Why: terminal tabs with no agent row (bare shells, dead agents, agents
   // still booting before their first hook) were invisible in the sidebar —
   // open windows must be discoverable from the card, not only agent activity.
-  const terminalTabs = useAppStore(
+  const terminalTabs = useAppStoreFields(
+    ['tabsByWorktree', 'unifiedTabsByWorktree', 'ptyIdsByTabId', 'worktreesByRepo', 'repos'],
     useShallow((s) => terminalTabsOnCardHost(s, worktreeId, executionHostId))
   )
   return useMemo(() => {

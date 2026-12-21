@@ -25,18 +25,18 @@ const okLaunch = () => {
 }
 
 describe('findRiderAppPath', () => {
-  it('is null off macOS regardless of installs', () => {
-    expect(findRiderAppPath('win32', () => true)).toBeNull()
+  it('is null off macOS regardless of installs', async () => {
+    expect(await findRiderAppPath('win32', () => true)).toBeNull()
   })
 
-  it('prefers /Applications and falls back to the Toolbox location', () => {
-    expect(findRiderAppPath('darwin', (p) => p === '/Applications/Rider.app')).toBe(
+  it('prefers /Applications and falls back to the Toolbox location', async () => {
+    expect(await findRiderAppPath('darwin', (p) => p === '/Applications/Rider.app')).toBe(
       '/Applications/Rider.app'
     )
-    expect(findRiderAppPath('darwin', (p) => p !== '/Applications/Rider.app')).toBe(
+    expect(await findRiderAppPath('darwin', (p) => p !== '/Applications/Rider.app')).toBe(
       join(homedir(), 'Applications', 'Rider.app')
     )
-    expect(findRiderAppPath('darwin', () => false)).toBeNull()
+    expect(await findRiderAppPath('darwin', () => false)).toBeNull()
   })
 })
 

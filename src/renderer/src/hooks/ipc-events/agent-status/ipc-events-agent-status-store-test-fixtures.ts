@@ -55,7 +55,13 @@ export type AgentStatusSetData = {
   stateStartedAt: number
   turnStartedAt?: number
 }
-export type StoreLike = Record<string, unknown> & { agentStatusByPaneKey: AcceptedAgentStatuses }
+export type StoreLike = Record<string, unknown> & {
+  agentStatusByPaneKey: AcceptedAgentStatuses
+  updateTabTitle: AppState['updateTabTitle']
+  setAgentStatuses: AppState['setAgentStatuses']
+  recordAgentProviderSession: AppState['recordAgentProviderSession']
+  setAgentStatus?: AppState['setAgentStatus']
+}
 export type StoreSubscribeListener = (state: StoreLike, previousState: StoreLike) => void
 export type MobileFitEvent = {
   ptyId: string
@@ -132,6 +138,7 @@ export function installMockAgentStatusTransaction(state: StoreLike): void {
     const attemptedUpdates: AgentStatusBatchUpdate[] = []
     const effects: (() => void)[] = []
     const result = operation({
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the staged store carries every slice these suites' status operations read.
       getState: () => stagedState as AppState,
       apply: (update) => {
         attemptedUpdates.push(update)
@@ -139,10 +146,7 @@ export function installMockAgentStatusTransaction(state: StoreLike): void {
       },
       afterCommit: (effect) => effects.push(effect)
     })
-    const setStatuses = state.setAgentStatuses as (
-      updates: readonly AgentStatusBatchUpdate[]
-    ) => readonly boolean[]
-    setStatuses(attemptedUpdates)
+    state.setAgentStatuses(attemptedUpdates)
     for (const effect of effects) {
       effect()
     }
@@ -206,9 +210,8 @@ export function buildStoreState(overrides: Record<string, unknown>): StoreLike {
   }
   if (!('updateTabTitles' in overrides)) {
     state.updateTabTitles = vi.fn((updates: readonly { tabId: string; title: string }[]) => {
-      const updateTitle = state.updateTabTitle as AppState['updateTabTitle']
       for (const { tabId, title } of updates) {
-        updateTitle(tabId, title)
+        state.updateTabTitle(tabId, title)
       }
     })
   }
@@ -216,9 +219,7 @@ export function buildStoreState(overrides: Record<string, unknown>): StoreLike {
     state.setAgentStatuses = vi.fn((updates: readonly AgentStatusBatchUpdate[]) =>
       updates.map((update) => {
         if (update.kind === 'providerSession') {
-          const recordProviderSession =
-            state.recordAgentProviderSession as AppState['recordAgentProviderSession']
-          recordProviderSession(
+          state.recordAgentProviderSession(
             update.paneKey,
             update.agent,
             update.providerSession,
@@ -232,7 +233,10 @@ export function buildStoreState(overrides: Record<string, unknown>): StoreLike {
             setProgramStatus(update.paneKey, update.programStatus)
           }
         } else {
-          const setStatus = state.setAgentStatus as AppState['setAgentStatus']
+          const setStatus = state.setAgentStatus
+          if (!setStatus) {
+            throw new Error('setAgentStatus is not seeded')
+          }
           setStatus(
             update.paneKey,
             update.payload,

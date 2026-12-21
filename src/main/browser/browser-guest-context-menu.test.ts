@@ -18,6 +18,7 @@ describe('setupGuestContextMenu', () => {
   let guestOffMock: ReturnType<typeof vi.fn>
 
   function makeGuest(overrides: Record<string, unknown> = {}) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the context-menu wiring reads only URL/history accessors and on/off.
     return {
       getURL: vi.fn(() => 'https://example.com'),
       canGoBack: vi.fn(() => true),
@@ -33,6 +34,7 @@ describe('setupGuestContextMenu', () => {
   }
 
   function makeRenderer() {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the renderer target is only sent IPC messages.
     return { send: rendererSendMock } as unknown as Electron.WebContents
   }
 
@@ -47,12 +49,12 @@ describe('setupGuestContextMenu', () => {
     _guest: Electron.WebContents,
     params: Partial<Electron.ContextMenuParams>
   ) {
-    const handler = guestOnMock.mock.calls.find((call) => call[0] === 'context-menu')?.[1] as
-      | ((event: unknown, params: Electron.ContextMenuParams) => void)
-      | undefined
+    const handler:
+      | ((event: unknown, params: Partial<Electron.ContextMenuParams>) => void)
+      | undefined = guestOnMock.mock.calls.find((call) => call[0] === 'context-menu')?.[1]
 
     expect(handler).toBeTypeOf('function')
-    handler!({}, { x: 0, y: 0, linkURL: '', ...params } as Electron.ContextMenuParams)
+    handler!({}, { x: 0, y: 0, linkURL: '', ...params })
   }
 
   it('passes through guest viewport coordinates (params.x/y) to the renderer', () => {
@@ -186,9 +188,9 @@ describe('setupGuestContextMenu', () => {
 
   describe('dismiss handler', () => {
     function triggerMouseEvent(button: string, type: string = 'mouseDown') {
-      const beforeMouseHandler = guestOnMock.mock.calls.find(
-        (call) => call[0] === 'before-mouse-event'
-      )?.[1] as ((event: unknown, mouse: { type: string; button: string }) => void) | undefined
+      const beforeMouseHandler:
+        | ((event: unknown, mouse: { type: string; button: string }) => void)
+        | undefined = guestOnMock.mock.calls.find((call) => call[0] === 'before-mouse-event')?.[1]
 
       expect(beforeMouseHandler).toBeTypeOf('function')
       beforeMouseHandler!({}, { type, button })

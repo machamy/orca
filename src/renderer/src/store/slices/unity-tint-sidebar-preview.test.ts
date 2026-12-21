@@ -1,16 +1,7 @@
-import { create } from 'zustand'
 import { describe, expect, it } from 'vitest'
-import { createUnityTintSidebarPreviewSlice } from './unity-tint-sidebar-preview'
-import type { AppState } from '../types'
+import { createTestStore } from '../testing/app-store-test-fixture'
 
-function makeStore() {
-  return create<Pick<AppState, 'unityTintSidebarPreviewByRepoId' | 'setUnityTintSidebarPreview'>>()(
-    (...args) =>
-      createUnityTintSidebarPreviewSlice(
-        ...(args as Parameters<typeof createUnityTintSidebarPreviewSlice>)
-      )
-  )
-}
+const makeStore = createTestStore
 
 describe('createUnityTintSidebarPreviewSlice', () => {
   it('starts with no previews', () => {

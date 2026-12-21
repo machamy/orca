@@ -6148,8 +6148,7 @@
             "d7d496a451": "브라우저 페이지가 더 이상 존재하지 않습니다",
             "7726ce9970": "모바일 에뮬레이터 탭이 더 이상 존재하지 않습니다",
             "chooseAction": "작업을 선택하세요.",
-            "searchProvider": "{{value0}}에서 검색",
-            "0e5b7a3f16": "열린 탭, 파일, URL, agent 검색…"
+            "searchProvider": "{{value0}}에서 검색"
           },
           "TabBarQuickCommandsButton": {
             "20bbd75896": "명령 없음",
@@ -6185,8 +6184,7 @@
                   "queryTooLarge": "검색 텍스트가 너무 큽니다.",
                   "absolutePathRemoteBlocked": "절대 경로에는 로컬 워크스페이스가 필요합니다.",
                   "checkingDomain": "도메인 확인 중...",
-                  "domainLookupFailed": "도메인을 확인할 수 없습니다. http:// 또는 https:// URL을 입력하세요.",
-                  "c41f8d20b7": "열린 탭, 파일, URL, agent 검색…"
+                  "domainLookupFailed": "도메인을 확인할 수 없습니다. http:// 또는 https:// URL을 입력하세요."
                 }
               },
               "menu": {
@@ -8371,8 +8369,7 @@
           "runtimeHostConnecting": "연결 중…",
           "runtimeHostConnectingNamed": "{{hostName}}에 연결 중…",
           "runtimeHostDistroStopped": "배포판이 중지되었습니다. 연결하려면 시작하세요.",
-          "runtimeHostDistroStoppedNamed": "{{hostName}}의 배포판이 중지되었습니다. 연결하려면 시작하세요.",
-          "unityTintDot": "이 워크트리의 유니티 색"
+          "runtimeHostDistroStoppedNamed": "{{hostName}}의 배포판이 중지되었습니다. 연결하려면 시작하세요."
         },
         "WorktreeCardAgents": {
           "1b0a156717": "에이전트",
@@ -8473,9 +8470,6 @@
           "muteNotifications": "알림 음소거",
           "unmuteNotifications": "알림 음소거 해제",
           "copyAutoNameError": "자동 이름 오류",
-          "439fa94d53": "업데이트",
-          "3350101edb": "경로 복사",
-          "copyWorktreeName": "워크트리 이름 복사",
           "unityCachePresent": "유니티 캐시 이미 있음",
           "unityConfirmBody": "이 워크트리에는 아직 Library가 없어 유니티가 첫 실행에서 전체를 재임포트합니다. 기본 워크트리의 캐시를 복사하면 몇 초 만에 그 과정을 건너뜁니다.",
           "unityConfirmCancel": "취소",
@@ -10173,11 +10167,7 @@
         "HiddenExperimentalGroup": {
           "7c4e18d2f6": "이 컴퓨터에서 굵게 표시 결함 캡처 제스처를 활성화합니다. {{samplingShortcut}}하면 샘플링 버스트가 시작되고, {{captureShortcut}}하면 창 증거를 디스크에 캡처합니다.",
           "b09f24a51d": "터미널 렌더링 진단",
-          "f2c81d904a": "숨겨진 실험 설정",
-          "1014ddbfaf": "오늘은 아무것도 하지 않습니다. 숨겨진 실험 옵션을 위한 첫 번째 슬롯으로 예약되어 있습니다.",
-          "232cf83de8": "내부 테스트를 위한 비공개 토글입니다. 여기에는 아무것도 지원되지 않습니다.",
-          "3e9e827ca5": "숨겨진 실험",
-          "d0f914a528": "자리 표시자 토글"
+          "f2c81d904a": "숨겨진 실험 설정"
         },
         "InputPane": {
           "db15068196": "Linux에서는 선택 클립보드를, 다른 환경에서는 전용 버퍼를 사용합니다. Linux와 macOS에서는 기본적으로 켜져 있습니다.",
@@ -15853,7 +15843,8 @@
           "openGitHub": "GitHub 열기",
           "internalBuild": "내부망용 빌드입니다. 사내 업데이트 폴더에서 새 판을 받고, 공식 Orca 릴리스는 제안하지 않습니다.",
           "title": "공식 Orca 업데이트 알림",
-          "description": "공식 Orca 릴리스를 백그라운드에서 확인하고 업데이트 카드를 띄웁니다. 설치하면 포크가 공식판으로 바뀌므로 이 포크 빌드에서는 기본으로 꺼져 있습니다. \"업데이트 확인\"은 그대로 동작합니다."
+          "description": "공식 Orca 릴리스를 백그라운드에서 확인하고 업데이트 카드를 띄웁니다. 설치하면 포크가 공식판으로 바뀌므로 이 포크 빌드에서는 기본으로 꺼져 있습니다. \"업데이트 확인\"은 그대로 동작합니다.",
+          "officialKeyword": "공식"
         }
       },
       "right": {
@@ -16387,12 +16378,7 @@
             "operationRunUnknown": "일시 중지된 실행을 확인할 수 없어 여기서는 중단할 수 없습니다. 소스 제어를 새로고침하거나 터미널에서 중단하세요.",
             "generateCommitFailed": "커밋 메시지를 생성하지 못했습니다",
             "loadCommitsFailed": "커밋을 불러오지 못했습니다",
-            "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다.",
-            "b715ef615b": "{{value1}}보다 {{value0}} commits 앞서 있음",
-            "c1a8f3e204": "{{value0}}보다 1 commit 뒤처짐",
-            "createPrIntentEmptyGeneratedBody": "생성된 검토 세부 정보에 설명이 포함되지 않았습니다. PR 생성을 다시 시도하세요.",
-            "d2b9g4f315": "{{value1}}보다 {{value0}} commits 뒤처짐",
-            "f9b2441bb6": "{{value0}}보다 1 commit 앞서 있음"
+            "pullAutostashConflict": "풀했습니다. 커밋하지 않은 변경 사항을 깔끔하게 다시 적용하지 못해 스태시에 저장했습니다."
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "선택한 에이전트를 시작할 수 없습니다.",
@@ -18684,9 +18670,7 @@
           "changedFiles_other": "변경된 파일 {{count}}개",
           "openDiff": "차이점 열기",
           "openInEditor": "편집기에서 열기",
-          "skippedConflictsExcluded": "미해결 충돌 {{count}}개가 이 차이점 보기에서 제외되었습니다.",
-          "39e73e7181": "이 차이점 보기에서 제외되었습니다.",
-          "689b99f8ad": "미해결 충돌"
+          "skippedConflictsExcluded": "미해결 충돌 {{count}}개가 이 차이점 보기에서 제외되었습니다."
         },
         "ConflictComponents": {
           "f338288514": "충돌 콘텐츠 로드 중...",

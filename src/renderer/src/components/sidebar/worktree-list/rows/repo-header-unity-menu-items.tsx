@@ -1,6 +1,6 @@
 import React from 'react'
 import { Palette } from 'lucide-react'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
@@ -9,7 +9,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   resolveUnitySidebarTintMode,
   type Repo,
@@ -36,7 +36,8 @@ export function RepoHeaderUnityMenuItems({ repo }: { repo: Repo }): React.JSX.El
  *  chip into Unity's main toolbar, so two open editors are told apart at a glance.
  *  Applied on the next seed or Orca-launched open; unchecking removes it there. */
 function UnityTintToggleItem({ repo }: { repo: Repo }): React.JSX.Element {
-  const updateRepo = useAppStore((store) => store.updateRepo)
+  const t = useTranslate()
+  const updateRepo = appStoreActions.updateRepo
   return (
     <DropdownMenuCheckboxItem
       checked={repo.unityWorktreeTint !== false}
@@ -46,7 +47,7 @@ function UnityTintToggleItem({ repo }: { repo: Repo }): React.JSX.Element {
         void updateRepo(repo.id, { unityWorktreeTint: repo.unityWorktreeTint === false })
       }}
     >
-      {translate(
+      {t(
         'auto.components.sidebar.WorktreeList.unityTintToggle',
         'Colour each Unity worktree differently'
       )}
@@ -85,8 +86,9 @@ const UNITY_SIDEBAR_TINT_OPTIONS: readonly {
  *  because each reads very differently at sidebar width. Hovering an option
  *  previews it on the live rows. */
 function UnityTintInSidebarModeItem({ repo }: { repo: Repo }): React.JSX.Element {
-  const updateRepo = useAppStore((store) => store.updateRepo)
-  const setPreview = useAppStore((store) => store.setUnityTintSidebarPreview)
+  const t = useTranslate()
+  const updateRepo = appStoreActions.updateRepo
+  const setPreview = appStoreActions.setUnityTintSidebarPreview
   const mode = resolveUnitySidebarTintMode(repo.unityTintInSidebar)
   // The root menu can unmount the submenu without ever reporting a close.
   React.useEffect(() => () => setPreview(repo.id, null), [repo.id, setPreview])
@@ -100,7 +102,7 @@ function UnityTintInSidebarModeItem({ repo }: { repo: Repo }): React.JSX.Element
     >
       <DropdownMenuSubTrigger>
         <Palette className="size-3.5" />
-        {translate(
+        {t(
           'auto.components.sidebar.WorktreeList.unityTintInSidebarMode',
           'Unity colour in the sidebar'
         )}
@@ -122,7 +124,7 @@ function UnityTintInSidebarModeItem({ repo }: { repo: Repo }): React.JSX.Element
               onPointerEnter={() => setPreview(repo.id, option.mode)}
               onFocus={() => setPreview(repo.id, option.mode)}
             >
-              {translate(option.labelKey, option.labelFallback)}
+              {t(option.labelKey, option.labelFallback)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -135,7 +137,8 @@ function UnityTintInSidebarModeItem({ repo }: { repo: Repo }): React.JSX.Element
  *  seeding. The first eligible creation also asks via a toast; either surface
  *  writes the same per-repo setting. */
 function UnityAutoSeedToggleItem({ repo }: { repo: Repo }): React.JSX.Element {
-  const updateRepo = useAppStore((store) => store.updateRepo)
+  const t = useTranslate()
+  const updateRepo = appStoreActions.updateRepo
   return (
     <DropdownMenuCheckboxItem
       checked={repo.unityAutoSeedCache === true}
@@ -145,7 +148,7 @@ function UnityAutoSeedToggleItem({ repo }: { repo: Repo }): React.JSX.Element {
         void updateRepo(repo.id, { unityAutoSeedCache: repo.unityAutoSeedCache !== true })
       }}
     >
-      {translate(
+      {t(
         'auto.components.sidebar.WorktreeList.unityAutoSeedToggle',
         'Auto-copy Unity cache into new worktrees'
       )}

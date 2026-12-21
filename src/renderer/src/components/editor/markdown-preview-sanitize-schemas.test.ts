@@ -1,3 +1,4 @@
+import type { Nodes, Root } from 'hast'
 import { describe, expect, it } from 'vitest'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
@@ -7,56 +8,50 @@ import { unified } from 'unified'
 import { markdownGithubSanitizeSchema } from './markdown-preview-github-html'
 import { markdownPreviewSanitizeSchema } from './markdown-preview/render-tree/markdown-preview-plugins'
 
-type Node = {
-  type?: string
-  tagName?: string
-  value?: string
-  properties?: Record<string, unknown>
-  children?: Node[]
-}
-
 /** The real pipeline, so these assert what the preview actually renders. */
-function sanitize(markdown: string, schema: object): Node {
+function sanitize(markdown: string, schema: object): Root {
   return unified()
     .use(remarkParse)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
     .use(rehypeSanitize, schema)
-    .runSync(unified().use(remarkParse).parse(markdown)) as Node
+    .runSync(unified().use(remarkParse).parse(markdown))
 }
 
-function walk(node: Node, visit: (n: Node) => void): void {
+function walk(node: Nodes, visit: (n: Nodes) => void): void {
   visit(node)
-  for (const child of node.children ?? []) {
-    walk(child, visit)
+  if ('children' in node) {
+    for (const child of node.children) {
+      walk(child, visit)
+    }
   }
 }
 
-function tags(tree: Node): string[] {
+function tags(tree: Root): string[] {
   const found: string[] = []
   walk(tree, (n) => {
-    if (n.tagName) {
+    if (n.type === 'element') {
       found.push(n.tagName)
     }
   })
   return found
 }
 
-function propsOf(tree: Node, tagName: string): Record<string, unknown> {
+function propsOf(tree: Root, tagName: string): Record<string, unknown> {
   let props: Record<string, unknown> = {}
   walk(tree, (n) => {
-    if (n.tagName === tagName) {
+    if (n.type === 'element' && n.tagName === tagName) {
       props = { ...props, ...n.properties }
     }
   })
   return props
 }
 
-function text(tree: Node): string {
+function text(tree: Root): string {
   let out = ''
   walk(tree, (n) => {
     if (n.type === 'text') {
-      out += n.value ?? ''
+      out += n.value
     }
   })
   return out

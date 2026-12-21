@@ -5,6 +5,7 @@ import {
   type AgentModelBadgeCorner
 } from '../../../../../shared/agent-model-badge-settings'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { getExperimentalSearchEntry } from './experimental-search'
@@ -32,6 +33,7 @@ export function AgentModelBadgeExperimentalSetting({
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const entry = getExperimentalSearchEntry().agentModelBadge
   const badge = resolveAgentModelBadgeSettings(settings.agentModelBadge)
 
@@ -47,7 +49,7 @@ export function AgentModelBadgeExperimentalSetting({
         <div className="min-w-0 shrink space-y-0.5">
           <Label>{entry.title}</Label>
           <p className="text-xs text-muted-foreground">
-            {translate(
+            {t(
               'auto.components.settings.agentModelBadge.copy',
               "Shows the agent's model and reasoning effort in a corner of each agent pane. A dimmed, italic badge means the values are what Orca launched with and the agent has not reported back — Codex changes its model in its own picker, which Orca cannot read. Right- or left-click the badge to move or hide it."
             )}
@@ -55,7 +57,7 @@ export function AgentModelBadgeExperimentalSetting({
         </div>
         <Switch
           checked={badge.enabled}
-          aria-label={translate(
+          aria-label={t(
             'auto.components.settings.agentModelBadge.toggleLabel',
             'Toggle model badge'
           )}
@@ -68,7 +70,7 @@ export function AgentModelBadgeExperimentalSetting({
         <SettingsSegmentedControl
           value={badge.corner}
           onChange={(corner) => updateSettings({ agentModelBadge: { ...badge, corner } })}
-          ariaLabel={translate(
+          ariaLabel={t(
             'auto.components.settings.agentModelBadge.positionLabel',
             'Model badge position'
           )}

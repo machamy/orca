@@ -2,7 +2,7 @@ import React, { useCallback } from 'react'
 import { SquareTerminal } from 'lucide-react'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { activateTabAndFocusPane } from '@/lib/workspace/tabs/activate-tab-and-focus-pane'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 
@@ -19,6 +19,7 @@ export const WorktreeCardTerminalTabRows = React.memo(function WorktreeCardTermi
   executionHostId?: ExecutionHostId
   tabs: readonly TerminalTab[]
 }) {
+  const t = useTranslate()
   const handleOpenTab = useCallback(
     (tabId: string) => {
       activateAndRevealWorktree(worktreeId, executionHostId ? { executionHostId } : undefined)
@@ -47,13 +48,9 @@ export const WorktreeCardTerminalTabRows = React.memo(function WorktreeCardTermi
       ))}
       {overflow > 0 ? (
         <div className="px-2 py-0.5 text-xs text-muted-foreground/70">
-          {translate(
-            'auto.components.sidebar.WorktreeCardAgents.moreTerminals',
-            '+{{count}} more',
-            {
-              count: overflow
-            }
-          )}
+          {t('auto.components.sidebar.WorktreeCardAgents.moreTerminals', '+{{count}} more', {
+            count: overflow
+          })}
         </div>
       ) : null}
     </div>

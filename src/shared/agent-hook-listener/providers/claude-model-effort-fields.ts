@@ -32,8 +32,10 @@ export function readClaudeModelField(hookPayload: Record<string, unknown>): stri
   if (typeof model !== 'object' || model === null) {
     return undefined
   }
-  const fields = model as { display_name?: unknown; id?: unknown }
-  return firstNonEmptyString(fields.display_name, fields.id)
+  return firstNonEmptyString(
+    'display_name' in model ? model.display_name : undefined,
+    'id' in model ? model.id : undefined
+  )
 }
 
 export function readClaudeEffortField(hookPayload: Record<string, unknown>): string | undefined {
@@ -44,5 +46,5 @@ export function readClaudeEffortField(hookPayload: Record<string, unknown>): str
   if (typeof effort !== 'object' || effort === null) {
     return undefined
   }
-  return firstNonEmptyString((effort as { level?: unknown }).level)
+  return 'level' in effort ? firstNonEmptyString(effort.level) : undefined
 }

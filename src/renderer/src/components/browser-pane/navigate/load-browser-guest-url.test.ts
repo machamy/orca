@@ -7,6 +7,8 @@ import {
   loadBrowserGuestUrl
 } from './load-browser-guest-url'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import { browserPageFixture } from './browser-page.test-fixture'
+import { makeFolderWorkspace } from '../../sidebar/workspace-creation/folder/folder-workspace-composer-submit-fixtures'
 import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -92,12 +94,22 @@ vi.mock('@/store', () => ({
 }))
 
 function page(url: string, id = 'page-1'): BrowserPageState {
-  return { id, url } as BrowserPageState
+  return browserPageFixture({ id, url })
 }
 
 function localRepoFixture(overrides: Partial<Repo> = {}): Repo {
-  return { id: 'wt-1', path: '/workspace/sample-project', ...overrides } as Repo
+  return {
+    id: 'wt-1',
+    path: '/workspace/sample-project',
+    displayName: 'sample-project',
+    badgeColor: '#737373',
+    addedAt: 0,
+    ...overrides
+  }
 }
+
+const folderWorkspaceFixture = (): FolderWorkspace =>
+  makeFolderWorkspace({ id: 'fw-1', projectGroupId: 'pg-1', folderPath: '/workspace' })
 
 function load(url: string, worktreeId = 'wt-1'): { loaded: string[] } {
   const loaded: string[] = []
@@ -287,7 +299,7 @@ describe('loadBrowserGuestUrl', () => {
   })
 
   it('leaves markdown to the guest on a connection-backed workspace', async () => {
-    repos = [localRepoFixture({ connectionId: 'conn-1' } as Partial<Repo>)]
+    repos = [localRepoFixture({ connectionId: 'conn-1' })]
     const { loaded } = load('file:///workspace/sample-project/docs/guide.md')
 
     await vi.waitFor(() =>
@@ -300,13 +312,15 @@ describe('loadBrowserGuestUrl', () => {
   it('resolves the owner per FILE in a mixed local/SSH folder workspace', async () => {
     // Fix 2: a workspace-level owner check saw "mixed" and refused every handoff,
     // including files a local editor could open.
-    folderWorkspaces = [
-      { id: 'fw-1', projectGroupId: 'pg-1', folderPath: '/workspace' } as FolderWorkspace
-    ]
+    folderWorkspaces = [folderWorkspaceFixture()]
     projectGroups = [{ id: 'pg-1' }]
     repos = [
-      { id: 'repo-local', path: '/workspace/sample-project' } as Repo,
-      { id: 'repo-ssh', path: '/workspace/remote-project', connectionId: 'conn-9' } as Repo
+      localRepoFixture({ id: 'repo-local' }),
+      localRepoFixture({
+        id: 'repo-ssh',
+        path: '/workspace/remote-project',
+        connectionId: 'conn-9'
+      })
     ]
     activeWorktreeId = 'folder:fw-1'
 
@@ -323,11 +337,9 @@ describe('loadBrowserGuestUrl', () => {
   })
 
   it('builds the probe context from the folder-workspace root, not the git worktree list', async () => {
-    folderWorkspaces = [
-      { id: 'fw-1', projectGroupId: 'pg-1', folderPath: '/workspace' } as FolderWorkspace
-    ]
+    folderWorkspaces = [folderWorkspaceFixture()]
     projectGroups = [{ id: 'pg-1' }]
-    repos = [{ id: 'repo-local', path: '/workspace/sample-project' } as Repo]
+    repos = [localRepoFixture({ id: 'repo-local' })]
     activeWorktreeId = 'folder:fw-1'
 
     load('file:///workspace/sample-project/docs/guide.md', 'folder:fw-1')
@@ -349,10 +361,11 @@ describe('loadBrowserGuestUrl', () => {
     workspaceRuntimeEnvironmentId = 'env-9'
     browserPagesByWorkspace = {
       'workspace-1': [
-        {
-          ...page('https://example.com/elsewhere'),
+        browserPageFixture({
+          id: 'page-1',
+          url: 'https://example.com/elsewhere',
           browserRuntimeEnvironmentId: null
-        } as BrowserPageState
+        })
       ]
     }
 

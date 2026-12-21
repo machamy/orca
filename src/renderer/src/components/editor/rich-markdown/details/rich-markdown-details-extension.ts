@@ -263,7 +263,7 @@ const OrcaDetails = Details.extend({
       const summary = decodeHtmlEntities(summaryHtml.content.trim())
       const body = detailsBlock.inner.slice(summaryHtml.rawLength)
 
-      return {
+      const token: DetailsHtmlToken = {
         type: 'details',
         raw: detailsBlock.raw,
         block: true,
@@ -273,7 +273,8 @@ const OrcaDetails = Details.extend({
         },
         summaryTokens: lexer.inlineTokens(summary),
         bodyTokens: lexer.blockTokens(detailsBodyHtmlToMarkdown(body))
-      } as DetailsHtmlToken
+      }
+      return token
     }
   },
   parseMarkdown: (token, helpers) => {

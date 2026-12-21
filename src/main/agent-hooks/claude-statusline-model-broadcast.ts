@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain } from 'electron'
 import {
@@ -27,17 +27,14 @@ function schedulePersist(): void {
   }
   persistTimer = setTimeout(() => {
     persistTimer = null
-    try {
-      writeFileSync(persistPath(), JSON.stringify([...latestByPaneKey.values()]))
-    } catch {
-      // The badge falls back to hooks and the startup frame until the next statusline tick.
-    }
+    // On failure the badge falls back to hooks and the startup frame until the next tick.
+    writeFile(persistPath(), JSON.stringify([...latestByPaneKey.values()])).catch(() => {})
   }, PERSIST_DELAY_MS)
 }
 
-function loadPersisted(): void {
+async function loadPersisted(): Promise<void> {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(persistPath(), 'utf8'))
+    const parsed: unknown = JSON.parse(await readFile(persistPath(), 'utf8'))
     for (const entry of Array.isArray(parsed) ? parsed : []) {
       const report = parseClaudeStatusLineModelBody(entry)
       if (report && !latestByPaneKey.has(report.paneKey)) {
@@ -73,7 +70,10 @@ export function broadcastClaudeStatusLineModel(report: ClaudeStatusLineModelRepo
 }
 
 export function registerAgentModelBadgeSnapshotHandler(): void {
-  loadPersisted()
+  const loaded = loadPersisted()
   ipcMain.removeHandler(AGENT_MODEL_BADGE_SNAPSHOT_CHANNEL)
-  ipcMain.handle(AGENT_MODEL_BADGE_SNAPSHOT_CHANNEL, () => [...latestByPaneKey.values()])
+  ipcMain.handle(AGENT_MODEL_BADGE_SNAPSHOT_CHANNEL, async () => {
+    await loaded
+    return [...latestByPaneKey.values()]
+  })
 }

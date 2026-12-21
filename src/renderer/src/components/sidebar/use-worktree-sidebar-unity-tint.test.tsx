@@ -5,29 +5,11 @@ import { act, cleanup, render } from '@testing-library/react'
 import type { Repo, UnitySidebarTintMode } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
-import type { UnityTintSidebarPreviewSlice } from '@/store/slices/unity-tint-sidebar-preview'
-import type { UnityProjectRepoProbeSlice } from '@/store/slices/unity-project-repo-probe'
-
-type TintStore = UnityTintSidebarPreviewSlice & UnityProjectRepoProbeSlice
-
 // The real slices behind the mocked store: subscription semantics and the
 // once-per-repo probe are under test, so hand-rolled stubs would prove nothing.
 vi.mock('@/store', async () => {
-  const { create } = await import('zustand')
-  const { createUnityTintSidebarPreviewSlice } =
-    await import('@/store/slices/unity-tint-sidebar-preview')
-  const { createUnityProjectRepoProbeSlice } =
-    await import('@/store/slices/unity-project-repo-probe')
-  return {
-    useAppStore: create<TintStore>()((...args) => ({
-      ...createUnityTintSidebarPreviewSlice(
-        ...(args as Parameters<typeof createUnityTintSidebarPreviewSlice>)
-      ),
-      ...createUnityProjectRepoProbeSlice(
-        ...(args as Parameters<typeof createUnityProjectRepoProbeSlice>)
-      )
-    }))
-  }
+  const { createTestStore } = await import('@/store/testing/app-store-test-fixture')
+  return { useAppStore: createTestStore() }
 })
 const worktreesForRepo = vi.fn<(repoId: string | null) => readonly Worktree[]>()
 vi.mock('@/store/slices/worktrees/listing/use-worktree-catalog', () => ({
@@ -61,7 +43,7 @@ function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
     sortOrder: 0,
     lastActivityAt: 0,
     ...overrides
-  } as Worktree
+  }
 }
 
 function makeRepo(overrides: Partial<Repo> = {}): Repo {
@@ -72,7 +54,12 @@ function makeRepo(overrides: Partial<Repo> = {}): Repo {
     badgeColor: '#000',
     addedAt: 0,
     ...overrides
-  } as Repo
+  }
+}
+
+/** A record persisted before the four-way mode, still holding the old boolean. */
+function makeLegacyRepo(unityTintInSidebar: boolean): Repo {
+  return JSON.parse(JSON.stringify({ ...makeRepo(), unityTintInSidebar }))
 }
 
 const DEFAULT_ROW = makeWorktree({ id: 'r1::/repo', path: '/repo', isMainWorktree: true })
@@ -106,7 +93,7 @@ function stubUnityProbe(
   impl: (args: { worktreePath: string; sourcePath: string }) => Promise<UnityWorktreeStatus>
 ): void {
   worktreeStatus = vi.fn(impl)
-  ;(window as unknown as { api?: unknown }).api = { unity: { worktreeStatus } }
+  Object.assign(window, { api: { unity: { worktreeStatus } } })
 }
 
 function Probe({
@@ -123,7 +110,7 @@ function Probe({
 }
 
 function mount(worktree: Worktree, repo: Repo | null): { current: Rendered } {
-  const latest = { current: { hex: null, mode: 'off' } as Rendered }
+  const latest: { current: Rendered } = { current: { hex: null, mode: 'off' } }
   render(
     <Probe
       worktree={worktree}
@@ -170,7 +157,7 @@ afterEach(() => {
     state.setUnityTintSidebarPreview(repoId, null)
   }
   useAppStore.setState({ unityProjectRepoProbeByRepoId: {} })
-  delete (window as unknown as { api?: unknown }).api
+  Reflect.deleteProperty(window, 'api')
   vi.clearAllMocks()
 })
 
@@ -221,9 +208,9 @@ describe('useWorktreeSidebarUnityTint gates', () => {
   })
 
   it('reads a legacy boolean setting as bar, and legacy false as off', async () => {
-    const legacy = makeRepo({ unityTintInSidebar: true as unknown as UnitySidebarTintMode })
+    const legacy = makeLegacyRepo(true)
     expect(await tintOf(makeWorktree(), legacy)).toEqual({ hex: FEATURE_HEX, mode: 'bar' })
-    const legacyOff = makeRepo({ unityTintInSidebar: false as unknown as UnitySidebarTintMode })
+    const legacyOff = makeLegacyRepo(false)
     expect(await tintOf(makeWorktree(), legacyOff)).toEqual({ hex: null, mode: 'off' })
   })
 

@@ -4,15 +4,11 @@ import { describe, expect, it } from 'vitest'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { CompactAgentSummaryButton } from './workspace-card/activity/worktree-card-compact-agents'
+import { dashboardAgentRowFixture } from './dashboard-agent-row.test-fixture'
+import type { AgentRowState } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
 
-function makeAgent(state: string, tabTitle: string, updatedAt = 0): DashboardAgentRowData {
-  return {
-    paneKey: `${tabTitle}:leaf`,
-    agentType: 'claude',
-    state,
-    tab: { id: tabTitle, title: tabTitle, customTitle: null },
-    entry: { updatedAt, stateStartedAt: updatedAt }
-  } as unknown as DashboardAgentRowData
+function makeAgent(state: AgentRowState, tabTitle: string, updatedAt = 0): DashboardAgentRowData {
+  return dashboardAgentRowFixture({ state, tabTitle, updatedAt })
 }
 
 // The state dots inside the pill hang a tooltip off a context provider App supplies.

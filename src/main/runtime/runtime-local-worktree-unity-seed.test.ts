@@ -10,13 +10,16 @@ vi.mock('../unity/unity-project-worktree', () => ({
 
 import { autoSeedUnityAfterLocalWorktreeCreate } from './runtime-local-worktree-unity-seed'
 
-const repo = {
+const repo: Repo = {
   id: 'repo-1',
   path: '/repos/game',
+  displayName: 'game',
+  badgeColor: '#000',
+  addedAt: 0,
   unityAutoSeedCache: true,
   unityWorktreeTint: undefined,
   unityTintOverrides: { 'feature-a': '#112233' }
-} as unknown as Repo
+}
 
 describe('autoSeedUnityAfterLocalWorktreeCreate', () => {
   beforeEach(() => {
@@ -47,7 +50,7 @@ describe('autoSeedUnityAfterLocalWorktreeCreate', () => {
 
   it('reads an explicit tint opt-out, since undefined means on', () => {
     autoSeedUnityAfterLocalWorktreeCreate({
-      repo: { ...repo, unityWorktreeTint: false } as Repo,
+      repo: { ...repo, unityWorktreeTint: false },
       worktreePath: '/wt/game/x',
       repoWorktreePaths: [],
       offer: vi.fn()

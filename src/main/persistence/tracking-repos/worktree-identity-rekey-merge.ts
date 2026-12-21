@@ -12,24 +12,21 @@ export function mergeReKeyedValue<T>(incoming: T, existing: T | undefined): T {
   if (!Array.isArray(incoming) || !Array.isArray(existing)) {
     return incoming
   }
-  const merged = [...(existing as unknown[])]
-  const seen = new Set(
-    merged.map((entry) =>
-      entry && typeof entry === 'object' && 'id' in entry
-        ? String((entry as { id: unknown }).id)
-        : entry
-    )
-  )
-  for (const entry of incoming as unknown[]) {
-    const key =
-      entry && typeof entry === 'object' && 'id' in entry
-        ? String((entry as { id: unknown }).id)
-        : entry
+  const incomingEntries: readonly unknown[] = incoming
+  const merged: unknown[] = [...existing]
+  const seen = new Set(merged.map(mergeKey))
+  for (const entry of incomingEntries) {
+    const key = mergeKey(entry)
     if (seen.has(key)) {
       continue
     }
     seen.add(key)
     merged.push(entry)
   }
-  return merged as unknown as T
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: both inputs are T and arrays, so their concatenated entries form an array of T's own element type.
+  return merged as T
+}
+
+function mergeKey(entry: unknown): unknown {
+  return entry && typeof entry === 'object' && 'id' in entry ? String(entry.id) : entry
 }

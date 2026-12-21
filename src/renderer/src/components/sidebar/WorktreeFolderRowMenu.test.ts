@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WorktreeFolder } from '../../../../shared/worktree-folder/types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import { shouldShowWorktreeFolderMenuItems } from './worktree-folder-menu'
 import {
   getEligibleWorktreeFolderReparentTargets,
@@ -46,7 +47,7 @@ describe('reparent target eligibility (E2/E3 cycle refusal)', () => {
 
 describe('worktree-row folder items gating (X1)', () => {
   it('requires the experimental toggle and a git project', () => {
-    const gitRepo = { kind: undefined } as never
+    const gitRepo: Pick<Repo, 'kind'> = { kind: undefined }
     expect(shouldShowWorktreeFolderMenuItems({ experimentalWorktreeFolders: true }, gitRepo)).toBe(
       true
     )

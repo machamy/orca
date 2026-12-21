@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_AGENT_MODEL_BADGE,
   isAgentModelBadgeCorner,
-  resolveAgentModelBadgeSettings
+  resolveAgentModelBadgeSettings,
+  type AgentModelBadgeSettings
 } from './agent-model-badge-settings'
 
 describe('resolveAgentModelBadgeSettings', () => {
@@ -25,9 +26,10 @@ describe('resolveAgentModelBadgeSettings', () => {
 
   it('falls back to a placeable corner when the stored one is not one of ours', () => {
     // A corner retired by a later release must not strand the badge off-screen.
-    expect(
-      resolveAgentModelBadgeSettings({ enabled: true, corner: 'bottom-left' as never }).corner
-    ).toBe(DEFAULT_AGENT_MODEL_BADGE.corner)
+    const stored: Partial<AgentModelBadgeSettings> = JSON.parse(
+      '{"enabled":true,"corner":"bottom-left"}'
+    )
+    expect(resolveAgentModelBadgeSettings(stored).corner).toBe(DEFAULT_AGENT_MODEL_BADGE.corner)
   })
 
   it('rejects non-corner values', () => {

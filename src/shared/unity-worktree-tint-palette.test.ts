@@ -110,7 +110,7 @@ describe('pickUnityWorktreeTint (overrides)', () => {
     // The reserving sibling has to be one of SIBLINGS — an override is only a
     // claim while the worktree it names still exists.
     for (const label of SIBLINGS) {
-      const other = SIBLINGS.find((candidate) => candidate !== label) as string
+      const other = SIBLINGS.find((candidate) => candidate !== label) ?? ''
       const auto = pickUnityWorktreeTint(label, SIBLINGS)
       const withTaken = pickUnityWorktreeTint(label, SIBLINGS, { [other]: auto.hex })
       expect(withTaken.hex).not.toBe(auto.hex)

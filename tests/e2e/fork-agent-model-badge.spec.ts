@@ -89,7 +89,10 @@ test('the agent model badge renders in the pane and its menu moves it', async ({
   await expect
     .poll(async () => (await readActivePane(page)) !== null, { timeout: 30_000 })
     .toBe(true)
-  const pane = (await readActivePane(page)) as ActivePane
+  const pane = await readActivePane(page)
+  if (!pane) {
+    throw new Error('the active worktree has no terminal pane')
+  }
   await reportClaudePane(page, pane, 'opus', 'high')
 
   // The badge samples on a 3s poll, so give it more than one tick.

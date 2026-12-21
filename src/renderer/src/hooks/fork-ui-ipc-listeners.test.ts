@@ -90,10 +90,10 @@ describe('registerForkUiIpcListeners registration', () => {
 
 describe('unity auto-seed offer', () => {
   function toastHandlers(): { action: () => void; cancel: () => void } {
-    const options = toastFn.mock.calls[0]?.[1] as {
+    const options: {
       action: { onClick: () => void }
       cancel: { onClick: () => void }
-    }
+    } = toastFn.mock.calls[0]?.[1]
     return { action: options.action.onClick, cancel: options.cancel.onClick }
   }
 

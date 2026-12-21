@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { SettingsSearchEntry } from '../search/settings-search'
+import { translateSearchKeyword } from '../search/settings-search-keywords'
 
 export const getChatShellCommandTurnSearchEntry = createLocalizedCatalog(
   (): SettingsSearchEntry => ({
@@ -13,6 +14,12 @@ export const getChatShellCommandTurnSearchEntry = createLocalizedCatalog(
       'components.settings.nativeChat.shellCommandTurnCopy',
       'After a !command runs, the agent reads its output and replies right away. Off, the output goes along with your next message.'
     ),
-    keywords: ['shell', 'bash', '!', 'command', 'terminal']
+    keywords: [
+      ...translateSearchKeyword('auto.components.settings.TerminalPane.a909136b3f', 'shell'),
+      ...translateSearchKeyword('auto.components.settings.TerminalPane.17ad899ba4', 'bash'),
+      '!',
+      ...translateSearchKeyword('auto.components.settings.general.search.dbeb1f348e', 'command'),
+      ...translateSearchKeyword('auto.components.settings.TerminalPane.81694f1584', 'terminal')
+    ]
   })
 )
