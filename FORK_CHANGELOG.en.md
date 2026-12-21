@@ -24,6 +24,15 @@ source.
 
 ---
 
+## machamy.38 — upstream `1.4.316` base · 2026-12-21
+
+Merged upstream main (1,046 commits with 10 conflicts).
+
+- Brings in upstream 1.4.314 to 1.4.316: new workspaces get ready much faster in large projects, plus bot folders, video notes, terminal link previews and the experimental Threads view.
+- Upstream replaced the add-account menu with a single "+" button. The fork's **Add API key or token** is now a key button on the Claude accounts row.
+- Upstream now clears a pending re-sign-in folder when an account is removed; the fork's API key cleanup runs inside that step.
+- Reapplied the warning border for `!command` input on upstream's new composer styling.
+
 ## machamy.37 — upstream `1.4.313` base · 2026-12-18
 
 Merged upstream main twice (1,833 commits with 40 conflicts, then 699 commits with 11).

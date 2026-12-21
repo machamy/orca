@@ -46,6 +46,7 @@ export type StructuredAgentSessionRideAlong = {
   outgoing: (sent: AgentJournalMessageItem, handoff?: string | null) => AgentJournalMessageItem
   /** The agent took the turn: the host's context is given, and its row is written. */
   taken: (fence: number) => Promise<void>
+  uncertain: () => Promise<void>
 }
 
 // Synchronous to the pending write: a yield before it lets the loop hand over a settled send again.
@@ -184,6 +185,12 @@ export function structuredAgentSessionRideAlong(
         ]),
         ahead
       )
+    },
+    uncertain: async () => {
+      const keys = plan?.uncertain?.()
+      if (keys && context !== null) {
+        await ctx.recordRanOptions?.instructions?.(undefined, context, keys)
+      }
     },
     taken: async (fence) => {
       if (catchUp) {

@@ -1,3 +1,4 @@
+import { matchesGlob } from 'node:path'
 import { defineConfig } from 'vitest/config'
 import baseConfig from './vitest.config'
 import { FORK_CONTRACT_TESTS } from './fork-contract-tests.mjs'
@@ -30,8 +31,9 @@ export default defineConfig(async (env) => {
               include: FORK_CONTRACT_TESTS,
               // Why: the base node project excludes every file it hands to the shared-worker
               // project; keeping that exclude silently drops most of the contract.
+              // Shared-worker patterns are brace globs, so match them against each contract file.
               exclude: (project.test.exclude ?? []).filter(
-                (pattern: string) => !FORK_CONTRACT_TESTS.includes(pattern)
+                (pattern: string) => !FORK_CONTRACT_TESTS.some((file) => matchesGlob(file, pattern))
               )
             }
           }

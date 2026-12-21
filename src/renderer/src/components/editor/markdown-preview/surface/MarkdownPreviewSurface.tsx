@@ -11,7 +11,6 @@ import {
   RichMarkdownLinkBubble,
   type LinkBubbleState
 } from '../../rich-markdown/links/RichMarkdownLinkBubble'
-import { copyRichMarkdownLink } from '../../rich-markdown/links/rich-markdown-link-clipboard'
 import {
   measureHoveredLinkBubblePosition,
   useMarkdownLinkHoverBubble
@@ -287,7 +286,6 @@ export function MarkdownPreviewSurface({
           onRemove={() => {}}
           onEditStart={() => {}}
           onEditCancel={() => {}}
-          onCopy={() => void copyRichMarkdownLink(linkBubble.href)}
           onPointerEnter={onBubblePointerEnter}
           onPointerLeave={onBubblePointerLeave}
           portalToDocument

@@ -29,7 +29,10 @@ import { AccountCard, AccountCardTag } from '../account-card'
 import { AccountCardUsage, AccountUsageDetails, canOfferAccountReset } from '../account-card-usage'
 import { getObservedAccountUsage } from '../../../../../../shared/agent-usage/rate-limits/account-usage-observations'
 import { getObservedAccountPlan } from '@/lib/provider-accounts/observed-account-plans'
-import { getClaudeAccountOrganizationLabel } from '@/lib/provider-accounts/claude-account-label'
+import {
+  formatClaudeMismatchedLogin,
+  getClaudeAccountOrganizationLabel
+} from '@/lib/provider-accounts/claude-account-label'
 import { claudeApiKeyAccountDetail } from './claude-api-key-account-dialog'
 import { usesSavedClaudeCredential } from '../../../../../../shared/agent-accounts/claude/claude-saved-credential'
 
@@ -128,17 +131,30 @@ export function renderClaudeAccountRow(
       accountRuntimeView
     )
 
+  const mismatchedLoginLabel = account.mismatchedLogin
+    ? formatClaudeMismatchedLogin(account.mismatchedLogin, t)
+    : null
   // Fork: a pasted-credential account names its key or token instead of a sign-in.
   const subtitle =
     claudeApiKeyAccountDetail(account, t) ??
     joinAccountDetails(
-      account.needsSignIn
+      mismatchedLoginLabel
         ? [
             namedEmail,
             organization,
-            t('accounts.claude.signInRequired', 'Sign in again to use this account')
+            t(
+              'accounts.claude.signedInAsOther',
+              'Signed in as {{value0}} instead. Sign in again to use this account',
+              { value0: mismatchedLoginLabel }
+            )
           ]
-        : [namedEmail, organization, plan]
+        : account.needsSignIn
+          ? [
+              namedEmail,
+              organization,
+              t('accounts.claude.signInRequired', 'Sign in again to use this account')
+            ]
+          : [namedEmail, organization, plan]
     )
   const runtimeLabel = getClaudeAccountRuntimeLabel(account, accountRuntime.label)
   const identity = joinAccountDetails([
@@ -195,6 +211,7 @@ export function renderClaudeAccountRow(
 
   return (
     <AccountCard
+      accountId={account.id}
       key={account.id}
       title={
         isEditing ? (
@@ -232,7 +249,15 @@ export function renderClaudeAccountRow(
       info={
         <>
           {lastSignedInTitle && <div className="text-muted-foreground">{lastSignedInTitle}</div>}
-          {needsSignIn ? (
+          {mismatchedLoginLabel ? (
+            <div>
+              {t(
+                'accounts.claude.signedInAsOtherInfo',
+                'Needs attention · Signed in as {{value0}} instead',
+                { value0: mismatchedLoginLabel }
+              )}
+            </div>
+          ) : needsSignIn ? (
             <div>{t('auto.components.settings.AccountsPane.93c47b333a', 'Needs sign-in')}</div>
           ) : (
             <AccountUsageDetails limits={reading} />

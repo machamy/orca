@@ -15,9 +15,8 @@ import {
 import type { AgentSessionConversationCommand } from '../conversation-context/agent-session-conversation-command'
 import type { AgentSessionThreadGoalChange } from '../thread-goals/agent-session-thread-goal-wire'
 import type { AgentSessionSlashCommand } from '../agent-session-wire'
-import type { AgentSessionShellCommandResult } from '../../rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
 import { nativeChatShellCommandOfDraft } from '../../native-chat/native-chat-shell-command'
-import { dispatchStructuredAgentSessionShellCommand } from './structured-agent-session-shell-command-dispatch'
+import { shellCommandDraftOutcome } from './structured-agent-session-shell-command-dispatch'
 import {
   structuredComposerFailure,
   type StructuredComposerFailureCode,
@@ -48,7 +47,7 @@ export type StructuredAgentSessionComposerOptions = {
   /** Without it, /mcp remains agent-handled text. */
   openMcpPanel?: () => void
   /** `!cmd` runs on the chat host; absent, `!` text goes to the agent as typed. */
-  runShellCommand?: (command: string) => Promise<AgentSessionShellCommandResult | 'unsupported'>
+  runShellCommand?: Parameters<typeof shellCommandDraftOutcome>[0]
 }
 
 /** Visible condition holding a refusal: agent/prompt/background work, an in-flight send or a Retry card. */
@@ -89,6 +88,23 @@ function commandParts(text: string, agent?: AgentType) {
     : { name, typed, argument }
 }
 
+/** A typed `/compact` the agent advertised and the reporting host does not run: prompt text, not a host action. */
+function isAgentOwnedCompact(
+  typed: string,
+  ownership:
+    | Pick<StructuredAgentSessionComposerOptions, 'conversationCommands' | 'sessionCommands'>
+    | undefined
+): boolean {
+  // Until the host reports its conversation commands, ownership is unknown and nothing passes through.
+  if (typed !== 'compact' || !ownership?.conversationCommands) {
+    return false
+  }
+  return (
+    !ownership.conversationCommands.includes(typed) &&
+    ownership.sessionCommands?.some((entry) => entry.name.toLowerCase() === typed) === true
+  )
+}
+
 function structuredRecognizedCommands(): readonly SlashCommandSuggestion[] {
   return [...STRUCTURED_AGENT_SESSION_SLASH_COMMANDS, ...CONVERSATION_COMMANDS]
 }
@@ -116,8 +132,16 @@ export function isStructuredAgentSessionHostCommand(
   hostSetsGoals: boolean,
   agent: AgentType | undefined,
   snapshot: readonly SessionOptionDescriptor[],
-  opensMcpPanel = false
+  opensMcpPanel = false,
+  ownership?: Pick<
+    StructuredAgentSessionComposerOptions,
+    'conversationCommands' | 'sessionCommands'
+  >
 ): boolean {
+  const command = commandParts(text, agent)
+  if (command && isAgentOwnedCompact(command.typed, ownership)) {
+    return false
+  }
   return (
     isStructuredAgentSessionComposerCommand(text, agent, snapshot) ||
     (hostSetsGoals && isStructuredAgentSessionGoalCommand(text)) ||
@@ -207,11 +231,9 @@ export async function dispatchStructuredAgentSessionComposerCommand(
   onSent?: () => void,
   options?: StructuredAgentSessionOptionWriteOptions
 ): Promise<StructuredAgentSessionCommandOutcome> {
-  const shellCommand = nativeChatShellCommandOfDraft(text)
-  if (shellCommand !== null) {
-    return controller.runShellCommand
-      ? dispatchStructuredAgentSessionShellCommand(controller.runShellCommand, shellCommand, onSent)
-      : { handled: false, accepted: false, error: null }
+  const shellOutcome = shellCommandDraftOutcome(controller.runShellCommand, text, onSent)
+  if (shellOutcome) {
+    return shellOutcome
   }
   const interaction = agentSessionInteractionCommand(controller.agent ?? '', text)
   if (interaction !== null && controller.snapshot.some((entry) => entry.id === 'interactionMode')) {
@@ -252,6 +274,9 @@ export async function dispatchStructuredAgentSessionComposerCommand(
     return { handled: false, accepted: false, error: null }
   }
   if (command.name === 'clear' || command.name === 'compact') {
+    if (isAgentOwnedCompact(command.typed, controller)) {
+      return { handled: false, accepted: false, error: null }
+    }
     if (command.argument && !(command.name === 'compact' && controller.compactInstructions)) {
       return {
         handled: true,

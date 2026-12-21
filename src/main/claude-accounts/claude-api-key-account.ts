@@ -14,6 +14,7 @@ import {
   writeClaudeApiKeyHelperSetting
 } from './claude-api-key-store'
 import { writeClaudeOAuthTokenSetting } from './claude-oauth-token-setting'
+import type { ClaudeAccountRegistration } from './sign-in/claude-account-registration'
 import { claudeSavedCredentialKind } from '../../shared/agent-accounts/claude/claude-saved-credential'
 
 export type ClaudeApiKeyAccountRequest = { label: string; apiKey: string }
@@ -85,13 +86,19 @@ export class ClaudeApiKeyAccounts {
   }
 
   /** Removes the account, then its saved key; the folder removal already took a non-macOS key file. */
-  async remove(accountId: string): Promise<ClaudeRateLimitAccountsState> {
+  async remove(
+    accountId: string,
+    staged?: Pick<ClaudeAccountRegistration, 'removeWithStagedCleanup'>
+  ): Promise<ClaudeRateLimitAccountsState> {
     const { selection, runtimeAuth } = this.deps
     const apiKeyHome =
       selection.findAccount(accountId)?.authMethod === 'api-key'
         ? runtimeAuth.router.accountHome(accountId)
         : null
-    const next = await selection.remove(accountId)
+    const removeSelection = () => selection.remove(accountId)
+    const next = await (staged
+      ? staged.removeWithStagedCleanup(accountId, removeSelection)
+      : removeSelection())
     if (apiKeyHome) {
       await deleteClaudeApiKey(accountId, apiKeyHome, this.deps.platform).catch(
         (error: unknown) => {

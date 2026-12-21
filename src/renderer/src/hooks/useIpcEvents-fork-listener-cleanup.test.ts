@@ -48,8 +48,9 @@ describe('useIpcEvents fork listener cleanup', () => {
     win.api.sharedBotHosts = withNoopListeners({ list: async () => ({ hosts: [] }) })
     vi.stubGlobal('window', win)
 
-    const { installAppLifetimeIpcEvents } = await import('./ipc-events/app-lifetime-ipc-bridge')
-    const uninstall = installAppLifetimeIpcEvents()
+    const bridge = await import('./ipc-events/app-lifetime-ipc-bridge')
+    const { installAppLifetimeIpcEventsWithFork } = await import('./fork-ui-ipc-listeners')
+    const uninstall = installAppLifetimeIpcEventsWithFork(bridge)
     await Promise.resolve()
 
     expect(offerUnsub).not.toHaveBeenCalled()

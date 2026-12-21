@@ -77,3 +77,17 @@ export function registerForkUiIpcListeners(): (() => void)[] {
 
   return unsubs
 }
+
+/** Fork listeners share the app IPC bridge's lifetime without adding lines to upstream's bridge. */
+export function installAppLifetimeIpcEventsWithFork(bridge: {
+  installAppLifetimeIpcEvents: () => () => void
+}): () => void {
+  const forkUnsubs = registerForkUiIpcListeners()
+  const uninstall = bridge.installAppLifetimeIpcEvents()
+  return () => {
+    uninstall()
+    for (const unsub of forkUnsubs) {
+      unsub()
+    }
+  }
+}
