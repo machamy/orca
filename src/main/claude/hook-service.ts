@@ -10,7 +10,10 @@ import type {
   AgentHookInstallState,
   AgentHookInstallStatus
 } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
-import { readHooksJson } from '../agent-hooks/installation/configuration/hooks-json-read'
+import {
+  hooksJsonErrorStatus,
+  readHooksJsonWithRaw
+} from '../agent-hooks/installation/configuration/hooks-json-read'
 import { writeHooksJson } from '../agent-hooks/installation/configuration/hooks-json-write'
 import { writeManagedScript } from '../agent-hooks/installation/scripts/managed-hook-script-write'
 import {
@@ -116,14 +119,13 @@ export class ClaudeHookService {
       : (this.options.hookPlan ?? OPENCLAUDE_MANAGED_HOOK_PLAN)
   }
 
-  private unparsableSettings(configPath: string): AgentHookInstallStatus {
-    return {
-      agent: this.options.agent,
-      state: 'error',
+  private unparsableSettings(configPath: string, unparsable?: boolean): AgentHookInstallStatus {
+    return hooksJsonErrorStatus(
+      this.options.agent,
       configPath,
-      managedHooksPresent: false,
-      detail: `Could not parse ${this.options.displayName} settings.json`
-    }
+      `Could not parse ${this.options.displayName} settings.json`,
+      unparsable
+    )
   }
 
   getStatus(options: ClaudeHookTargetOptions = {}): AgentHookInstallStatus {
@@ -133,9 +135,9 @@ export class ClaudeHookService {
     }
     const configPath = getConfigPath(this.options.settings, options.configDir)
     const scriptPath = getManagedScriptPath(this.options.settings)
-    const config = readHooksJson(configPath)
+    const { config, unparsable } = readHooksJsonWithRaw(configPath)
     if (!config) {
-      return this.unparsableSettings(configPath)
+      return this.unparsableSettings(configPath, unparsable)
     }
 
     // Count either Windows launcher form: installation falls back to .cmd when the exe cannot be placed.
@@ -192,9 +194,9 @@ export class ClaudeHookService {
     }
     const configPath = getConfigPath(this.options.settings, options.configDir)
     const scriptPath = getManagedScriptPath(this.options.settings)
-    const config = readHooksJson(configPath)
+    const { config, unparsable } = readHooksJsonWithRaw(configPath)
     if (!config) {
-      return this.unparsableSettings(configPath)
+      return this.unparsableSettings(configPath, unparsable)
     }
 
     const plan = this.managedHookPlan(options)
@@ -297,20 +299,17 @@ export class ClaudeHookService {
   remove(): AgentHookInstallStatus {
     removeClaudeHookPlugin(this.options.agent)
     const configPath = getConfigPath(this.options.settings)
-    const config = readHooksJson(configPath)
+    const { config, unparsable } = readHooksJsonWithRaw(configPath)
     if (!config) {
-      return this.unparsableSettings(configPath)
+      return this.unparsableSettings(configPath, unparsable)
     }
     const { config: hooksRemoved, changed: hooksChanged } = removeManagedHooks(
       config,
       getManagedScriptFileName(this.options.settings)
     )
-    const { config: nextConfig, changed: statusLineChanged } = modelBadge.removeBadgedStatusLine(
-      hooksRemoved,
-      this.options.settings
-    )
-    if (hooksChanged || statusLineChanged) {
-      writeHooksJson(configPath, nextConfig)
+    const statusLine = modelBadge.removeBadgedStatusLine(hooksRemoved, this.options.settings)
+    if (hooksChanged || statusLine.changed) {
+      writeHooksJson(configPath, statusLine.config)
     }
     if (this.options.agent === 'claude') {
       for (const configDir of [

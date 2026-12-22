@@ -136,7 +136,9 @@ it.each([
     })
   })
 
-  expect((result.monthly ?? result.weekly)?.resetDescription).toBe(description)
+  // macOS's ICU joins the date and time with "at" where others use a comma.
+  const reset = (result.monthly ?? result.weekly)?.resetDescription
+  expect(reset?.replace(' at ', ', ')).toBe(description)
 })
 
 it('returns error instead of unsupported when grok usage --json fails transiently', async () => {

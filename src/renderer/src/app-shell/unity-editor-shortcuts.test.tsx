@@ -4,7 +4,7 @@
 // exactly like the worktree menu entries (plan machamy.8, C1–C6).
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KEYBINDING_DEFINITIONS } from '../../../shared/keybindings/definitions'
 import {
   findKeybindingConflicts,
@@ -327,6 +327,11 @@ const RIDER_KEY_EVENT: KeyboardEventInit = {
   shiftKey: true,
   altKey: true
 }
+
+// Loading the module graph can outlast one test's timeout on a busy machine.
+beforeAll(async () => {
+  await import('./UnityEditorShortcuts')
+}, 180_000)
 
 beforeEach(() => {
   Object.values(unityApi).forEach((mock) => mock.mockReset())

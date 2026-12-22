@@ -1,3 +1,4 @@
+// @orca-isolated-worker: a window another file left registered would answer the live-window check.
 // Perf contract (#63763): while a repo's native git-common watch is live, steady-state catalog reads
 // relax the forced-rescan ceiling from 5 min to 30 min; dropping coverage (fallback, error, dispose,
 // network volume, reftable) immediately restores the 5-min ceiling.

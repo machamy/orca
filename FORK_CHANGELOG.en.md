@@ -26,14 +26,15 @@ source.
 
 ## machamy.39 — upstream `1.4.318` base · 2026-12-22
 
-Merged upstream main (431 commits with 3 conflicts).
+Merged upstream main in two passes (460 commits with 3 conflicts).
 
 - Brings in upstream 1.4.317 and 1.4.318, including drag to reorder agents and folders in any sidebar sort mode.
-- Also brings in upstream main changes made after 1.4.318: pinch to zoom in browser tabs and HTML previews, Opus 5.6 and Sonnet 5.6 pricing, and interrupted agents that resume after the host reboots.
+- Also brings in upstream main changes made after 1.4.318: pinch to zoom in browser tabs and HTML previews, Opus 5.6 and Sonnet 5.6 pricing, interrupted agents that resume after the host reboots, and per-agent CLI hooks shown and changed in Settings.
 - Upstream hides Skills for new users; existing profiles still see it.
 - Upstream rebuilt the per-account Claude settings sync. API keys and OAuth tokens still stay in their own account, and a settings file holding a token is readable only by the user.
 - The model badge refreshes when Claude prints output or its state changes, instead of polling every 3 seconds.
 - Unity cache, model badge and account file work is asynchronous, so it no longer blocks the app.
+- Upstream's workspace cleanup leaves Git-locked worktrees out of deletion selections.
 - Fixed every check that was still failing in the fork's own code.
 
 ## machamy.38 — upstream `1.4.316` base · 2026-12-21

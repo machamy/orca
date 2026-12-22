@@ -23,6 +23,7 @@ describe('useIpcEvents fork listener cleanup', () => {
     vi.unstubAllGlobals()
   })
 
+  // Loading the bridge's module graph can outlast the default timeout on a busy machine.
   it('unmount tears each fork listener down exactly once', async () => {
     const storeState: StoreLike = buildStoreState({
       setAgentStatus: vi.fn(),
@@ -55,5 +56,5 @@ describe('useIpcEvents fork listener cleanup', () => {
 
     uninstall()
     expect(offerUnsub).toHaveBeenCalledTimes(1)
-  })
+  }, 180_000)
 })
