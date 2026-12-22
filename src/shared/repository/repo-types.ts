@@ -146,6 +146,8 @@ export type Repo = {
   worktreeFolderStatusGrouping?: WorktreeFolderStatusGroupingMode
   /** External worktree paths explicitly imported while global visibility stays hide. */
   importedExternalWorktreePaths?: string[]
+  /** Worktree paths removed from Orca without deleting their files; hidden until re-imported. */
+  forgottenWorktreePaths?: string[]
   /** Opt-in repo policy for coding-agent scratch worktrees; absent means hide. */
   agentWorktreeVisibility?: ExternalWorktreeVisibility
   /** User-defined roots classified independently from ordinary external worktrees. */

@@ -212,19 +212,19 @@ describe('Claude API key accounts (fork)', () => {
     })
   })
 
-  it('keeps an account token, owner-only, when the personal settings env changes', () => {
+  it('keeps an account token, owner-only, when the personal settings env changes', async () => {
     const root = tempRoot()
     const personal = join(root, 'personal.json')
     const account = join(root, 'account.json')
     const record = join(root, 'record.json')
     writeFileSync(personal, JSON.stringify({ env: { A: '1' } }), { mode: 0o644 })
-    syncClaudeProfileSettings(personal, account, record)
+    await syncClaudeProfileSettings(personal, account, record)
     writeFileSync(account, JSON.stringify({ env: { A: '1', CLAUDE_CODE_OAUTH_TOKEN: TOKEN } }), {
       mode: 0o600
     })
 
     writeFileSync(personal, JSON.stringify({ env: { A: '2' } }), { mode: 0o644 })
-    syncClaudeProfileSettings(personal, account, record)
+    await syncClaudeProfileSettings(personal, account, record)
 
     expect(JSON.parse(readFileSync(account, 'utf8')).env).toEqual({
       A: '2',
