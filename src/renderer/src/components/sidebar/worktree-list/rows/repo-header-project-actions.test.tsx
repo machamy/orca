@@ -217,7 +217,11 @@ describe('Unity sidebar tint mode menu', () => {
   it('writes the picked mode and drops the preview', () => {
     renderMenu(makeRepo({ unityTintInSidebar: 'bar' }))
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Row background tint' }))
-    expect(updateRepo).toHaveBeenCalledWith('r1', { unityTintInSidebar: 'wash' })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      { unityTintInSidebar: 'wash' },
+      { hostId: 'local' }
+    )
     expect(previewed()).toBeUndefined()
   })
 

@@ -43,6 +43,8 @@ const Harness = createHarness(useUnityWorktreeMenu)
 beforeEach(resetUnityMenuMocks)
 afterEach(cleanup)
 
+const ON_THIS_COMPUTER = { hostId: 'local' }
+
 describe('useUnityWorktreeMenu tint colour submenu', () => {
   const sibling = makeWorktree({ id: 'r1::/wt/other', path: '/wt/other' })
   const subcontent = (): HTMLElement => screen.getByTestId('tint-subcontent')
@@ -81,9 +83,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     // Iris is a fallback-tier colour: unreachable from the menu before the fix.
     fireEvent.click(within(subcontent()).getByText('Iris'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { feature: '#afa4ea' }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { feature: '#afa4ea' }
+      },
+      ON_THIS_COMPUTER
+    )
     expect(applyWorktreeTint).toHaveBeenCalledWith({
       worktreePath: '/wt/feature',
       enabled: true,
@@ -145,9 +151,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     ).name
     fireEvent.click(within(subcontent()).getByText(name))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { feature: autoFallback }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { feature: autoFallback }
+      },
+      ON_THIS_COMPUTER
+    )
   })
 
   it('hides the submenu entirely when the repo turned the tint off', async () => {
@@ -161,9 +171,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     await flush()
     fireEvent.click(within(subcontent()).getByText('Green'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { feature: '#a6e3a1' }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { feature: '#a6e3a1' }
+      },
+      ON_THIS_COMPUTER
+    )
     expect(applyWorktreeTint).toHaveBeenCalledWith({
       worktreePath: '/wt/feature',
       enabled: true,
@@ -200,9 +214,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     await flush()
     fireEvent.click(within(subcontent()).getByText('Automatic'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { other: '#f38ba8' }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { other: '#f38ba8' }
+      },
+      ON_THIS_COMPUTER
+    )
   })
 
   it("stores the reserved 'none' and sends the same payload to the writer", async () => {
@@ -210,9 +228,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     await flush()
     fireEvent.click(within(subcontent()).getByText('No Colour'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { feature: UNITY_TINT_OPT_OUT }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { feature: UNITY_TINT_OPT_OUT }
+      },
+      ON_THIS_COMPUTER
+    )
     // `enabled` stays true: the opt-out travels in the overrides map, and the
     // main side turns it into the script removal.
     expect(applyWorktreeTint).toHaveBeenCalledWith({
@@ -294,7 +316,7 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     await flush()
     fireEvent.click(within(subcontent()).getByText('Automatic'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', { unityTintOverrides: {} })
+    expect(updateRepo).toHaveBeenCalledWith('r1', { unityTintOverrides: {} }, ON_THIS_COMPUTER)
     const payload = applyWorktreeTint.mock.calls.find(
       (call) => call[0].worktreePath === '/wt/feature'
     )?.[0]
@@ -323,9 +345,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     fireEvent.change(input, { target: { value: '#123456' } })
     fireEvent.click(screen.getByText('Apply'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { feature: '#123456' }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { feature: '#123456' }
+      },
+      ON_THIS_COMPUTER
+    )
     expect(applyWorktreeTint).toHaveBeenCalledWith({
       worktreePath: '/wt/feature',
       enabled: true,
@@ -432,9 +458,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     await flush()
     fireEvent.click(within(subcontent()).getByText('Green'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { 'feature-win': '#a6e3a1' }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { 'feature-win': '#a6e3a1' }
+      },
+      ON_THIS_COMPUTER
+    )
   })
 
   it('refuses a custom colour a sibling deliberately picked', async () => {
@@ -473,9 +503,13 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
     expect(screen.queryByText(/already uses this color/)).toBeNull()
     fireEvent.click(screen.getByText('Apply'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { feature: siblingAutoHex }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { feature: siblingAutoHex }
+      },
+      ON_THIS_COMPUTER
+    )
     // The displaced sibling gets its script rewritten in the same pass.
     const written = applyWorktreeTint.mock.calls.map((call) => call[0].worktreePath)
     expect(written).toContain('/wt/other')
@@ -518,8 +552,12 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
 
     fireEvent.click(within(subcontent()).getByText('Amber'))
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', {
-      unityTintOverrides: { ...overrides, feature: '#eac9a4' }
-    })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      {
+        unityTintOverrides: { ...overrides, feature: '#eac9a4' }
+      },
+      ON_THIS_COMPUTER
+    )
   })
 })
