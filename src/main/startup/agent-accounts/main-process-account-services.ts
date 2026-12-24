@@ -82,7 +82,7 @@ export async function initializeMainProcessAccountServices(
   // Defer shared-home migration; compatibility launches re-arm non-destructive scans for new rollouts (#4444, #8612, #12480).
   core.codexSessionMigration.scheduleInitialRun()
   installProviderAccountCatalogWarmup(store)
-  registerForkIpcHandlers()
+  registerForkIpcHandlers(services.claudeAccounts)
   await store.migrateLegacyOpenCodeGoApiKey({
     has: hasOpenCodeGoApiKey,
     read: readOpenCodeGoApiKey,

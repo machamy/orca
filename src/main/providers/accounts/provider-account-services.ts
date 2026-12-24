@@ -12,7 +12,7 @@ import { UsageReadingsStore } from '../../rate-limits/readings/usage-readings-st
 import { CodexRuntimeHomeService } from '../../codex-accounts/runtime-home-service'
 import { CodexAccountService } from '../../codex-accounts/service'
 import { ClaudeRuntimeAuthService } from '../../claude-accounts/runtime-auth-service'
-import { ClaudeAccountService } from '../../claude-accounts/service'
+import { ForkClaudeAccountService as ClaudeAccountService } from '../../claude-accounts/fork-claude-account-service'
 import { getInitialCodexRateLimitTarget } from '../../rate-limits/providers/codex/codex-rate-limit-target'
 import { getInitialClaudeRateLimitTarget } from '../../rate-limits/providers/claude/claude-rate-limit-target'
 import { resolveKimiHome } from '../../kimi/kimi-runtime-home'

@@ -11,6 +11,7 @@ import { resolveClaudeGlobalConfigFileAsync } from '../../claude/configuration/c
 import { describeClaudeProfile, readClaudeProfileObject } from '../profiles/claude-profile-paths'
 import { deleteClaudeKeychainCredentials } from '../runtime-auth/keychain'
 import { readClaudeStateObjectAsync } from './claude-state-login'
+import { isSameClaudeLoginEmail } from '../../../shared/agent-accounts/claude/claude-saved-credential'
 
 export type ClaudeFolderLogin = {
   email: string
@@ -104,7 +105,7 @@ export function isSameClaudeLogin(
   right: { email: string; organizationUuid?: string | null }
 ): boolean {
   return (
-    left.email.trim().toLowerCase() === right.email.trim().toLowerCase() &&
+    isSameClaudeLoginEmail(left, right) &&
     (!left.organizationUuid ||
       !right.organizationUuid ||
       left.organizationUuid === right.organizationUuid)

@@ -38,4 +38,8 @@ export type UnityApi = {
     worktreePath: string
     sourcePath?: string
   }) => Promise<UnityRiderOpenResult>
+  /** Asks once whether a repo's new Unity worktrees should start from a copied cache. */
+  onAutoSeedOffer: (
+    callback: (offer: { repoId: string; worktreePath: string }) => void
+  ) => () => void
 }

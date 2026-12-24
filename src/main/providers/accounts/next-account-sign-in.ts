@@ -4,7 +4,6 @@ import type {
   ClaudeManagedAccount,
   CodexManagedAccount
 } from '../../../shared/agent-accounts/managed-account-types'
-import { usesSavedClaudeCredential } from '../../../shared/agent-accounts/claude/claude-saved-credential'
 import type { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { claudeLaunchDestinationHome } from '../../claude/structured/launch/claude-launch-destination-home'
 import {
@@ -89,10 +88,6 @@ export function claudeRecoveryLogin(
   let systemCredentials: Promise<boolean> | undefined
   return async (account: ClaudeManagedAccount) => {
     const profileHome = router.accountHome(account.id)
-    // Fork: a pasted key or token is never chosen automatically; a key would start metered billing.
-    if (usesSavedClaudeCredential(account.authMethod)) {
-      return { home: profileHome, covered: false }
-    }
     const login = await readIdentity(profileHome)
     const home = login ? profileHome : systemHome
     const identity = login ?? (await (systemLogin ??= readIdentity(systemHome)))

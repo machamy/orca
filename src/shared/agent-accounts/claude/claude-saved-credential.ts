@@ -1,4 +1,6 @@
-/** Fork: Claude accounts that run on a pasted credential instead of a `claude login` sign-in. */
+import type { ClaudeManagedAccount, ClaudeManagedAccountSummary } from '../managed-account-types'
+
+/** Fork: what a Claude account runs on when it has no `claude login` sign-in. */
 export type ClaudeSavedCredentialKind = 'api-key' | 'oauth-token'
 
 const OAUTH_TOKEN_PREFIX = 'sk-ant-oat'
@@ -8,7 +10,32 @@ export function claudeSavedCredentialKind(credential: string): ClaudeSavedCreden
   return credential.trim().startsWith(OAUTH_TOKEN_PREFIX) ? 'oauth-token' : 'api-key'
 }
 
-/** These accounts have no login to check, refresh or match against System default. */
-export function usesSavedClaudeCredential(authMethod: string | undefined): boolean {
-  return authMethod === 'api-key' || authMethod === 'oauth-token'
+function isSavedCredentialKind(value: unknown): value is ClaudeSavedCredentialKind {
+  return value === 'api-key' || value === 'oauth-token'
+}
+
+/** Saved records name the kind in `authMethod`; account lists name it in a field of their own. */
+export function savedClaudeCredentialOf(account: object): ClaudeSavedCredentialKind | null {
+  const listed = 'savedCredentialKind' in account ? account.savedCredentialKind : undefined
+  const saved = 'authMethod' in account ? account.authMethod : undefined
+  return [listed, saved].find(isSavedCredentialKind) ?? null
+}
+
+/** Phones reject a whole account list over one `authMethod` they don't know. */
+export function savedClaudeCredentialSummary(
+  account: ClaudeManagedAccount
+): Partial<Pick<ClaudeManagedAccountSummary, 'authMethod' | 'savedCredentialKind' | 'apiKeyHint'>> {
+  const savedCredentialKind = savedClaudeCredentialOf(account)
+  return savedCredentialKind
+    ? { authMethod: 'unknown', savedCredentialKind, apiKeyHint: account.apiKeyHint }
+    : {}
+}
+
+/** Upstream's email match, except that a pasted credential's `email` is only the name it was given. */
+export function isSameClaudeLoginEmail(left: { email: string }, right: { email: string }): boolean {
+  return (
+    !savedClaudeCredentialOf(left) &&
+    !savedClaudeCredentialOf(right) &&
+    left.email.trim().toLowerCase() === right.email.trim().toLowerCase()
+  )
 }

@@ -134,7 +134,7 @@ describe('Claude API key accounts (fork)', () => {
 
     expect(account).toMatchObject({
       email: 'Team key',
-      authMethod: 'api-key',
+      savedCredentialKind: 'api-key',
       apiKeyHint: KEY.slice(-4),
       managedAuthRuntime: 'host'
     })
@@ -190,7 +190,7 @@ describe('Claude API key accounts (fork)', () => {
     }
     h.store.updateSettings({ claudeManagedAccounts: [saved] })
 
-    expect(onlyAccount(h.selection.list())).toMatchObject({ authMethod: 'api-key' })
+    expect(onlyAccount(h.selection.list())).toMatchObject({ savedCredentialKind: 'api-key' })
     expect(onlyAccount(h.selection.list()).needsSignIn).toBeUndefined()
   })
 
@@ -199,7 +199,10 @@ describe('Claude API key accounts (fork)', () => {
 
     const account = onlyAccount(await h.accounts.add({ label: 'Max plan', apiKey: TOKEN }))
 
-    expect(account).toMatchObject({ authMethod: 'oauth-token', apiKeyHint: TOKEN.slice(-4) })
+    expect(account).toMatchObject({
+      savedCredentialKind: 'oauth-token',
+      apiKeyHint: TOKEN.slice(-4)
+    })
     expect(account.needsSignIn).toBeUndefined()
     const file = join(h.home(account.id), 'settings.json')
     const settings = JSON.parse(readFileSync(file, 'utf8'))

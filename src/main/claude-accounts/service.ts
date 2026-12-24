@@ -5,7 +5,6 @@ import type {
 } from '../../shared/agent-accounts/managed-account-types'
 import { ClaudeAccountRegistration } from './sign-in/claude-account-registration'
 import { claudeStateFileAsync, readClaudeFolderLoginAsync } from './sign-in/claude-account-folder'
-import { ClaudeApiKeyAccounts, type ClaudeApiKeyAccountRequest } from './claude-api-key-account'
 import { withClaudeSystemDefaultSignInStatus } from './selection/claude-system-default-sign-in'
 import {
   ClaudeAccountSelection,
@@ -55,7 +54,6 @@ export class ClaudeAccountService {
   private openWslSignInLink: ((signInLink: string) => void) | null = null
   private readonly selection: ClaudeAccountSelection
   private readonly registration: ClaudeAccountRegistration
-  private readonly apiKeyAccounts: ClaudeApiKeyAccounts
 
   constructor(
     private readonly store: ClaudeAccountServiceStore,
@@ -72,15 +70,12 @@ export class ClaudeAccountService {
     this.selection = new ClaudeAccountSelection(store, rateLimits, runtimeAuth, (outcome) =>
       this.selectionSettled(outcome)
     )
-    const accountDeps = { store, rateLimits, runtimeAuth, selection: this.selection }
-    this.registration = new ClaudeAccountRegistration(accountDeps)
-    this.apiKeyAccounts = new ClaudeApiKeyAccounts(accountDeps)
-  }
-
-  /** Fork: saves an Anthropic API key as a host account that terminals and chats can switch to. */
-  addApiKeyAccount(request: ClaudeApiKeyAccountRequest): Promise<ClaudeRateLimitAccountsState> {
-    this.supersedePendingLogin()
-    return this.mutateAccounts(() => this.apiKeyAccounts.add(request))
+    this.registration = new ClaudeAccountRegistration({
+      store,
+      rateLimits,
+      runtimeAuth,
+      selection: this.selection
+    })
   }
 
   private readonly runProxiedLoginCommand: typeof runClaudeCommandProcess = (
@@ -191,7 +186,9 @@ export class ClaudeAccountService {
   removeAccount(accountId: string): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin()
     return this.mutateAccounts(() =>
-      this.trackSelection(() => this.apiKeyAccounts.remove(accountId, this.registration))
+      this.trackSelection(() =>
+        this.registration.removeWithStagedCleanup(accountId, () => this.selection.remove(accountId))
+      )
     )
   }
 

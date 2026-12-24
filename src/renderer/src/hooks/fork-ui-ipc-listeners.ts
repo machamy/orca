@@ -11,7 +11,7 @@ import { translate } from '@/i18n/i18n'
 export function registerForkUiIpcListeners(): (() => void)[] {
   const unsubs: (() => void)[] = []
 
-  const unityOfferUnsub = window.api.ui.onUnityAutoSeedOffer?.(({ repoId, worktreePath }) => {
+  const unityOfferUnsub = window.api.unity?.onAutoSeedOffer(({ repoId, worktreePath }) => {
     // First Unity worktree for a repo with no stored choice: ask once, and
     // say where the setting lives so "later" is a real option.
     const applyChoice = (autoSeed: boolean) => {

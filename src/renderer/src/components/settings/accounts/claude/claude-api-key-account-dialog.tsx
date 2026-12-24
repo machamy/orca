@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import {
@@ -13,11 +14,13 @@ import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 
-/** The key is stored on this device, so remote owners and WSL distros keep using sign-in. */
+/** The key is stored on this device, so web clients, remote owners and WSL distros keep using sign-in. */
 export function canAddClaudeApiKeyAccount(
   model: Pick<AccountsPaneSectionModel, 'accountRuntime' | 'isRemoteAccountScope'>
 ): boolean {
-  return !model.isRemoteAccountScope && model.accountRuntime.runtime === 'host'
+  return (
+    !isWebClientLocation() && !model.isRemoteAccountScope && model.accountRuntime.runtime === 'host'
+  )
 }
 
 /** Fork: adds an Anthropic API key or `claude setup-token` OAuth token as a switchable Claude account. */
@@ -64,9 +67,7 @@ export function ClaudeApiKeyAccountDialog({
             }
             const account = { label, apiKey }
             close()
-            void model.runClaudeAccountAction('adding', () =>
-              window.api.claudeAccounts.addApiKey(account)
-            )
+            void model.runClaudeAccountAction('adding', () => window.api.claudeApiKeys.add(account))
           }}
         >
           <div className="space-y-1.5">
@@ -107,18 +108,4 @@ export function ClaudeApiKeyAccountDialog({
       </DialogContent>
     </Dialog>
   )
-}
-
-/** Fork: a pasted-credential account's second line names the credential instead of a sign-in time. */
-export function claudeApiKeyAccountDetail(
-  account: { authMethod: string; apiKeyHint?: string },
-  t: (key: string, fallback: string, values?: Record<string, string>) => string
-): string | null {
-  const values = { value0: account.apiKeyHint ?? '' }
-  if (account.authMethod === 'oauth-token') {
-    return t('accounts.claude.apiKey.tokenRow', 'OAuth token · …{{value0}}', values)
-  }
-  return account.authMethod === 'api-key'
-    ? t('accounts.claude.apiKey.row', 'API key · …{{value0}}', values)
-    : null
 }

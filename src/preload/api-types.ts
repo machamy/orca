@@ -66,8 +66,7 @@ import type { WslDriveUncConversionApi } from './api/wsl/wsl-drive-unc-conversio
 import type { agentCliAutoUpdateApi } from './api/preferences/settings-bridge'
 import type { KeybindingsApi, SettingsApi } from './api/preferences/settings-api'
 import type { ShellApi } from './api/terminal/shell-api'
-import type { UnityApi } from './api/unity-api'
-import type { AgentModelBadgeApi } from './api/agent-model-badge-bridge'
+import type { ForkPreloadApi } from './api/fork-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
@@ -87,7 +86,6 @@ import type {
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
 import type { HistorySwipeUiApi } from './api/window-ui/ui-history-swipe-api'
 import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
-import type { ForkUiCommandEventApi } from './api/window-ui/ui-command-event-api-fork'
 import type { UiWindowApi } from './api/window-ui/ui-window-api'
 import type { WindowOwnershipApi } from './api/window-ui/ownership-api'
 import type { BotLinkEventApi } from './api/bot-link-event-api'
@@ -108,7 +106,7 @@ import type {
 // Flattens contracts that share one PreloadApi key: an intersection is not type-identical to the flat shape.
 type Merged<T> = { [K in keyof T]: T[K] }
 
-export type PreloadApi = {
+export type PreloadApi = ForkPreloadApi & {
   app: AppApi
   orcaProfiles: OrcaProfileApi
   platform: PlatformApi
@@ -161,8 +159,6 @@ export type PreloadApi = {
   developerPermissions: DeveloperPermissionsApi
   computerUsePermissions: ComputerUsePermissionsApi
   shell: ShellApi
-  unity: UnityApi
-  agentModelBadge: AgentModelBadgeApi
   botChanges: BotChangesApi
   googleSetup: GoogleSetupApi
   /** Desktop only: catches local loopback OAuth redirects and relays them to remote hosts. */
@@ -195,12 +191,7 @@ export type PreloadApi = {
   fs: FilesystemApi['fs']
   git: Merged<GitInspectionApi & GitOperationApi>
   ui: Merged<
-    UiCommandEventApi &
-      ForkUiCommandEventApi &
-      UiWindowApi &
-      BotLinkEventApi &
-      StartupDraftUiApi &
-      HistorySwipeUiApi
+    UiCommandEventApi & UiWindowApi & BotLinkEventApi & StartupDraftUiApi & HistorySwipeUiApi
   >
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']

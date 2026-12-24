@@ -33,8 +33,7 @@ import {
   formatClaudeMismatchedLogin,
   getClaudeAccountOrganizationLabel
 } from '@/lib/provider-accounts/claude-account-label'
-import { claudeApiKeyAccountDetail } from './claude-api-key-account-dialog'
-import { usesSavedClaudeCredential } from '../../../../../../shared/agent-accounts/claude/claude-saved-credential'
+import { pastedCredentialRow } from './claude-pasted-credential-row'
 
 export function renderClaudeAccountRow(
   account: ClaudeRateLimitAccountsState['accounts'][number],
@@ -134,28 +133,25 @@ export function renderClaudeAccountRow(
   const mismatchedLoginLabel = account.mismatchedLogin
     ? formatClaudeMismatchedLogin(account.mismatchedLogin, t)
     : null
-  // Fork: a pasted-credential account names its key or token instead of a sign-in.
-  const subtitle =
-    claudeApiKeyAccountDetail(account, t) ??
-    joinAccountDetails(
-      mismatchedLoginLabel
+  const subtitle = joinAccountDetails(
+    mismatchedLoginLabel
+      ? [
+          namedEmail,
+          organization,
+          t(
+            'accounts.claude.signedInAsOther',
+            'Signed in as {{value0}} instead. Sign in again to use this account',
+            { value0: mismatchedLoginLabel }
+          )
+        ]
+      : account.needsSignIn
         ? [
             namedEmail,
             organization,
-            t(
-              'accounts.claude.signedInAsOther',
-              'Signed in as {{value0}} instead. Sign in again to use this account',
-              { value0: mismatchedLoginLabel }
-            )
+            t('accounts.claude.signInRequired', 'Sign in again to use this account')
           ]
-        : account.needsSignIn
-          ? [
-              namedEmail,
-              organization,
-              t('accounts.claude.signInRequired', 'Sign in again to use this account')
-            ]
-          : [namedEmail, organization, plan]
-    )
+        : [namedEmail, organization, plan]
+  )
   const runtimeLabel = getClaudeAccountRuntimeLabel(account, accountRuntime.label)
   const identity = joinAccountDetails([
     'Claude',
@@ -176,8 +172,6 @@ export function renderClaudeAccountRow(
   const signInAgainLabel = t('accounts.claude.signInAgain', 'Sign in again')
   const offersSignInLink = canOfferClaudeSignInLink(accountRuntimeView.runtime)
   const needsSignIn = account.needsSignIn === true
-  // Fork: a pasted key or token has no login to renew and no plan usage waiting to be checked.
-  const hasSavedCredential = usesSavedClaudeCredential(account.authMethod)
   const signInAgainButton = (
     <Button
       type="button"
@@ -274,12 +268,13 @@ export function renderClaudeAccountRow(
             onRefresh={usageActions?.refreshClaude}
             refreshDisabled={accountRuntimeUnavailable}
             unreadAccountId={
-              !hasSavedCredential && !isRemoteAccountScope && accountRuntimeView.runtime === 'host'
+              !isRemoteAccountScope && accountRuntimeView.runtime === 'host'
                 ? account.id
                 : undefined
             }
             reset={resetAction}
             t={t}
+            {...pastedCredentialRow.usage(account)}
           />
         )
       }
@@ -321,7 +316,7 @@ export function renderClaudeAccountRow(
                 setRenameTarget(renameTargetFor('claude', account, accountRuntimeView))
             }}
             signInAgain={
-              needsSignIn || hasSavedCredential
+              needsSignIn
                 ? undefined
                 : {
                     label: signInAgainLabel,
@@ -331,7 +326,7 @@ export function renderClaudeAccountRow(
                   }
             }
             copySignInLink={
-              !needsSignIn && !hasSavedCredential && offersSignInLink
+              !needsSignIn && offersSignInLink
                 ? {
                     disabled: isRemoteAccountScope || isBusy,
                     onCopyLink: () => void reauthenticate(true)
@@ -356,9 +351,11 @@ export function renderClaudeAccountRow(
                   runtime: getProviderAccountRuntime(account)
                 })
             }}
+            {...pastedCredentialRow.menu(account)}
           />
         </>
       }
+      {...pastedCredentialRow.card(account, t)}
     />
   )
 }

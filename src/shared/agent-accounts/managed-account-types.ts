@@ -81,10 +81,9 @@ export type ClaudeManagedAccount = {
   managedAuthRuntime?: 'host' | 'wsl'
   wslDistro?: string | null
   wslLinuxAuthPath?: string | null
-  /** Fork: 'api-key' reads an Anthropic API key through Claude's apiKeyHelper; 'oauth-token' is a
-   *  pasted `claude setup-token` token Claude reads from its settings env. */
+  /** Fork: 'api-key' and 'oauth-token' accounts run on a pasted credential instead of a sign-in. */
   authMethod: 'subscription-oauth' | 'api-key' | 'oauth-token' | 'unknown'
-  /** Fork: last characters of an API key account's key, for telling keys apart. */
+  /** Fork: a pasted credential's last characters, for telling keys apart. */
   apiKeyHint?: string
   organizationUuid?: string | null
   organizationName?: string | null
@@ -107,10 +106,11 @@ export type ClaudeManagedAccountSummary = {
   displayName?: string
   managedAuthRuntime?: 'host' | 'wsl'
   wslDistro?: string | null
-  /** Fork: 'api-key' reads an Anthropic API key through Claude's apiKeyHelper; 'oauth-token' is a
-   *  pasted `claude setup-token` token Claude reads from its settings env. */
+  /** Fork: a pasted credential is listed as 'unknown', the only other value phones accept. */
   authMethod: 'subscription-oauth' | 'api-key' | 'oauth-token' | 'unknown'
-  /** Fork: last characters of an API key account's key, for telling keys apart. */
+  /** Fork: set for an account that runs on a pasted credential instead of a sign-in. */
+  savedCredentialKind?: 'api-key' | 'oauth-token'
+  /** Fork: a pasted credential's last characters, for telling keys apart. */
   apiKeyHint?: string
   organizationUuid?: string | null
   organizationName?: string | null

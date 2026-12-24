@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ClaudeManagedAccount } from '../../../shared/agent-accounts/managed-account-types'
+import { hasSwitchDestination } from '../../../shared/agent-accounts/switch-destination'
 import { claudeRecoveryLogin } from './next-account-sign-in'
 
 // The System default login is signed in, so only the account's kind can rule it out.
@@ -12,6 +13,24 @@ vi.mock('../../rate-limits/providers/claude/claude-oauth-credentials', () => ({
 
 const roots: string[] = []
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })))
+
+const account = (authMethod: ClaudeManagedAccount['authMethod']): ClaudeManagedAccount => ({
+  id: authMethod,
+  email: 'me@example.test',
+  authMethod,
+  managedAuthPath: '/unused',
+  createdAt: 0,
+  updatedAt: 0,
+  lastAuthenticatedAt: 0
+})
+
+it('says no switch is possible when only API key and token accounts are left', () => {
+  const pasted = [account('api-key'), account('oauth-token')]
+  expect(hasSwitchDestination(pasted, null, new Set())).toBe(false)
+  expect(hasSwitchDestination([...pasted, account('subscription-oauth')], null, new Set())).toBe(
+    true
+  )
+})
 
 it('never offers an API key or token account to automatic switching, even named after the subscription', async () => {
   const root = mkdtempSync(join(tmpdir(), 'next-account-key-'))
@@ -26,15 +45,6 @@ it('never offers an API key or token account to automatic switching, even named 
     systemDefaultHome: () => join(root, '.claude'),
     userConfigDir: () => undefined,
     accountHome: (id: string) => join(root, 'accounts', id)
-  })
-  const account = (authMethod: ClaudeManagedAccount['authMethod']): ClaudeManagedAccount => ({
-    id: authMethod,
-    email: 'me@example.test',
-    authMethod,
-    managedAuthPath: '/unused',
-    createdAt: 0,
-    updatedAt: 0,
-    lastAuthenticatedAt: 0
   })
   const readLogin = claudeRecoveryLogin(router, {})
 

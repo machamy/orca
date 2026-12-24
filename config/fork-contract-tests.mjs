@@ -16,12 +16,12 @@
 
 /** Test files that exist only in the fork. */
 export const FORK_ADDED_TESTS = [
-  'src/main/ipc/accounts/lazy-claude-accounts-handlers.fork.test.ts',
   'src/main/providers/accounts/next-account-saved-credential.fork.test.ts',
   'src/renderer/src/components/settings/advanced/ExperimentalPane.fork.test.tsx',
   'src/main/claude/hooks/claude-status-line-install.fork.test.ts',
   'src/main/persistence/persistence-cohort-and-identity-migration.fork.test.ts',
   'src/main/claude-accounts/claude-api-key-account.fork.test.ts',
+  'src/main/claude-accounts/fork-claude-account-service.fork.test.ts',
   'src/main/claude-accounts/profiles/routing/claude-profile-router-api-key.fork.test.ts',
   'src/renderer/src/components/editor/markdown-preview-reading-layout.test.ts',
   'src/renderer/src/components/editor/MarkdownPreviewBody.github.test.tsx',
@@ -68,7 +68,6 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/components/sidebar/worktree-unity-tint-menu.test.tsx',
   'src/renderer/src/app-shell/unity-editor-shortcuts.test.tsx',
   'src/renderer/src/hooks/fork-ui-ipc-listeners.test.ts',
-  'src/renderer/src/hooks/useIpcEvents-fork-listener-cleanup.test.ts',
   'src/renderer/src/components/sidebar/worktree-card-compact-agents.summary-name.test.ts',
   'src/renderer/src/components/sidebar/worktree-card-summary-focus-agent.test.ts',
   'src/renderer/src/components/terminal-pane/cold-restore-resume-bookkeeping.test.ts',

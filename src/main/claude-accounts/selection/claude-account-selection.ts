@@ -32,9 +32,10 @@ import {
   claudeSelectionApplier,
   type ClaudeSelectionOutcome
 } from './claude-account-selection-sync'
-import { resolveObservedClaudeFolderSummary } from './observed-claude-managed-login'
-import { savedClaudeAccountSummary } from './claude-account-saved-summary'
-import { usesSavedClaudeCredential } from '../../../shared/agent-accounts/claude/claude-saved-credential'
+import {
+  resolveObservedClaudeFolderSummary,
+  savedClaudeManagedAccountSummary
+} from './observed-claude-managed-login'
 
 export const CLAUDE_ACCOUNT_FOLDER_IN_USE_MESSAGE =
   "Orca couldn't delete this Claude account's folder. Quit any Claude running in this account, then remove it again."
@@ -129,7 +130,7 @@ export class ClaudeAccountSelection {
       return savedWslClaudeAccountHome(account) ? summary : { ...summary, needsSignIn: true }
     }
     const home = this.runtimeAuth.router.accountHome(account.id)
-    if (mode === 'folders' || usesSavedClaudeCredential(account.authMethod)) {
+    if (mode === 'folders' || this.savedSummary(account).savedCredentialKind) {
       return { ...this.savedSummary(account), home }
     }
     const login = readClaudeFolderLogin(claudeStateFile(home))
@@ -150,7 +151,10 @@ export class ClaudeAccountSelection {
   }
 
   private savedSummary(account: ClaudeManagedAccount): ClaudeManagedAccountSummary {
-    return savedClaudeAccountSummary(account, this.store.getSettings().managedAccountDisplayNames)
+    return savedClaudeManagedAccountSummary(
+      account,
+      this.store.getSettings().managedAccountDisplayNames
+    )
   }
 
   async remove(accountId: string): Promise<ClaudeRateLimitAccountsState> {
@@ -232,8 +236,9 @@ export class ClaudeAccountSelection {
       ) {
         throw new Error('That Claude account belongs to a different runtime.')
       }
-      const { needsSignIn, home, runsOnSystemDefault } = this.summarize(account)
-      const checksLogin = !runsOnSystemDefault && !usesSavedClaudeCredential(account.authMethod)
+      const { needsSignIn, home, runsOnSystemDefault, savedCredentialKind } =
+        this.summarize(account)
+      const checksLogin = !runsOnSystemDefault && !savedCredentialKind
       if (needsSignIn || (home && checksLogin && (await accountHoldsNoLogin(home)))) {
         throw new Error(CLAUDE_ACCOUNT_NEEDS_SIGN_IN_MESSAGE)
       }

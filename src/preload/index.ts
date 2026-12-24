@@ -91,7 +91,6 @@ import { nativeChatApi } from './api/native-chat/native-chat-bridge'
 import { runtimeApi } from './api/runtime/runtime-bridge'
 import { runtimeEnvironmentsApi } from './api/runtime/runtime-environments-bridge'
 import { rateLimitsApi } from './api/agent-usage/rate-limits-bridge'
-import { agentModelBadgeApi } from './api/agent-model-badge-bridge'
 import { opencodeGoCredentialsApi } from './api/agent-accounts/opencode-go-credentials-bridge'
 import { minimaxCredentialsApi } from './api/agent-accounts/minimax-credentials-bridge'
 import { zcodePlanCredentialsApi } from './api/agent-accounts/zcode-plan-credentials-bridge'
@@ -107,7 +106,7 @@ import { e2eApi } from './api/diagnostics/e2e-bridge'
 import { mobileApi } from './api/mobile/mobile-bridge'
 import { agentStatusApi } from './api/agent-status/agent-status-bridge'
 import { speechApi } from './api/speech/speech-bridge'
-import type { UnityApi } from './api/unity-api'
+import { forkApi } from './api/fork-api'
 
 installBrowserFindListener()
 
@@ -121,15 +120,6 @@ const telemetryAssignBrowserExtensionsBannerApi: PreloadApi['telemetryAssignBrow
   () => ipcRenderer.invoke('telemetry:assignBrowserExtensionsBanner')
 const telemetryGetConsentStateApi: PreloadApi['telemetryGetConsentState'] = () =>
   ipcRenderer.invoke('telemetry:getConsentState')
-
-// Fork: per-worktree Unity actions (seed Library cache, open editor/Rider, tint).
-const unityApi: UnityApi = {
-  worktreeStatus: (args) => ipcRenderer.invoke('unity:worktreeStatus', args),
-  seedWorktreeCache: (args) => ipcRenderer.invoke('unity:seedWorktreeCache', args),
-  openProject: (args) => ipcRenderer.invoke('unity:openProject', args),
-  applyWorktreeTint: (args) => ipcRenderer.invoke('unity:applyWorktreeTint', args),
-  openInRider: (args) => ipcRenderer.invoke('unity:openInRider', args)
-}
 
 const api = {
   app: appApi,
@@ -189,7 +179,6 @@ const api = {
   macosTccPrompts: macosTccPromptsApi,
   developerPermissions: developerPermissionsApi,
   computerUsePermissions: computerUsePermissionsApi,
-  unity: unityApi,
   shell: shellApi,
   botChanges: botChangesApi,
   googleSetup: googleSetupApi,
@@ -226,7 +215,6 @@ const api = {
   runtime: runtimeApi,
   runtimeEnvironments: runtimeEnvironmentsApi,
   rateLimits: rateLimitsApi,
-  agentModelBadge: agentModelBadgeApi,
   opencodeGoCredentials: opencodeGoCredentialsApi,
   minimaxCredentials: minimaxCredentialsApi,
   zcodePlanCredentials: zcodePlanCredentialsApi,
@@ -241,7 +229,8 @@ const api = {
   e2e: e2eApi,
   mobile: mobileApi,
   agentStatus: agentStatusApi,
-  speech: speechApi
+  speech: speechApi,
+  ...forkApi
 } satisfies PreloadApi
 
 if (process.contextIsolated) {

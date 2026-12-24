@@ -6,7 +6,6 @@ import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 const CLAUDE_ACCOUNT_IPC_CHANNELS = [
   'claudeAccounts:list',
   'claudeAccounts:add',
-  'claudeAccounts:addApiKey',
   'claudeAccounts:cancelPendingLogin',
   'claudeAccounts:reauthenticate',
   'claudeAccounts:waitForSignInLink',

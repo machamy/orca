@@ -24,7 +24,7 @@ vi.mock('../store', () => ({
   useAppStore: { getState: () => storeState }
 }))
 
-import { registerForkUiIpcListeners } from './fork-ui-ipc-listeners'
+import { registerForkUiIpcListeners, withForkUiIpcListeners } from './fork-ui-ipc-listeners'
 
 type OfferPayload = { repoId: string; worktreePath: string }
 
@@ -36,15 +36,15 @@ function stubWindow(args: { offer?: boolean } = {}): void {
   const { offer = true } = args
   vi.stubGlobal('window', {
     api: {
-      ui: {
-        onUnityAutoSeedOffer: offer
-          ? (cb: (payload: OfferPayload) => void) => {
+      unity: offer
+        ? {
+            seedWorktreeCache,
+            onAutoSeedOffer: (cb: (payload: OfferPayload) => void) => {
               offerListener.current = cb
               return offerUnsub
             }
-          : undefined
-      },
-      unity: { seedWorktreeCache }
+          }
+        : undefined
     }
   })
 }
@@ -71,14 +71,14 @@ afterEach(() => {
 })
 
 describe('registerForkUiIpcListeners registration', () => {
-  it('registers the listener and its unsub tears it down', () => {
-    const unsubs = registerForkUiIpcListeners()
-    expect(unsubs).toHaveLength(1)
+  it('leaves exactly once, together with the app bridge it was registered beside', () => {
+    const uninstallAppBridge = vi.fn()
+    const uninstall = withForkUiIpcListeners(uninstallAppBridge)
     expect(offerListener.current).toBeTypeOf('function')
+    expect(offerUnsub).not.toHaveBeenCalled()
 
-    for (const unsub of unsubs) {
-      unsub()
-    }
+    uninstall()
+    expect(uninstallAppBridge).toHaveBeenCalledTimes(1)
     expect(offerUnsub).toHaveBeenCalledTimes(1)
   })
 

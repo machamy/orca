@@ -23,9 +23,6 @@ export function registerClaudeAccountIpcHandlers(
     (_event, args?: ClaudeAccountSelectionTarget & { copyLink?: boolean }) =>
       claudeAccounts.addAccount(args, args?.copyLink)
   )
-  ipc.handle('claudeAccounts:addApiKey', (_event, args: { label: string; apiKey: string }) =>
-    claudeAccounts.addApiKeyAccount(args)
-  )
   ipc.handle('claudeAccounts:cancelPendingLogin', () => claudeAccounts.cancelPendingLogin())
   ipc.handle(
     'claudeAccounts:reauthenticate',

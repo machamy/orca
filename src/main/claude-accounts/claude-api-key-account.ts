@@ -6,6 +6,7 @@ import type {
   ClaudeAccountStore,
   ClaudeAccountUsage
 } from './selection/claude-account-selection'
+import { updateClaudeAccountSettings } from './claude-account-settings-file'
 import {
   claudeApiKeyHelperCommand,
   deleteClaudeApiKey,
@@ -13,8 +14,7 @@ import {
   storeClaudeApiKey,
   writeClaudeApiKeyHelperSetting
 } from './claude-api-key-store'
-import { writeClaudeOAuthTokenSetting } from './claude-oauth-token-setting'
-import type { ClaudeAccountRegistration } from './sign-in/claude-account-registration'
+import { withClaudeOAuthToken } from './claude-oauth-token-setting'
 import { claudeSavedCredentialKind } from '../../shared/agent-accounts/claude/claude-saved-credential'
 
 export type ClaudeApiKeyAccountRequest = { label: string; apiKey: string }
@@ -49,7 +49,9 @@ export class ClaudeApiKeyAccounts {
     const authMethod = claudeSavedCredentialKind(apiKey)
     try {
       if (authMethod === 'oauth-token') {
-        await writeClaudeOAuthTokenSetting(folder.readPath, apiKey)
+        await updateClaudeAccountSettings(folder.readPath, (settings) =>
+          withClaudeOAuthToken(settings, apiKey)
+        )
       } else {
         await storeClaudeApiKey(accountId, folder.readPath, apiKey, this.deps.platform)
         await writeClaudeApiKeyHelperSetting(
@@ -83,30 +85,6 @@ export class ClaudeApiKeyAccounts {
     rateLimits.evictInactiveClaudeCache(accountId)
     await runtimeAuth.syncForCurrentSelection(HOST_TARGET)
     return selection.list()
-  }
-
-  /** Removes the account, then its saved key; the folder removal already took a non-macOS key file. */
-  async remove(
-    accountId: string,
-    staged?: Pick<ClaudeAccountRegistration, 'removeWithStagedCleanup'>
-  ): Promise<ClaudeRateLimitAccountsState> {
-    const { selection, runtimeAuth } = this.deps
-    const apiKeyHome =
-      selection.findAccount(accountId)?.authMethod === 'api-key'
-        ? runtimeAuth.router.accountHome(accountId)
-        : null
-    const removeSelection = () => selection.remove(accountId)
-    const next = await (staged
-      ? staged.removeWithStagedCleanup(accountId, removeSelection)
-      : removeSelection())
-    if (apiKeyHome) {
-      await deleteClaudeApiKey(accountId, apiKeyHome, this.deps.platform).catch(
-        (error: unknown) => {
-          console.warn('[claude-accounts] Could not delete a removed account API key:', error)
-        }
-      )
-    }
-    return next
   }
 
   private async discard(accountId: string, accountHome: string): Promise<void> {

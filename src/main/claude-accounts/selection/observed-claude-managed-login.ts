@@ -8,6 +8,7 @@ import {
 } from '../../../shared/agent-accounts/managed-account-display-names'
 import { claudeAccountIdentityKey } from '../../../shared/claude-account-identity'
 import { isSameClaudeLogin, type ClaudeFolderLogin } from '../sign-in/claude-account-folder'
+import { savedClaudeCredentialSummary } from '../../../shared/agent-accounts/claude/claude-saved-credential'
 
 /** Whether a folder login belongs to `account` rather than another identity or saved row. */
 export function isClaudeFolderLoginForAccount(
@@ -96,6 +97,7 @@ export function savedClaudeManagedAccountSummary(
     managedAuthRuntime: account.managedAuthRuntime ?? 'host',
     wslDistro: account.wslDistro ?? null,
     authMethod: account.authMethod ?? 'unknown',
+    ...savedClaudeCredentialSummary(account),
     organizationUuid: account.organizationUuid ?? null,
     organizationName: account.organizationName ?? null,
     createdAt: account.createdAt,
