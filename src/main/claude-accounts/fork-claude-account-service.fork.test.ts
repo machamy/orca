@@ -45,6 +45,7 @@ function serviceWith(saved: Pick<ClaudeManagedAccount, 'id' | 'authMethod' | 'ap
   }
   // Leaves the folder in place, so only the key's own deletion can take the key file.
   const removeAccountFolder = vi.fn(async () => {})
+  const syncForCurrentSelection = vi.fn(async () => {})
   const service = new ForkClaudeAccountService(
     {
       getSettings: () => settings,
@@ -66,18 +67,18 @@ function serviceWith(saved: Pick<ClaudeManagedAccount, 'id' | 'authMethod' | 'ap
         userHome: '/unused',
         systemDefaultLoginAsync: async () => null
       },
-      syncForCurrentSelection: async () => {},
+      syncForCurrentSelection,
       publishAll: async () => {},
       prepareAccountFolder: vi.fn(),
       removeAccountFolder,
       getRuntimeConfigDir: () => '/unused'
     }
   )
-  return { service, accountHome, removeAccountFolder }
+  return { service, accountHome, removeAccountFolder, syncForCurrentSelection }
 }
 
-it('deletes a removed account key, but only once the removal succeeded', async () => {
-  const { service, accountHome, removeAccountFolder } = serviceWith([
+it('deletes a removed account key, but only once the account is gone', async () => {
+  const { service, accountHome, removeAccountFolder, syncForCurrentSelection } = serviceWith([
     { id: 'key', authMethod: 'api-key' }
   ])
   const keyFile = claudeApiKeyFile(accountHome('key'))
@@ -87,7 +88,12 @@ it('deletes a removed account key, but only once the removal succeeded', async (
   await expect(service.removeAccount('key')).rejects.toThrow()
   expect(existsSync(keyFile)).toBe(true)
 
-  await expect(service.removeAccount('key')).resolves.toMatchObject({ accounts: [] })
+  // The account is gone before the last publish, so a failure there must not keep its key.
+  syncForCurrentSelection
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('publish failed'))
+  await expect(service.removeAccount('key')).rejects.toThrow('publish failed')
+  expect(service.listAccounts().accounts).toEqual([])
   expect(existsSync(keyFile)).toBe(false)
 })
 

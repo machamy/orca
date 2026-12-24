@@ -17,18 +17,21 @@ export class ForkClaudeAccountService extends ClaudeAccountService {
     return this['mutateAccounts'](() => accounts.add(request))
   }
 
-  /** The key goes last, so an account whose removal failed keeps working. */
+  /** The key goes once the account is gone: one whose removal failed keeps working. */
   override async removeAccount(accountId: string): Promise<ClaudeRateLimitAccountsState> {
     const keyHome =
       this['selection'].findAccount(accountId)?.authMethod === 'api-key'
         ? this['runtimeAuth'].router.accountHome(accountId)
         : null
-    const next = await super.removeAccount(accountId)
-    if (keyHome) {
-      await deleteClaudeApiKey(accountId, keyHome).catch((error: unknown) => {
-        console.warn('[claude-accounts] Could not delete a removed account API key:', error)
-      })
+    try {
+      return await super.removeAccount(accountId)
+    } finally {
+      // A removal can report an error after the account is already gone.
+      if (keyHome && !this['selection'].findAccount(accountId)) {
+        await deleteClaudeApiKey(accountId, keyHome).catch((error: unknown) => {
+          console.warn('[claude-accounts] Could not delete a removed account API key:', error)
+        })
+      }
     }
-    return next
   }
 }
