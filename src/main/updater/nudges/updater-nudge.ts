@@ -14,11 +14,7 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
     if (!app.isPackaged) {
       return
     }
-    if (
-      this.internalUpdateFeedUrl ||
-      this.nudgeCheckInFlight ||
-      !this.isAutomaticUpdateCheckEnabled()
-    ) {
+    if (this.nudgeCheckInFlight) {
       return
     }
     const now = Date.now()

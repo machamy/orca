@@ -1,10 +1,10 @@
 import { isBenignCheckFailure } from '../releases/updater-fallback'
 import { ReleaseFeedPreflightError } from './updater-state'
 import type { CheckFailureSource } from './updater-state'
-import { UpdaterInternalFeedPin } from '../releases/updater-internal-feed-pin'
+import { UpdaterReleaseFeed } from '../releases/updater-release-feed'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 
-export abstract class UpdaterCheckFailure extends UpdaterInternalFeedPin {
+export abstract class UpdaterCheckFailure extends UpdaterReleaseFeed {
   protected isRetryableReleaseFeedPreflightFailure(sourceError: unknown): boolean {
     return (
       sourceError instanceof ReleaseFeedPreflightError &&

@@ -89,7 +89,7 @@ export const FORK_ADDED_TESTS = [
 /** Upstream test files carrying fork-added cases or fork-adjusted expectations. */
 export const FORK_CARRYING_TESTS = [
   'src/main/browser/browser-guest-context-menu.test.ts',
-  'src/main/updater/lifecycle/main-window-updater.fork-official-checks.test.ts',
+  'src/main/updater/lifecycle/fork-updater-options.fork.test.ts',
   'src/renderer/src/components/worktree-jump-palette-sleeping-filter.test.ts',
   'src/shared/file-access/cross-platform-path.test.ts'
 ]

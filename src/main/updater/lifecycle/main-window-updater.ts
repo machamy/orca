@@ -2,11 +2,10 @@ import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { mainWindow } from '../../window/app-window-registry'
-import { INTERNAL_UPDATE_FEED_URL, IS_INTERNAL_BUILD } from '../../../shared/internal-build'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { logStartupMilestone } from '../../startup/diagnostics/startup-diagnostics'
 import { normalizeUpdateDelayDays } from '../../../shared/updater/update-delay'
-import { resolveForkAutomaticUpdateMode } from './fork-automatic-update-mode'
+import { resolveAutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
 import { isReleaseChannel } from '../../../shared/updater/release-channel'
 import {
   getActiveTeamCapabilities,
@@ -22,6 +21,7 @@ import {
 import { memoizeSuccessfulLoad } from '../../../shared/concurrency/memoize-successful-load'
 import type { PreQuitCleanupFailureMode, UpdateInstallMode } from './updater-state'
 import type { UpdaterSetupOptions } from './updater-setup'
+import { forkUpdaterOptions } from './fork-updater-options'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { hasWorkingUpdateAgents } from './update-agent-activity'
 import type {
@@ -60,7 +60,7 @@ type UpdaterPolicyModule = {
   watchEmergencyUpdateFloor: typeof watchEmergencyUpdateFloor
 }
 
-export function buildUpdaterSetupOptions(
+function buildUpdaterSetupOptions(
   nativeSettings: NativeSettingsProjection,
   policy: UpdaterPolicyModule,
   options?: UpdaterSetupHooks
@@ -140,14 +140,11 @@ export function buildUpdaterSetupOptions(
     },
     getUpdateDelayDays: () =>
       normalizeUpdateDelayDays(nativeSettings.getSettings().updateDelayDays),
-    getAutomaticUpdateMode: () => resolveForkAutomaticUpdateMode(nativeSettings.getSettings()),
-    getAutomaticUpdates: () =>
-      resolveForkAutomaticUpdateMode(nativeSettings.getSettings()) === 'auto',
-    isAutomaticUpdateCheckEnabled: () =>
-      IS_INTERNAL_BUILD || nativeSettings.getSettings().officialUpdateChecks === true,
-    internalUpdateFeedUrl: INTERNAL_UPDATE_FEED_URL,
+    getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),
+    getAutomaticUpdates: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()) === 'auto',
     onBeforeQuitFailure: options?.onBeforeUpdateQuitFailure,
-    installMode: options?.updateInstallMode
+    installMode: options?.updateInstallMode,
+    ...forkUpdaterOptions(nativeSettings)
   }
 }
 

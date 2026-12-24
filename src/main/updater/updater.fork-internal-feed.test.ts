@@ -1,6 +1,8 @@
 import { setImmediate as nextEventLoopTurn } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { compareAppVersions } from '../../shared/app-lifecycle/identity/app-version'
+import type { ForkUpdaterOptions } from './lifecycle/fork-updater-options'
+import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
 import { loadUpdaterModule, warmUpdaterModule } from './testing/updater-test-module-loader'
 import { updaterMainWindow } from './testing/updater-test-main-window'
 
@@ -37,15 +39,16 @@ warmUpdaterModule()
 const INTERNAL_FEED = 'https://updates.example.test/orca'
 const JUST_CHECKED_AT = Date.UTC(2026, 10, 1)
 
-function expectOnlyInternalFeed(): void {
-  expect(autoUpdaterMock.setFeedURL).toHaveBeenCalled()
-  for (const [feed] of autoUpdaterMock.setFeedURL.mock.calls) {
-    expect(feed).toEqual({
-      provider: 'generic',
-      url: INTERNAL_FEED,
-      useMultipleRangeRequest: false
-    })
-  }
+function internalBuild(lastCheckAt: number | null): UpdaterSetupOptions & ForkUpdaterOptions {
+  return { getLastUpdateCheckAt: () => lastCheckAt, internalUpdateFeedUrl: INTERNAL_FEED }
+}
+
+function expectInternalFeedInEffect(): void {
+  expect(autoUpdaterMock.setFeedURL).toHaveBeenLastCalledWith({
+    provider: 'generic',
+    url: INTERNAL_FEED,
+    useMultipleRangeRequest: false
+  })
   expect(fetchNewerReleaseTagsWithReadiness).not.toHaveBeenCalled()
 }
 
@@ -64,40 +67,37 @@ describe('updater internal feed (fork)', () => {
 
   it('runs the startup check against the internal folder, never the official releases', async () => {
     const { setupAutoUpdater } = await loadUpdaterModule()
-    setupAutoUpdater(updaterMainWindow(vi.fn()), {
-      getLastUpdateCheckAt: () => null,
-      internalUpdateFeedUrl: INTERNAL_FEED
-    })
+    autoUpdaterMock.checkForUpdates.mockImplementation(async () => expectInternalFeedInEffect())
+    setupAutoUpdater(updaterMainWindow(vi.fn()), internalBuild(null))
+    expectInternalFeedInEffect()
 
     await vi.waitFor(() => expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(1))
-    expectOnlyInternalFeed()
+    await expect(autoUpdaterMock.checkForUpdates.mock.results[0]?.value).resolves.toBeUndefined()
   })
 
   it('keeps Check for Updates on the internal folder for every modifier variant', async () => {
     const { setupAutoUpdater, checkForUpdatesFromMenu } = await loadUpdaterModule()
-    setupAutoUpdater(updaterMainWindow(vi.fn()), {
-      getLastUpdateCheckAt: () => JUST_CHECKED_AT,
-      internalUpdateFeedUrl: INTERNAL_FEED
-    })
+    setupAutoUpdater(updaterMainWindow(vi.fn()), internalBuild(JUST_CHECKED_AT))
 
     checkForUpdatesFromMenu({ includePrerelease: true })
 
     await vi.waitFor(() => expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(1))
-    expectOnlyInternalFeed()
+    expectInternalFeedInEffect()
   })
 
-  it('refuses a pinned official build, even through a direct IPC call', async () => {
-    const { setupAutoUpdater, checkForUpdatesFromMenu } = await loadUpdaterModule()
-    setupAutoUpdater(updaterMainWindow(vi.fn()), {
-      getLastUpdateCheckAt: () => JUST_CHECKED_AT,
-      internalUpdateFeedUrl: INTERNAL_FEED
-    })
+  it.each([
+    ['picked in the window', { channel: 'stable' as const, targetTag: 'v1.4.300' }],
+    ['asked for by a paired device', { targetTag: 'v1.4.300' }]
+  ])('refuses an exact official build %s', async (_who, request) => {
+    const { setupAutoUpdater, checkForUpdatesFromMenu, getUpdateStatus } = await loadUpdaterModule()
+    setupAutoUpdater(updaterMainWindow(vi.fn()), internalBuild(JUST_CHECKED_AT))
 
-    checkForUpdatesFromMenu({ channel: 'stable', targetTag: 'v1.4.300' })
+    checkForUpdatesFromMenu(request)
+    expect(getUpdateStatus()).toEqual({ state: 'not-available', userInitiated: true })
     await nextEventLoopTurn()
 
     expect(autoUpdaterMock.checkForUpdates).not.toHaveBeenCalled()
-    expectOnlyInternalFeed()
+    expectInternalFeedInEffect()
   })
 
   it('keeps the official feed when the build has no internal folder', async () => {
@@ -118,10 +118,7 @@ describe('updater internal feed (fork)', () => {
       setupAutoUpdater(updaterMainWindow(vi.fn()), { getLastUpdateCheckAt: () => JUST_CHECKED_AT })
       expect(setUserDefault).not.toHaveBeenCalled()
 
-      setupAutoUpdater(updaterMainWindow(vi.fn()), {
-        getLastUpdateCheckAt: () => JUST_CHECKED_AT,
-        internalUpdateFeedUrl: INTERNAL_FEED
-      })
+      setupAutoUpdater(updaterMainWindow(vi.fn()), internalBuild(JUST_CHECKED_AT))
       expect(setUserDefault).toHaveBeenCalledWith(
         'SquirrelMacEnableDirectContentsWrite',
         'boolean',

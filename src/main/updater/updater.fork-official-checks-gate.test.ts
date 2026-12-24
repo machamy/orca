@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ForkUpdaterOptions } from './lifecycle/fork-updater-options'
+import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
 import { loadUpdaterModule, warmUpdaterModule } from './testing/updater-test-module-loader'
 import { updaterMainWindow } from './testing/updater-test-main-window'
 
@@ -25,6 +27,10 @@ vi.mock('../local-builds/local-build-feed-server', () => moduleFactories.localBu
 
 warmUpdaterModule()
 
+function neverChecked(checksOn: boolean): UpdaterSetupOptions & ForkUpdaterOptions {
+  return { getLastUpdateCheckAt: () => null, isAutomaticUpdateCheckEnabled: () => checksOn }
+}
+
 // Fork: a fork build reads as older than the same upstream release, so automatic checks are gated.
 describe('updater automatic-check gate (fork)', () => {
   beforeEach(() => {
@@ -34,10 +40,7 @@ describe('updater automatic-check gate (fork)', () => {
 
   it('skips startup, timer and focus checks while the gate is off', async () => {
     const { setupAutoUpdater } = await loadUpdaterModule()
-    setupAutoUpdater(updaterMainWindow(vi.fn()), {
-      getLastUpdateCheckAt: () => null,
-      isAutomaticUpdateCheckEnabled: () => false
-    })
+    setupAutoUpdater(updaterMainWindow(vi.fn()), neverChecked(false))
 
     await vi.advanceTimersByTimeAsync(48 * 60 * 60 * 1000)
     const focus = appMock.on.mock.calls.find(([event]) => event === 'browser-window-focus')?.[1]
@@ -48,10 +51,7 @@ describe('updater automatic-check gate (fork)', () => {
 
   it('still runs an explicit Check for Updates while the gate is off', async () => {
     const { setupAutoUpdater, checkForUpdatesFromMenu } = await loadUpdaterModule()
-    setupAutoUpdater(updaterMainWindow(vi.fn()), {
-      getLastUpdateCheckAt: () => null,
-      isAutomaticUpdateCheckEnabled: () => false
-    })
+    setupAutoUpdater(updaterMainWindow(vi.fn()), neverChecked(false))
 
     checkForUpdatesFromMenu()
 
@@ -62,10 +62,7 @@ describe('updater automatic-check gate (fork)', () => {
 
   it('checks at startup once the gate is on', async () => {
     const { setupAutoUpdater } = await loadUpdaterModule()
-    setupAutoUpdater(updaterMainWindow(vi.fn()), {
-      getLastUpdateCheckAt: () => null,
-      isAutomaticUpdateCheckEnabled: () => true
-    })
+    setupAutoUpdater(updaterMainWindow(vi.fn()), neverChecked(true))
 
     await vi.waitFor(() => {
       expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(1)
