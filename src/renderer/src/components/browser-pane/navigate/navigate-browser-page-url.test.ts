@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navigateBrowserPageToUrl } from './navigate-browser-page-url'
+import { readerOnBrowserPage } from './browser-page.test-fixture'
 import type { MutableRefObject } from 'react'
 
 type PathStat = { isDirectory: boolean; escapesWorktree: boolean }
@@ -32,9 +33,7 @@ vi.mock('@/store', () => ({
   useAppStore: {
     getState: () => ({
       settings: {},
-      activeWorktreeId: 'wt-1',
-      activeTabTypeByWorktree: { 'wt-1': 'browser' },
-      activeBrowserTabIdByWorktree: { 'wt-1': 'workspace-1' },
+      ...readerOnBrowserPage({ pageId: 'tab-1' }),
       allWorktrees: () => [{ id: 'wt-1', path: '/repo' }],
       ensureWorktreeRootGroup: () => 'group-1',
       // Page fixture: the handoff bails when the navigating page is gone from the store.

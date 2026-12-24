@@ -16,3 +16,23 @@ export function browserPageFixture(
     ...overrides
   }
 }
+
+/** The store fields that put one browser page in front of the reader. */
+export function readerOnBrowserPage({
+  worktreeId = 'wt-1',
+  workspaceId = 'workspace-1',
+  pageId = 'page-1'
+} = {}) {
+  return {
+    activeWorktreeId: worktreeId,
+    activeGroupIdByWorktree: { [worktreeId]: 'group-1' },
+    groupsByWorktree: { [worktreeId]: [{ id: 'group-1', activeTabId: 'browser-tab' }] },
+    unifiedTabsByWorktree: {
+      [worktreeId]: [
+        { id: 'browser-tab', contentType: 'browser', entityId: workspaceId },
+        { id: 'terminal-tab', contentType: 'terminal', entityId: 'terminal-1' }
+      ]
+    },
+    browserTabsByWorktree: { [worktreeId]: [{ id: workspaceId, activePageId: pageId }] }
+  }
+}

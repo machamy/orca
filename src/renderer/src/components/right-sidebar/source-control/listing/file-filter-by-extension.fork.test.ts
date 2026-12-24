@@ -59,11 +59,18 @@ describe('filterSourceControlPathEntries', () => {
     ])
   })
 
-  it('finds dotted folders and files by the start of their name', () => {
+  it('finds dotted folders and files by their name', () => {
     const changes = ['.github/workflows/ci.yml', 'app/.env.local', 'src/github.ts', 'src/env.ts']
 
     expect(paths('.github', changes)).toEqual(['.github/workflows/ci.yml'])
     expect(paths('.env', changes)).toEqual(['app/.env.local'])
+  })
+
+  it('keeps dotted names that only begin like the extension out of the list', () => {
+    const changes = ['src/main.c', '.claude/settings.json', '.config/tool.toml', '.cspell.json']
+
+    expect(paths('.c', changes)).toEqual(['src/main.c'])
+    expect(paths('*.cs', changes)).toEqual([])
   })
 
   it('ORs several extensions — the AI-review view', () => {

@@ -1,10 +1,21 @@
-import { describe, expect, it, vi } from 'vitest'
+import { tmpdir } from 'node:os'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 
 vi.mock('../../../runtime/agent-session/environment/structured-agent-shell-environment', () => ({
   hostShellEnvironment: async () => ({})
 }))
 
+import { shutdownNotebookKernelsUnder } from '../../../notebook/running-notebook-kernels'
+import {
+  HOST_TEST_LOCATION,
+  HOST_TEST_NOW,
+  HOST_TEST_SESSION
+} from '../host/testing/structured-agent-session-host-test-data.test-fixture'
+import {
+  createQueuedMessageTestRig,
+  type QueuedMessageTestRig
+} from '../host/testing/structured-agent-session-queued-message-rig.test-fixture'
 import {
   runStructuredAgentSessionShellCommand,
   type StructuredShellCommandDeps
@@ -12,16 +23,28 @@ import {
 
 type SendParams = Parameters<StructuredShellCommandDeps['host']['send']>[1]
 
+const CLEAN: ProcessResult = {
+  stdout: 'clean\n',
+  stderr: '',
+  code: 0,
+  signal: null,
+  timedOut: false
+}
+
 function harness(startsTurn: boolean) {
   const send = vi.fn(async (_caller: unknown, _params: SendParams) => ({ ok: true as const }))
   const appendItem = vi.fn(async () => undefined)
-  const hasSession = vi.fn(() => true)
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the !cmd turn reads only the record, conversation fence, journal append and send.
   const host = {
     deps: {
       store: {
-        getRecord: () => ({ launchDirectory: '/repo', lease: { runtimeFence: 7 } }),
-        getConversation: () => ({ currentFence: 3 })
+        getRecord: () => ({
+          launchDirectory: '/repo',
+          lease: { runtimeFence: 7 },
+          location: HOST_TEST_LOCATION
+        }),
+        getConversation: () => ({ currentFence: 3 }),
+        isSessionExplicitlyClosed: () => false
       },
       logger: { warn: vi.fn() }
     },
@@ -31,18 +54,56 @@ function harness(startsTurn: boolean) {
         reads: { newestTurn: async () => null, pendingSubmissions: async () => [] }
       }
     }),
-    send,
-    hasSession
+    send
   } as unknown as StructuredShellCommandDeps['host']
-  const run = vi.fn(async (): Promise<ProcessResult> => ({
-    stdout: 'clean\n',
-    stderr: '',
-    code: 0,
-    signal: null,
-    timedOut: false
-  }))
-  const deps: StructuredShellCommandDeps = { host, startsTurn, run }
-  return { deps, send, appendItem, hasSession }
+  const deps: StructuredShellCommandDeps = { host, startsTurn, run: async () => CLEAN }
+  return { deps, send, appendItem }
+}
+
+/** Runs a command in an open chat of the real host, and returns what it sent once `meanwhile` is over. */
+async function sentAfter(
+  meanwhile: (chat: {
+    rig: QueuedMessageTestRig
+    clock: { now: number }
+    lists: { teammate: boolean; asleep: boolean }
+  }) => Promise<unknown>,
+  { teammate = false, asleep = false } = {}
+) {
+  const clock = { now: HOST_TEST_NOW }
+  const lists = { teammate, asleep: false }
+  const rig = await createQueuedMessageTestRig({
+    restartable: true,
+    now: () => clock.now,
+    idleSweep: { intervalMs: 1_000_000_000 },
+    usageLimitAutoContinue: {
+      isEnabled: () => false,
+      subscribe: () => () => {},
+      isWorkspaceAsleep: () => lists.asleep
+    },
+    hostDeps: {
+      resolveWorkspacePath: async () => tmpdir(),
+      teammateListsChat: () => lists.teammate
+    }
+  })
+  onTestFinished(() => rig.dispose())
+  await rig.store.setSessionTabVisibility(HOST_TEST_SESSION, !teammate)
+  await rig.store.backfillBackgroundSessions(() => false)
+  await rig.settleAccepted(await rig.workingSend(), 'one')
+  lists.asleep = asleep
+  const send = vi.spyOn(rig.host, 'send')
+  await runStructuredAgentSessionShellCommand(
+    {
+      host: rig.host,
+      startsTurn: true,
+      run: async () => {
+        await meanwhile({ rig, clock, lists })
+        return CLEAN
+      }
+    },
+    HOST_TEST_SESSION,
+    'npm test'
+  )
+  return Promise.all(send.mock.results.map(({ value }) => value))
 }
 
 describe('a !cmd turn', () => {
@@ -75,11 +136,67 @@ describe('a !cmd turn', () => {
     })
   })
 
-  it('keeps the output but starts no agent in a chat closed meanwhile', async () => {
-    const { deps, send, appendItem, hasSession } = harness(true)
-    hasSession.mockReturnValue(false)
-    await runStructuredAgentSessionShellCommand(deps, 's1', 'git status')
-    expect(appendItem).toHaveBeenCalledTimes(1)
+  it('starts the agent of an open chat again when it came to rest meanwhile', async () => {
+    const sent = await sentAfter(async ({ rig, clock }) => {
+      clock.now += 31 * 60_000
+      await rig.host.collaboratorsForTests().lifetime.idleSweep.tick()
+      expect(rig.host.hasSession(HOST_TEST_SESSION)).toBe(false)
+    })
+    expect(sent).toMatchObject([{ ok: true }])
+  })
+
+  it('starts no agent in a chat closed meanwhile', async () => {
+    const sent = await sentAfter(async ({ rig }) => {
+      await rig.host.setSessionTabVisibility(HOST_TEST_SESSION, false)
+      await rig.host.close(HOST_TEST_SESSION, 'user-close')
+    })
+    expect(sent).toEqual([])
+  })
+
+  it('starts no agent in a workspace put to sleep meanwhile, or being put to sleep', async () => {
+    const asleep = await sentAfter(({ rig }) =>
+      rig.host.sleepWorkspace(HOST_TEST_LOCATION.workspaceId, true)
+    )
+    expect(asleep).toEqual([])
+    const fallingAsleep = await sentAfter(async ({ lists }) => {
+      lists.asleep = true
+    })
+    expect(fallingAsleep).toEqual([])
+  })
+
+  it('answers a command typed into a chat that was asleep already', async () => {
+    const sent = await sentAfter(async () => {}, { asleep: true })
+    expect(sent).toMatchObject([{ ok: true }])
+  })
+
+  it("goes by a teammate's own list for a chat that only it holds", async () => {
+    const open = await sentAfter(async () => {}, { teammate: true })
+    expect(open).toMatchObject([{ ok: true }])
+    const closed = await sentAfter(
+      async ({ lists }) => {
+        lists.teammate = false
+      },
+      { teammate: true }
+    )
+    expect(closed).toEqual([])
+  })
+
+  it('stops, and starts no agent, when the workspace it runs in is deleted', async () => {
+    const { deps, send } = harness(true)
+    const run = vi.fn<NonNullable<StructuredShellCommandDeps['run']>>(
+      ({ signal }) =>
+        new Promise((resolve) => {
+          signal?.addEventListener('abort', () =>
+            resolve({ stdout: '', stderr: '', code: null, signal: 'SIGTERM', timedOut: false })
+          )
+        })
+    )
+    const result = runStructuredAgentSessionShellCommand({ ...deps, run }, 's1', 'npm install')
+    await vi.waitFor(() => expect(run).toHaveBeenCalled())
+
+    await shutdownNotebookKernelsUnder('/repo')
+
+    await expect(result).resolves.toEqual({ ok: true })
     expect(send).not.toHaveBeenCalled()
   })
 

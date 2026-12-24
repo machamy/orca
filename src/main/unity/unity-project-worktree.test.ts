@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -12,8 +13,9 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cloneWorktreePathWithApfs } from '../ipc/worktrees/linked-paths/worktree-apfs-clone'
 import { applyUnityWorktreeTint } from './unity-worktree-tint-apply'
 import { autoSeedUnityCacheAfterWorktreeCreate } from './unity-auto-seed'
 import {
@@ -23,6 +25,8 @@ import {
   seedUnityWorktreeCache,
   unityEditorBinaryPath
 } from './unity-project-worktree'
+
+vi.mock('../ipc/worktrees/linked-paths/worktree-apfs-clone', { spy: true })
 
 const roots: string[] = []
 
@@ -218,14 +222,20 @@ describe('while the copy runs', () => {
     return async () => (++probes === probe ? act() : undefined) ?? ''
   }
 
-  it('gives the workspace its own Library when the source links to one', async () => {
-    const { source, worktree } = seedable()
+  function linkedSource(): { source: string; worktree: string; elsewhere: string } {
     const elsewhere = join(makeDir(), 'Library')
     mkdirSync(elsewhere)
     writeFileSync(join(elsewhere, 'ArtifactDB'), 'source db')
     writeFileSync(join(elsewhere, 'EditorInstance.json'), '{}')
+    const { source, worktree } = seedable()
     rmSync(join(source, 'Library'), { recursive: true })
     symlinkSync(elsewhere, join(source, 'Library'))
+    return { source, worktree, elsewhere }
+  }
+
+  it('gives the workspace its own Library when the source links to one', async () => {
+    const { source, worktree, elsewhere } = linkedSource()
+    symlinkSync(join(worktree, 'gone'), join(worktree, 'Library'))
 
     const result = await seedUnityWorktreeCache({
       worktreePath: worktree,
@@ -235,8 +245,22 @@ describe('while the copy runs', () => {
     writeFileSync(join(worktree, 'Library', 'ArtifactDB'), 'workspace db')
 
     expect(result).toEqual({ seeded: true })
+    // The helper that packaged builds copy with takes a link as it is.
+    expect(vi.mocked(cloneWorktreePathWithApfs).mock.lastCall?.[0]).toBe(realpathSync(elsewhere))
     expect(readFileSync(join(elsewhere, 'ArtifactDB'), 'utf-8')).toBe('source db')
     expect(existsSync(join(elsewhere, 'EditorInstance.json'))).toBe(true)
+  })
+
+  it('copies no linked Library while the editor of its own project runs', async () => {
+    const { source, worktree, elsewhere } = linkedSource()
+
+    const result = await seedUnityWorktreeCache({
+      worktreePath: worktree,
+      sourcePath: source,
+      listProcessCommands: async () => `Unity -projectPath ${dirname(realpathSync(elsewhere))}\n`
+    })
+
+    expect(result).toEqual({ seeded: false, reason: 'source_editor_running' })
   })
 
   it.each([

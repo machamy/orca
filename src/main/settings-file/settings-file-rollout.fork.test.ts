@@ -9,8 +9,10 @@ it('keeps settings out of the file that official Orca shares unless a machine as
   setAppEnvironment({ ...getAppEnvironment(), getVersion: () => '1.4.321-machamy.40.local' })
   const store = { getSettings: () => getDefaultSettings('/unused') }
 
-  vi.stubEnv('ORCA_SETTINGS_FILE', undefined)
-  expect(await settingsFileEnabled(store)).toBe(false)
+  for (const value of [undefined, '', 'false']) {
+    vi.stubEnv('ORCA_SETTINGS_FILE', value)
+    expect(await settingsFileEnabled(store)).toBe(false)
+  }
 
   vi.stubEnv('ORCA_SETTINGS_FILE', '1')
   expect(await settingsFileEnabled(store)).toBe(true)

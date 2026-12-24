@@ -80,6 +80,50 @@ test('markdown opened in the embedded browser hands off to the editor', async ({
   }
 })
 
+test('markdown an agent opens behind the reader waits for them to come to its tab', async ({
+  orcaPage: page
+}) => {
+  await waitForSessionReady(page)
+  await waitForActiveWorktree(page)
+  const worktreeId = await getActiveWorktreeId(page)
+  if (!worktreeId) {
+    throw new Error('no active worktree')
+  }
+  expect(await getActiveTabType(page)).toBe('terminal')
+
+  const fixture = writeMarkdownFixture()
+  try {
+    const browserTabId = await page.evaluate(
+      ({ targetWorktreeId, fileUrl }) =>
+        window.__store!.getState().createBrowserTab(targetWorktreeId, fileUrl, { activate: false })
+          .id,
+      { targetWorktreeId: worktreeId, fileUrl: `file://${fixture.path}` }
+    )
+    // Its raw text is up behind the terminal, where the reader still is.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate((workspaceId) => {
+            const state = window.__store!.getState()
+            const loading = state.browserPagesByWorkspace[workspaceId]?.[0]?.loading
+            return { loading, view: state.activeTabType }
+          }, browserTabId),
+        { timeout: 15_000 }
+      )
+      .toEqual({ loading: false, view: 'terminal' })
+
+    await page.locator(`[data-tab-id="${browserTabId}"]`).click()
+
+    await expect.poll(async () => getActiveTabType(page), { timeout: 15_000 }).toBe('editor')
+    const strayBrowserUrls = await page.evaluate(() =>
+      JSON.stringify(window.__store?.getState().browserPagesByWorkspace ?? {})
+    )
+    expect(strayBrowserUrls).not.toContain('release-note.md')
+  } finally {
+    fixture.cleanup()
+  }
+})
+
 // Mirror FLOATING_TERMINAL_WORKTREE_ID without loading renderer/shared modules into Playwright.
 const FLOATING_WORKTREE_ID = 'global-floating-terminal'
 

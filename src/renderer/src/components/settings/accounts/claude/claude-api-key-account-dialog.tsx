@@ -59,7 +59,7 @@ export function ClaudeApiKeyAccountDialog({
           <DialogDescription>
             {forkT(
               'accounts.claude.apiKey.description',
-              'Paste an Anthropic API key or a token from `claude setup-token`. An API key bills its Console organization and stays in this device’s keychain. An OAuth token uses its Claude subscription and is saved in this account’s own Claude settings file, readable only by you.'
+              'Paste an Anthropic API key or a token from `claude setup-token`. An API key bills its Console organization, and an OAuth token uses its Claude subscription. Both stay on this device: a Mac keeps the key in its keychain, and anything else goes into a file that only you can read.'
             )}
           </DialogDescription>
         </DialogHeader>

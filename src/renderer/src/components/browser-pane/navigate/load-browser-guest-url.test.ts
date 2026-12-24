@@ -7,7 +7,8 @@ import {
   loadBrowserGuestUrl
 } from './load-browser-guest-url'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
-import { browserPageFixture } from './browser-page.test-fixture'
+import { browserPageFixture, readerOnBrowserPage } from './browser-page.test-fixture'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { makeFolderWorkspace } from '../../sidebar/workspace-creation/folder/folder-workspace-composer-submit-fixtures'
 import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
@@ -37,9 +38,8 @@ let repos: Repo[] = []
 let folderWorkspaces: FolderWorkspace[] = []
 let projectGroups: { id: string }[] = []
 let settings: { browserMarkdownEditorHandoff?: boolean; markdownDefaultViewMode?: string } = {}
-let activeWorktreeId: string | null = 'wt-1'
-let activeTabType = 'browser'
-let activeBrowserTabId = 'workspace-1'
+let reader = readerOnBrowserPage()
+const storeListeners = new Set<() => void>()
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
   statUserOpenedPath: (...args: unknown[]) => statUserOpenedPath(...args)
@@ -75,6 +75,10 @@ vi.mock('@/components/editor/markdown/render-mode/markdown-rich-mode', () => ({
 
 vi.mock('@/store', () => ({
   useAppStore: {
+    subscribe: (listener: () => void) => {
+      storeListeners.add(listener)
+      return () => storeListeners.delete(listener)
+    },
     getState: () => ({
       settings,
       allWorktrees: () => [{ id: 'wt-1', path: '/workspace/sample-project' }],
@@ -85,9 +89,7 @@ vi.mock('@/store', () => ({
       worktreesByRepo: {},
       folderWorkspaces,
       projectGroups,
-      activeWorktreeId,
-      activeTabTypeByWorktree: { [String(activeWorktreeId)]: activeTabType },
-      activeBrowserTabIdByWorktree: { [String(activeWorktreeId)]: activeBrowserTabId },
+      ...reader,
       setActiveTabType,
       openFile,
       openMarkdownPreview,
@@ -144,9 +146,8 @@ describe('loadBrowserGuestUrl', () => {
     projectGroups = []
     settings = {}
     workspaceRuntimeEnvironmentId = null
-    activeWorktreeId = 'wt-1'
-    activeTabType = 'browser'
-    activeBrowserTabId = 'workspace-1'
+    reader = readerOnBrowserPage()
+    storeListeners.clear()
   })
 
   it('hands a markdown file:// document to the editor instead of the guest', async () => {
@@ -330,7 +331,7 @@ describe('loadBrowserGuestUrl', () => {
         connectionId: 'conn-9'
       })
     ]
-    activeWorktreeId = 'folder:fw-1'
+    reader = readerOnBrowserPage({ worktreeId: 'folder:fw-1' })
 
     const local = load('file:///workspace/sample-project/docs/guide.md', 'folder:fw-1')
     await vi.waitFor(() => expect(openFile).toHaveBeenCalled())
@@ -348,7 +349,7 @@ describe('loadBrowserGuestUrl', () => {
     folderWorkspaces = [folderWorkspaceFixture()]
     projectGroups = [{ id: 'pg-1' }]
     repos = [localRepoFixture({ id: 'repo-local' })]
-    activeWorktreeId = 'folder:fw-1'
+    reader = readerOnBrowserPage({ worktreeId: 'folder:fw-1' })
 
     load('file:///workspace/sample-project/docs/guide.md', 'folder:fw-1')
 
@@ -564,7 +565,7 @@ describe('loadBrowserGuestUrl', () => {
     const { loaded } = load('file:///workspace/sample-project/docs/guide.md')
 
     await vi.waitFor(() => expect(releaseStat).toBeTypeOf('function'))
-    activeWorktreeId = 'wt-2'
+    reader.activeWorktreeId = 'wt-2'
     releaseStat({ isDirectory: false, escapesWorktree: false })
     await settle()
 
@@ -578,19 +579,99 @@ describe('loadBrowserGuestUrl', () => {
     expect(setBrowserPageUrl).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['a terminal', 'terminal', 'workspace-1'],
-    ['another browser tab', 'browser', 'workspace-2']
-  ])('leaves the view alone while the person is on %s', async (_place, tabType, browserTabId) => {
-    activeTabType = tabType
-    activeBrowserTabId = browserTabId
+  describe('a page the reader is not on', () => {
+    const URL = 'file:///workspace/sample-project/docs/guide.md'
+    const inTerminal = {
+      ...readerOnBrowserPage(),
+      groupsByWorktree: { 'wt-1': [{ id: 'group-1', activeTabId: 'terminal-tab' }] }
+    }
 
-    const { loaded } = load('file:///workspace/sample-project/docs/guide.md')
+    function readerGoesTo(place: typeof reader): void {
+      reader = place
+      for (const listener of storeListeners) {
+        listener()
+      }
+    }
+
+    beforeEach(() => {
+      browserPagesByWorkspace = { 'workspace-1': [page(URL)] }
+    })
+
+    it.each([
+      ['in a terminal of the same group', inTerminal],
+      [
+        'in the other half of a split',
+        {
+          ...readerOnBrowserPage(),
+          activeGroupIdByWorktree: { 'wt-1': 'group-2' },
+          groupsByWorktree: {
+            'wt-1': [
+              { id: 'group-1', activeTabId: 'browser-tab' },
+              { id: 'group-2', activeTabId: 'terminal-tab' }
+            ]
+          }
+        }
+      ],
+      ['on another page of the same browser tab', readerOnBrowserPage({ pageId: 'page-2' })],
+      ['in another workspace', { ...readerOnBrowserPage(), activeWorktreeId: 'wt-2' }]
+    ])('opens in the editor only once the reader, %s, comes to it', async (_place, elsewhere) => {
+      reader = elsewhere
+      const { loaded } = load(URL)
+      await settle()
+
+      expect(loaded).toEqual([URL])
+      expect(openFile).not.toHaveBeenCalled()
+      expect(setActiveTabType).not.toHaveBeenCalled()
+
+      readerGoesTo(readerOnBrowserPage())
+      await settle()
+
+      expect(openFile).toHaveBeenCalledOnce()
+      expect(setBrowserPageUrl).toHaveBeenCalledWith('page-1', ORCA_BROWSER_BLANK_URL)
+      expect(storeListeners.size).toBe(0)
+    })
+
+    it.each([
+      ['shows another address', [page('https://example.com/')]],
+      ['is closed', []]
+    ])('is forgotten once it %s', async (_change, pages) => {
+      reader = inTerminal
+      load(URL)
+      await settle()
+
+      browserPagesByWorkspace = { 'workspace-1': pages }
+      readerGoesTo(readerOnBrowserPage())
+      await settle()
+
+      expect(openFile).not.toHaveBeenCalled()
+      expect(storeListeners.size).toBe(0)
+    })
+
+    it('waits once however often it loads', async () => {
+      reader = inTerminal
+      load(URL)
+      await settle()
+      load(URL)
+      await settle()
+
+      expect(storeListeners.size).toBe(1)
+    })
+  })
+
+  it('follows the floating panel whichever workspace is active', async () => {
+    reader = {
+      ...readerOnBrowserPage({ worktreeId: FLOATING_TERMINAL_WORKTREE_ID }),
+      activeWorktreeId: 'wt-1'
+    }
+
+    const { loaded } = load(
+      'file:///workspace/sample-project/docs/guide.md',
+      FLOATING_TERMINAL_WORKTREE_ID
+    )
     await settle()
 
-    expect(loaded).toEqual(['file:///workspace/sample-project/docs/guide.md'])
-    expect(openFile).not.toHaveBeenCalled()
-    expect(setActiveTabType).not.toHaveBeenCalled()
+    expect(openFile).toHaveBeenCalledOnce()
+    expect(loaded).not.toContain('file:///workspace/sample-project/docs/guide.md')
   })
 
   it('does not grow the fence registry from navigation events on unprobed pages', () => {

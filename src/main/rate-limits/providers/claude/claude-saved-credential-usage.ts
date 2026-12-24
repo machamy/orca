@@ -23,6 +23,7 @@ export function savedCredentialUsage(
       })
     : makeClaudeUsageResult('error', 'Claude usage updates the next time Claude runs.', {
         ...metadata,
-        failureKind: 'missing-scope'
+        // Only a running Claude reports a pasted token's usage, as with a login only Claude can renew.
+        failureKind: 'stale-token'
       })
 }

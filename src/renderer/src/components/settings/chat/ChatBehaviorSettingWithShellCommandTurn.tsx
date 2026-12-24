@@ -6,13 +6,11 @@ import { NativeChatShellCommandTurnSetting } from './NativeChatShellCommandTurnS
 export function ChatBehaviorSetting(
   props: React.ComponentProps<typeof UpstreamChatBehaviorSetting>
 ): React.JSX.Element {
-  const { settings, updateSettings, hostScope, forceVisible } = props
-  // Each computer obeys its own copy of the setting, and this row writes only this one's.
-  const reachesItsChats = hostScope.target.kind === 'local' && !isWebClientLocation()
+  const { settings, updateSettings, forceVisible } = props
   return (
     <>
       <UpstreamChatBehaviorSetting {...props} />
-      {reachesItsChats && (
+      {!isWebClientLocation() && (
         <NativeChatShellCommandTurnSetting
           settings={settings}
           updateSettings={updateSettings}

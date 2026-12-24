@@ -6,6 +6,9 @@ import { getBrowserMarkdownHandoffSearchEntry } from './browser-markdown-handoff
 /** The setting needs a team id in the app's signature, and the fork's own certificate has none. */
 export const canKeepMacTerminalHostIdentity = !IS_FORK_DESKTOP_BUILD
 
+/** No release carries that runtime under our version. */
+export const canDownloadBunAotRuntime = !IS_FORK_DESKTOP_BUILD
+
 export function getForkExperimentalSearchEntries(): Record<
   'browserMarkdownHandoff' | 'agentModelBadge',
   SettingsSearchEntry

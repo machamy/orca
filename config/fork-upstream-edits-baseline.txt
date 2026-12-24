@@ -20,6 +20,7 @@
 3 src/main/claude-accounts/sign-in/claude-account-folder.ts
 3 src/main/claude/hook-service.ts
 1 src/main/index.ts
+6 src/main/ipc/runtime-environments/connectivity/remote-server-updater-policy-gate.ts
 3 src/main/native-chat/agent-session-journal/journal-storage-bot-schema.ts
 2 src/main/native-chat/agent-session-wire/delivery/structured-agent-session-handover.ts
 4 src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-unsent-codex.test.ts
@@ -61,11 +62,10 @@
 2 src/renderer/src/components/native-chat/usage/native-chat-usage-limit-auto-continue-setting.ts
 2 src/renderer/src/components/right-sidebar/source-control/listing/use-file-projection.ts
 3 src/renderer/src/components/right-sidebar/source-control/panel/file-filter-controls.tsx
-2 src/renderer/src/components/settings/accounts/account-directory.tsx
-3 src/renderer/src/components/settings/accounts/account-switching-behavior.tsx
+3 src/renderer/src/components/settings/accounts/account-directory.tsx
 9 src/renderer/src/components/settings/accounts/claude/accounts-pane-claude-account-row.tsx # one import, and one line for the usage cell and the buttons, which do not know the account
 3 src/renderer/src/components/settings/advanced/ExperimentalPane.tsx
-9 src/renderer/src/components/settings/advanced/experimental-search.ts # one import, our two entries, and a switch that our certificate cannot support
+12 src/renderer/src/components/settings/advanced/experimental-search.ts # one import, our two entries, and two settings that cannot work in our builds
 2 src/renderer/src/components/settings/chat/ChatSettingsSection.tsx
 4 src/renderer/src/components/settings/editor/MarkdownDefaultViewSetting.tsx
 2 src/renderer/src/components/settings/editor/general-editor-search.ts

@@ -62,10 +62,11 @@ export class ForkUpdater extends UpdaterSetup {
     return INTERNAL_UPDATE_FEED_URL ? [] : super.listAvailableReleaseBuilds(channel, options)
   }
 
-  // An unattended install would put official Orca over the fork.
+  // An unattended install would put official Orca over the fork; the notify switch alone turns checks off.
   protected override getEffectiveAutomaticUpdateMode(): AutomaticUpdateMode {
-    const mode = super.getEffectiveAutomaticUpdateMode()
-    return mode === 'auto' && !INTERNAL_UPDATE_FEED_URL ? 'notify' : mode
+    return INTERNAL_UPDATE_FEED_URL || this.isTeamUpdatesDisabled()
+      ? super.getEffectiveAutomaticUpdateMode()
+      : 'notify'
   }
 
   // A required update installs without asking, and on a public build that is official Orca.

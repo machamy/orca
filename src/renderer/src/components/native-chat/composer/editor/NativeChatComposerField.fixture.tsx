@@ -1,17 +1,18 @@
 import { useRef } from 'react'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
+import { structuredAgentSessionDraftScopeKey } from '../../drafts/native-chat-draft-scope'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import { NativeChatComposerField } from './NativeChatComposerFieldWithShellMode'
 
 const noop = (): void => {}
 
-function Composer({ draft, shellCommands }: { draft: string; shellCommands: boolean }) {
+function Composer({ draft }: { draft: string }) {
   const textareaRef = useRef<NativeChatComposerInput | null>(null)
   const imeEnterGesture = useImeEnterGestureOwnership()
   return (
     <NativeChatComposerField
-      draftScopeKey={`fixture:${draft}`}
+      draftScopeKey={structuredAgentSessionDraftScopeKey('fixture')}
       textareaRef={textareaRef}
       draft={draft}
       disabled={false}
@@ -47,7 +48,6 @@ function Composer({ draft, shellCommands }: { draft: string; shellCommands: bool
       onSend={noop}
       sessionOptionsSurface={null}
       sessionOptionsSnapshot={[]}
-      numberImages={shellCommands}
     />
   )
 }
@@ -55,10 +55,10 @@ function Composer({ draft, shellCommands }: { draft: string; shellCommands: bool
 /** Fork: a `!` draft in a structured chat shows shell mode. */
 export const shellCommand = defineFixture({
   width: 640,
-  render: () => <Composer draft="!git status" shellCommands />
+  render: () => <Composer draft="!git status" />
 })
 
 export const plainMessage = defineFixture({
   width: 640,
-  render: () => <Composer draft="git status 보여줘" shellCommands />
+  render: () => <Composer draft="git status 보여줘" />
 })

@@ -31,6 +31,19 @@ describe('dropInheritedPaneEnv', () => {
     })
   })
 
+  it('gives back the OpenCode folder of the user that the pane ran a copy of', () => {
+    const env: NodeJS.ProcessEnv = {
+      ORCA_PANE_KEY: 'pane',
+      OPENCODE_CONFIG_DIR: '/Users/me/orca/opencode-pane',
+      ORCA_OPENCODE_CONFIG_DIR: '/Users/me/orca/opencode-pane',
+      ORCA_OPENCODE_SOURCE_CONFIG_DIR: '/Users/me/opencode'
+    }
+
+    dropInheritedPaneEnv(env)
+
+    expect(env).toEqual({ OPENCODE_CONFIG_DIR: '/Users/me/opencode' })
+  })
+
   it('keeps a Claude home the user set outside any pane', () => {
     const env: NodeJS.ProcessEnv = { CLAUDE_CONFIG_DIR: '/Users/me/.claude-work' }
 

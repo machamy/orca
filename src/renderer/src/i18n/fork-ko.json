@@ -1,6 +1,6 @@
 {
   "accounts.claude.apiKey.add": "API 키·토큰 추가",
-  "accounts.claude.apiKey.description": "Anthropic API 키나 `claude setup-token` 으로 받은 토큰을 붙여넣으세요. API 키는 Console 조직에 청구되고 이 기기의 키체인에만 저장됩니다. OAuth 토큰은 그 Claude 구독을 쓰고, 이 계정 폴더의 Claude 설정 파일에 본인만 읽을 수 있게 저장됩니다.",
+  "accounts.claude.apiKey.description": "Anthropic API 키나 `claude setup-token` 으로 받은 토큰을 붙여넣으세요. API 키는 Console 조직에 청구되고, OAuth 토큰은 그 Claude 구독을 씁니다. 둘 다 이 기기에만 저장됩니다. Mac 에서는 키를 키체인에 넣고, 나머지는 본인만 읽을 수 있는 파일에 넣습니다.",
   "accounts.claude.apiKey.key": "API 키 또는 OAuth 토큰",
   "accounts.claude.apiKey.keyPlaceholder": "sk-ant-…",
   "accounts.claude.apiKey.label": "이름",

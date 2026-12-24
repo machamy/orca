@@ -209,6 +209,17 @@ it('looks for official releases on a public build only when asked', async () => 
   expect(feedsAtCheck).toEqual([officialFeed])
 })
 
+it('tells of official releases on a public build that once had updates turned off', async () => {
+  settings.officialUpdateChecks = true
+  offeredVersion = '1.0.61'
+  const updater = await startBuild(null, {
+    getLastUpdateCheckAt: () => null,
+    getAutomaticUpdateMode: () => 'off'
+  })
+
+  expect(updater.getUpdateStatus()).toMatchObject({ version: '1.0.61' })
+})
+
 describe.each<{ reason: string; options: UpdaterSetupOptions }>([
   { reason: 'set to install automatically', options: { getAutomaticUpdateMode: () => 'auto' } },
   {

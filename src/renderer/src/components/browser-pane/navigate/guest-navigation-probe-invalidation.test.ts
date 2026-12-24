@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadBrowserGuestUrl } from './load-browser-guest-url'
 import { createBrowserPageWebviewNavigationHandlers } from '../host-guest/lifecycle/browser-page-handoff-navigation-handlers'
-import { browserPageFixture } from './browser-page.test-fixture'
+import { browserPageFixture, readerOnBrowserPage } from './browser-page.test-fixture'
 import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 
 type PathStat = { isDirectory: boolean; escapesWorktree: boolean }
@@ -37,9 +37,7 @@ vi.mock('@/store', () => ({
   useAppStore: {
     getState: () => ({
       settings: {},
-      activeWorktreeId: 'wt-1',
-      activeTabTypeByWorktree: { 'wt-1': 'browser' },
-      activeBrowserTabIdByWorktree: { 'wt-1': 'workspace-1' },
+      ...readerOnBrowserPage(),
       allWorktrees: () => [{ id: 'wt-1', path: '/workspace/sample-project' }],
       ensureWorktreeRootGroup: () => 'group-1',
       browserPagesByWorkspace,

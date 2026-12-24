@@ -73,6 +73,24 @@ function recordUpstreamCommit(root, revision) {
   )
 }
 
+function readLedger(root) {
+  return readFileSync(path.join(root, EDITS_BASELINE_PATH), 'utf8')
+}
+
+// Before the shared check, whose advice for fewer lines is to accept them.
+function reportLostEdits(root, lines) {
+  const lost = diffCounts(lines, parseCountBaseline(readLedger(root))).shrunk
+  for (const { file, now, allowed } of lost) {
+    console.error(`${file}: ${now} of ${allowed} changed line(s) left.`)
+  }
+  if (lost.length > 0) {
+    console.error(
+      `A merge may have dropped them. Put them back; ${COMMAND} --prune accepts the loss or a renamed file.`
+    )
+  }
+  return lost.length > 0
+}
+
 export function main(root = process.cwd(), arg = undefined, revision = undefined) {
   if (arg === '--upstream') {
     recordUpstreamCommit(root, revision)
@@ -80,6 +98,9 @@ export function main(root = process.cwd(), arg = undefined, revision = undefined
   }
   const edits = collectUpstreamEdits(root)
   const lines = new Map([...edits].map(([file, edit]) => [file, edit.lines]))
+  if (arg !== '--prune' && reportLostEdits(root, lines)) {
+    return 1
+  }
   const status = runCountRatchet(
     {
       name: 'fork-upstream-edits',
@@ -96,19 +117,14 @@ export function main(root = process.cwd(), arg = undefined, revision = undefined
     root,
     arg
   )
-  const ledger = readFileSync(path.join(root, EDITS_BASELINE_PATH), 'utf8')
-  const lost = diffCounts(lines, parseCountBaseline(ledger)).shrunk
-  for (const { file, now, allowed } of lost) {
-    console.error(`${file}: ${now} changed line(s) left of ${allowed}. See the head of the ledger.`)
-  }
-  const reasons = parseCountNotes(ledger)
+  const reasons = parseCountNotes(readLedger(root))
   const unexplained = [...edits].filter(
     ([file, { places }]) => places > PLACES_WITHOUT_REASON && !reasons.has(file)
   )
   for (const [file, { places }] of unexplained) {
     console.error(`${file}: changed in ${places} places, and the ledger gives no reason.`)
   }
-  return status || (lost.length + unexplained.length > 0 ? 1 : 0)
+  return status || (unexplained.length > 0 ? 1 : 0)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

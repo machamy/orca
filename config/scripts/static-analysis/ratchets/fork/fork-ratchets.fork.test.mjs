@@ -97,6 +97,7 @@ describe('fork ratchets', () => {
   it('refuses a lost changed line until someone accepts it', () => {
     commit({ ...CONNECTED, ...baseline('2 src/main/app.ts', '2 src/main/index.ts') })
     expect(checkUpstreamEdits(root)).toBe(1)
+    expect(vi.mocked(console.error).mock.lastCall?.[0]).toContain('Put them back')
 
     expect(checkUpstreamEdits(root, '--prune')).toBe(0)
     expect(checkUpstreamEdits(root)).toBe(0)

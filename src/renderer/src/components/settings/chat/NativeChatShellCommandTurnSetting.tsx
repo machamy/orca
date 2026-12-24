@@ -33,6 +33,7 @@ export function NativeChatShellCommandTurnSetting({
         className="max-w-none"
       >
         <SettingsSwitchRow
+          setting="nativeChatShellCommandStartsTurn"
           label={entry.title}
           description={entry.description}
           checked={enabled}

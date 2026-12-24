@@ -136,7 +136,8 @@ export function getModelBadgeWrapperScript(innerPath: string): string {
     '      fi',
     '      if [ "$orca_badge_sig" != "$orca_badge_last" ]; then',
     '        printf \'%s\\n\' "$orca_badge_sig" >"$orca_badge_stamp" 2>/dev/null || :',
-    // Why stdin for the token: a process list shows arguments. A refused post is sent again.
+    // Why stdin for the token: a process list shows arguments. A refused post is sent again, after a
+    // pause: Claude goes on refreshing the line while Orca is closed.
     `        ( { printf 'header = "X-Orca-Agent-Hook-Token: %s"\\n' "$ORCA_AGENT_HOOK_TOKEN" |`,
     `          curl -fsS -K - -X POST "http://127.0.0.1:\${ORCA_AGENT_HOOK_PORT}${CLAUDE_STATUSLINE_PATHNAME}" \\`,
     '          --connect-timeout 0.5 --max-time 1.5 --noproxy "127.0.0.1" \\',
@@ -144,7 +145,7 @@ export function getModelBadgeWrapperScript(innerPath: string): string {
     '          --data-urlencode "paneKey=${ORCA_PANE_KEY}" \\',
     '          --data-urlencode "model=${orca_badge_model}" \\',
     '          --data-urlencode "effort=${orca_badge_effort}" ||',
-    '          rm -f "$orca_badge_stamp"; } >/dev/null 2>&1 & )',
+    '          { sleep 10; rm -f "$orca_badge_stamp"; }; } >/dev/null 2>&1 & )',
     '      fi',
     '    fi',
     '  fi',

@@ -8,9 +8,9 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { SettingsHostBadge, settingsHostSentenceName } from '../host-scope/SettingsHostBadge'
 import { useIsNarrowerThan } from '../../rail-page/use-is-narrower-than'
 import { useAddAccount } from './add-account'
-import { ClaudeApiKeyAddButton } from './claude/claude-api-key-add-button'
 import type { useAutomaticAccountSwitching } from './providers/AutomaticAccountSwitchingSetting'
-import { AccountSwitchingBehavior, ProviderSettings } from './account-switching-behavior'
+import { AccountSwitchingBehavior } from './account-switching-behavior'
+import { ProviderSettings } from './provider-settings-with-pasted-credentials'
 import { AccountQuery } from './account-filter'
 import { ProviderDirectory } from './account-provider'
 import { AccountRowActionButton } from './provider-account-list'
@@ -113,7 +113,6 @@ export function AccountDirectory({
     return (
       <>
         {provider === 'codex' ? codex.button : provider === 'claude' ? claude.button : null}
-        {provider === 'claude' && <ClaudeApiKeyAddButton model={model} />}
         <ProviderSettings provider={provider} model={model} />
       </>
     )

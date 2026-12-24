@@ -97,13 +97,20 @@ it('deletes a removed account key, but only once the account is gone', async () 
   expect(existsSync(keyFile)).toBe(false)
 })
 
-it('says so when a removed account leaves its key behind', async () => {
+it('says so when a removed account leaves its key behind, and tries again when asked', async () => {
   const { service, accountHome } = serviceWith([{ id: 'key', authMethod: 'api-key' }])
+  const keyFile = claudeApiKeyFile(accountHome('key'))
   // A folder in the key's place cannot be deleted as a file.
-  mkdirSync(claudeApiKeyFile(accountHome('key')))
+  mkdirSync(keyFile)
 
   await expect(service.removeAccount('key')).rejects.toThrow('could not be deleted')
   expect(service.listAccounts().accounts).toEqual([])
+
+  rmSync(keyFile, { recursive: true })
+  writeFileSync(keyFile, 'sk-ant-api03-orcaForkTestKey_000000000000')
+  expect((await service.removeAccount('key')).accounts).toEqual([])
+  expect(existsSync(keyFile)).toBe(false)
+  await expect(service.removeAccount('key')).rejects.toThrow('no longer exists')
 })
 
 it('lists pasted credentials in a form the phone accepts', async () => {

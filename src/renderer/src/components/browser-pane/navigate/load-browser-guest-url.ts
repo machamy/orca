@@ -15,12 +15,16 @@ import { normalizeMarkdownDefaultViewMode } from '../../../../../shared/editor/m
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
 import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import { getBrowserPageRuntimeEnvironmentId } from '../../../../../shared/browser/browser-page-runtime-owner'
 import {
   getEditorRenderedPathFromBrowserUrl,
   isBrowserMarkdownEditorHandoffEnabled
 } from '../describe-page/editor-rendered-browser-url'
+import {
+  isWorkspaceShown,
+  readerIsOnBrowserPage,
+  watchBrowserPageReader
+} from './browser-page-reader'
 
 export type LoadBrowserGuestUrlArgs = {
   url: string
@@ -53,19 +57,24 @@ export function browserGuestUrlProbeFenceCountForTests(): number {
 
 type AppStoreState = ReturnType<typeof useAppStore.getState>
 
-// The floating panel shows its own tabs whichever workspace is active.
-function handoffWorkspaceShown(worktreeId: string): boolean {
-  return isFloatingWorkspaceId(worktreeId) || useAppStore.getState().activeWorktreeId === worktreeId
+const readerWaitByPage = new Map<string, () => void>()
+
+function stopWaitingForReader(browserPageId: string): void {
+  readerWaitByPage.get(browserPageId)?.()
+  readerWaitByPage.delete(browserPageId)
 }
 
-// An agent's page can load behind, or beside, the tab the person is typing in.
-function readerIsOnBrowserPage(worktreeId: string, workspaceId: string): boolean {
-  const store = useAppStore.getState()
-  return (
-    handoffWorkspaceShown(worktreeId) &&
-    store.activeTabTypeByWorktree[worktreeId] === 'browser' &&
-    store.activeBrowserTabIdByWorktree[worktreeId] === workspaceId
-  )
+function offerWhenReaderComes(url: string, worktreeId: string, browserPageId: string): void {
+  const stop = watchBrowserPageReader(() => {
+    const page = findBrowserPage(useAppStore.getState(), browserPageId)
+    if (!page || normalizeForComparison(page.url) !== normalizeForComparison(url)) {
+      stopWaitingForReader(browserPageId)
+    } else if (readerIsOnBrowserPage(worktreeId, page)) {
+      // The raw text is loaded already, and the URL sync blanks the guest of a page taken over.
+      offerBrowserUrlToEditor(url, worktreeId, browserPageId, () => {})
+    }
+  })
+  readerWaitByPage.set(browserPageId, stop)
 }
 
 // Why: closed pages otherwise keep their fence forever; ids of live pages (and
@@ -110,9 +119,9 @@ function getWorkspaceRootPath(store: AppStoreState, worktreeId: string): string 
 
 /**
  * The single gate in front of every `webview.src` assignment: new-tab load, address bar, store URL
- * sync and retry all ask here first, so no entry point can leak a document Chromium would paint as
- * raw source. True when the editor may take the document; `loadInGuest` then runs later, with the
- * URL the editor declined or with the blank page the tab is parked on.
+ * sync and retry all ask here first, so no entry point can leave the reader in front of a document
+ * Chromium would paint as raw source. True when the editor may take the document; `loadInGuest` then
+ * runs later, with the URL the editor declined or with the blank page the tab is parked on.
  */
 export function offerBrowserUrlToEditor(
   url: string,
@@ -120,7 +129,8 @@ export function offerBrowserUrlToEditor(
   browserPageId: string,
   loadInGuest: (url: string) => void
 ): boolean {
-  // Every call supersedes the page's in-flight probe, sync loads included.
+  // Every call supersedes the page's in-flight probe and wait, sync loads included.
+  stopWaitingForReader(browserPageId)
   const storeAtLoad = useAppStore.getState()
   pruneClosedPageFences(storeAtLoad, browserPageId)
   const requestId = nextProbeRequestId++
@@ -174,13 +184,11 @@ export function offerBrowserUrlToEditor(
       loadInGuest(url)
       return
     }
-    // Why: the commit flips the ACTIVE surface to the editor; after a workspace
-    // switch it would convert another workspace's view to this worktree's file.
-    // Fall back to the decline path so the guest and store agree (a bare return
-    // left the store on the markdown URL with a guest that never loaded it, and
-    // returning to the workspace never re-probed).
-    if (!readerIsOnBrowserPage(worktreeId, pageAtCommit.workspaceId)) {
+    // Why: the commit flips the ACTIVE surface to the editor, so a page nobody is
+    // on shows its raw text until the reader comes to it.
+    if (!readerIsOnBrowserPage(worktreeId, pageAtCommit)) {
       loadInGuest(url)
+      offerWhenReaderComes(url, worktreeId, browserPageId)
       return
     }
     commitHandoff()
@@ -324,8 +332,8 @@ export async function openBrowserPathInEditor(
   // probe finishing after a workspace switch must not convert the new
   // workspace's view. Declining routes the caller to its browser-tab fallback
   // in the ORIGINAL worktree (tab activation there is already workspace-local),
-  // and returning to that workspace re-runs the handoff through the URL sync.
-  if (!handoffWorkspaceShown(worktreeId)) {
+  // and returning to that workspace offers the document again.
+  if (!isWorkspaceShown(worktreeId)) {
     return false
   }
   commitHandoff()

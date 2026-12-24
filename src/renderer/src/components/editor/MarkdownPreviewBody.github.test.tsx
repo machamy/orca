@@ -74,6 +74,7 @@ describe('MarkdownPreviewBody GitHub parity', () => {
     expect(picture('https://h.example/1.png 1x, https://h.example/2.png 2x')).toContain('2.png 2x')
     expect(picture('https://h.example/1.png 1x, file:///etc/2.png 2x')).not.toContain('2.png')
     expect(picture('https://h.example/1.png 1x,file:///etc/2.png 2x')).not.toContain('2.png')
+    expect(picture('\u00a0https://../../etc/2.png')).not.toContain('2.png')
   })
 
   it('leaves a marker with trailing text on its line as a plain quote', () => {

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
+import { getProviderUsageStatusLabel } from '../../../../shared/agent-usage/status-copy/usage-error-copy'
 import { fetchActiveClaudeRateLimits } from '../../../rate-limits/providers/claude/claude-active-usage-fetch'
 import { installClaudeProfileRouter } from './claude-profile-installed-router'
 import { ClaudeProfileRouter, type ClaudeProfileRouterSettings } from './claude-profile-router'
@@ -67,19 +68,18 @@ describe('Claude API key account routing (fork)', () => {
   })
 
   it.each([
-    { authMethod: 'api-key', failureKind: 'usage-unavailable' },
-    { authMethod: 'oauth-token', failureKind: 'missing-scope' }
+    { authMethod: 'api-key', label: 'Usage unavailable' },
+    { authMethod: 'oauth-token', label: 'Updates when Claude runs' }
   ] as const)(
-    'never reads a selected $authMethod account as signed out',
-    async ({ authMethod, failureKind }) => {
+    'reads a selected $authMethod account neither as signed out nor as a failed refresh',
+    async ({ authMethod, label }) => {
       const { router } = routerWith(pasted(authMethod))
       installClaudeProfileRouter(router)
       mkdirSync(router.accountHome('key'), { recursive: true })
 
       for (const authPreparation of [router.preparation(), router.accountUsagePreparation('key')]) {
-        expect(await fetchActiveClaudeRateLimits({ authPreparation })).toMatchObject({
-          usageMetadata: { failureKind }
-        })
+        const usage = await fetchActiveClaudeRateLimits({ authPreparation })
+        expect(getProviderUsageStatusLabel(usage, (_key, fallback) => fallback)).toBe(label)
       }
     }
   )

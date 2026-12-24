@@ -23,6 +23,7 @@ import {
   type RemoteServerReleaseDeps
 } from '../../../updater/releases/remote-server-release-policy'
 import { isPinnedInstallAllowedByDelay } from '../../../updater/releases/updater-pinned-remote-target'
+import { isInternalBuildVersion } from '../../../updater/releases/internal-build-version'
 import {
   hasReachedRequestedTarget,
   validateRemoteServerReleaseTarget
@@ -101,6 +102,11 @@ export async function enforceRemoteServerUpdaterPolicy(options: {
       hasReachedRequestedTarget(checked.data.targetTag, currentVersion)
       ? snap(method, hostStatus, { state: 'not-available', userInitiated: true })
       : blockedByPolicy(method, hostRuntimeId)
+  }
+  // Fork: official releases, and the rules about them, say nothing about an internal host's own folder.
+  if (isInternalBuildVersion(currentVersion)) {
+    const params = method === 'updater.check' ? {} : options.params
+    return { kind: 'forward', params, validatedRuntimeId: hostRuntimeId }
   }
   if (!supportsPinned) {
     return teamManaged

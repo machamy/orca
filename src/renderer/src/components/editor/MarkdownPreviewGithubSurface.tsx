@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { MarkdownPreviewGithubHtmlContext } from './GithubPreviewMarkdown'
 import { MarkdownPreviewGithubHtmlOffer } from './MarkdownPreviewGithubHtmlOffer'
+import { normalizeMarkdownDefaultViewMode } from '../../../../shared/editor/markdown/markdown-default-view-mode'
 import { detectLimitedMarkdownHtml } from './markdown-limited-html-detection'
 import type { MarkdownPreviewHtmlMode } from './markdown-preview-github-plugins'
 import { MarkdownPreviewSurface } from './markdown-preview/surface/MarkdownPreviewSurface'
@@ -34,7 +35,10 @@ export function MarkdownPreviewGithubSurface(
     if (!opened.blank) {
       return
     }
-    const { markdownViewMode, openFiles } = useAppStore.getState()
+    const { markdownViewMode, openFiles, settings } = useAppStore.getState()
+    if (normalizeMarkdownDefaultViewMode(settings?.markdownDefaultViewMode) !== 'preview') {
+      return
+    }
     const editTab = openFiles.find(
       (file) =>
         file.mode === 'edit' &&

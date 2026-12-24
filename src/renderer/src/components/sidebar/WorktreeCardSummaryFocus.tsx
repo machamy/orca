@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
-import { useLiveTerminalTabTitle } from '@/store/keyed-subscriptions/use-keyed-store-hooks'
+import { useTerminalTabName } from './use-terminal-tab-name'
 import { selectSummaryFocusAgent } from './worktree-card-summary-focus-agent'
 
 /** The card's root agents, for the pill that upstream feeds with counts only. */
@@ -17,8 +17,7 @@ export function WorktreeCardSummaryFocus({
   const cardAgents = useContext(SummaryFocusAgents)
   const agents = pillAgents.length > 0 ? pillAgents : cardAgents
   const focus = expanded ? null : selectSummaryFocusAgent(agents)
-  const liveTitle = useLiveTerminalTabTitle(focus?.tab.id, focus?.tab.title ?? '')
-  const label = (focus?.tab.customTitle ?? liveTitle).trim()
+  const label = useTerminalTabName(focus?.tab).trim()
   if (!label) {
     return null
   }

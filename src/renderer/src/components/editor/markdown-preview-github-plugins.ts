@@ -99,11 +99,13 @@ type SourceNode = {
   children?: SourceNode[]
 }
 
-// One address of an image list, up to the comma that ends its size.
-const SRCSET_ADDRESS = /([^\s,]\S*[^\s,]|[^\s,])(?:\s+[^,]*)?(?:,|$)/g
+// One address of an image list, up to the comma that ends its size. `\s` would also skip a no-break
+// space, which browsers read as part of the address.
+const SRCSET_ADDRESS =
+  /([^ \t\n\f\r,][^ \t\n\f\r]*[^ \t\n\f\r,]|[^ \t\n\f\r,])(?:[ \t\n\f\r]+[^,]*)?(?:,|$)/g
 const isWebAddress = (address: string): boolean => /^https?:\/\//i.test(address)
 
-/** `<img src>` alone is resolved and checked against the document's folder, so other sources must be web addresses. */
+/** Only `<img src>` is checked against the project and the document's folder, so other sources must be web addresses. */
 function rehypeWebOnlySources() {
   return function visit(node: SourceNode): void {
     const properties = node.properties ?? {}

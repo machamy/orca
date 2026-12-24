@@ -141,13 +141,19 @@ posixOnly('model badge statusline wrapper script', () => {
     expect(posts[1].body.effort).toBe('medium')
   })
 
-  it('sends a refused post again, and never through a proxy', async () => {
+  it('sends a refused post again after a pause, and never through a proxy', async () => {
     writeFileSync(paths().inner, 'cat >/dev/null\n')
-    const env = { ...orcaEnv(), http_proxy: 'http://127.0.0.1:9' }
+    writeFileSync(join(dir, 'sleep'), '#!/bin/sh\necho "$1" >>"$TMPDIR/pauses"\n', { mode: 0o755 })
+    const env = {
+      ...orcaEnv(),
+      PATH: `${dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+      http_proxy: 'http://127.0.0.1:9'
+    }
     status = 503
     await runWrapper(PAYLOAD, env)
     await waitForPosts(1)
     await vi.waitFor(() => expect(postStamps()).toEqual([]), { timeout: 2_000 })
+    expect(readFileSync(join(dir, 'pauses'), 'utf8')).toBe('10\n')
     await runWrapper(PAYLOAD, env)
     await waitForPosts(2)
   })

@@ -69,8 +69,9 @@ describe('adversarial input', () => {
     expect(elapsedMs(() => detectLimitedMarkdownHtml('`'.repeat(200_000)))).toBeLessThan(1_000)
   })
 
-  it('stays linear on unclosed fences and long lines', () => {
+  it('stays linear on unclosed fences, unclosed comments and long lines', () => {
     const elapsed = elapsedMs(() => {
+      detectLimitedMarkdownHtml('<!--'.repeat(100_000))
       detectLimitedMarkdownHtml(`\`\`\`\n${'~'.repeat(100_000)}`)
       detectLimitedMarkdownHtml('<'.repeat(100_000))
     })

@@ -6,6 +6,9 @@ export function dropInheritedPaneEnv(env: NodeJS.ProcessEnv): void {
   if (env.CLAUDECODE === undefined && env.ORCA_PANE_KEY === undefined) {
     return
   }
+  // Orca points a pane at its own OpenCode folder and notes the person's folder beside it.
+  const personsOpenCodeFolder =
+    env.OPENCODE_CONFIG_DIR === env.ORCA_OPENCODE_CONFIG_DIR && env.ORCA_OPENCODE_SOURCE_CONFIG_DIR
   for (const name of Object.keys(env)) {
     if (PANE_ENV_NAME.test(name)) {
       // `ORCA_CODEX_HOME` repeats a `CODEX_HOME` that Orca set; left alone it passes for the user's own.
@@ -15,5 +18,8 @@ export function dropInheritedPaneEnv(env: NodeJS.ProcessEnv): void {
       }
       delete env[name]
     }
+  }
+  if (personsOpenCodeFolder) {
+    env.OPENCODE_CONFIG_DIR = personsOpenCodeFolder
   }
 }

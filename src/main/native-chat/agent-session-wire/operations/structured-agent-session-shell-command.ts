@@ -6,9 +6,11 @@ import type { ProcessSpec } from '@orca/process-host/process-spec'
 import { resolveAgentSessionLaunchDirectory } from '../../../runtime/agent-session/launch/agent-session-launch-directory'
 import { hostShellEnvironment } from '../../../runtime/agent-session/environment/structured-agent-shell-environment'
 import { resolveProfileLoadingShell } from '../../../startup/shell-environment/hydrate-shell-path'
+import { trackRunningNotebookKernel } from '../../../notebook/running-notebook-kernels'
 import { parseWslPath } from '../../../wsl/filesystem/unc-path-access'
 import { buildWslExecArgs } from '../../../../shared/shell/wsl/wsl-login-shell-command'
 import type { StructuredAgentSessionHost } from '../host/structured-agent-session-host'
+import { usageLimitAsleep } from '../recovery/structured-agent-session-usage-limit-disposition'
 import { writeStructuredAgentSessionOrcaNote } from '../structured-agent-session-orca-note'
 import {
   NATIVE_CHAT_SHELL_COMMAND_TIMEOUT_MS,
@@ -19,6 +21,7 @@ import {
 } from '../../../../shared/native-chat/native-chat-shell-command'
 import { structuredAgentSessionMessageSendMutation } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { createStructuredAgentSessionOperationId } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentJournalTypedBy } from '../../../../shared/agent-session/journal/agent-journal-typed-by'
 import { stripInheritedAgentSessionEnv } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
 import {
@@ -30,7 +33,7 @@ import type { AgentSessionShellCommandResult } from '../../../../shared/rpc-cont
 const OUTPUT_CAPTURE_BYTES = 256 * 1024
 
 export type StructuredShellCommandDeps = {
-  host: Pick<StructuredAgentSessionHost, 'deps' | 'conversation' | 'send' | 'hasSession'>
+  host: Pick<StructuredAgentSessionHost, 'deps' | 'conversation' | 'send'>
   /** Fork: send the typed `!cmd` right after its row, so the agent answers the output now. */
   startsTurn?: boolean
   typedBy?: AgentJournalTypedBy | undefined
@@ -115,7 +118,7 @@ function shellInvocation(command: string, cwd: string): ShellInvocation {
 
 async function chatFolder(
   { store, resolveWorkspacePath }: StructuredShellCommandDeps['host']['deps'],
-  record: NonNullable<ReturnType<StructuredShellCommandDeps['host']['deps']['store']['getRecord']>>
+  record: AgentSessionRecord
 ): Promise<string | null> {
   try {
     const folder = resolveWorkspacePath
@@ -147,6 +150,21 @@ async function runInChatFolder(
   })
 }
 
+/** Closed in every list that held it, or asleep. An open chat whose agent rests is neither. */
+function isPutAway(
+  { store, teammateListsChat, usageLimitAutoContinue }: StructuredAgentSessionHost['deps'],
+  sessionId: string,
+  { location }: AgentSessionRecord
+): boolean {
+  const record = store.getRecord(sessionId)
+  return (
+    (store.isSessionExplicitlyClosed(sessionId) &&
+      !teammateListsChat?.(sessionId, location.workspaceId)) ||
+    record?.sleptAt !== undefined ||
+    usageLimitAsleep(usageLimitAutoContinue, record)
+  )
+}
+
 /** Runs a person's `!cmd` beside the agent and records it as an Orca row the next message carries. */
 export async function runStructuredAgentSessionShellCommand(
   deps: StructuredShellCommandDeps,
@@ -174,12 +192,22 @@ export async function runStructuredAgentSessionShellCommand(
   if (running.has(key)) {
     return { ok: false, reason: 'working' }
   }
+  const wasPutAway = isPutAway(deps.host.deps, sessionId, record)
   const stop = new AbortController()
   running.set(key, stop)
   stopRunningAtQuit()
-  const outcome = await runInChatFolder(deps.run ?? runProcess, command, cwd, stop.signal).finally(
-    () => running.delete(key)
-  )
+  const finished = runInChatFolder(deps.run ?? runProcess, command, cwd, stop.signal)
+  // Deleting a workspace stops what is on this list for its folder, and waits for it.
+  trackRunningNotebookKernel({
+    cwd,
+    python: cwd,
+    shutdown: () => stop.abort(),
+    exited: finished.then(
+      () => undefined,
+      () => undefined
+    )
+  })
+  const outcome = await finished.finally(() => running.delete(key))
   const result: NativeChatShellCommandResult = {
     command,
     stdout: outcome.stdout,
@@ -190,7 +218,7 @@ export async function runStructuredAgentSessionShellCommand(
     truncated: outcome.outputTruncated === true
   }
   // Asked before the row is written, which opens a closed chat again.
-  const stillOpen = deps.host.hasSession(sessionId)
+  const putAwayMeanwhile = !wasPutAway && isPutAway(deps.host.deps, sessionId, record)
   const runId = randomUUID()
   await writeStructuredAgentSessionOrcaNote(
     deps.host,
@@ -198,7 +226,7 @@ export async function runStructuredAgentSessionShellCommand(
     nativeChatShellCommandClientMessageId(runId),
     nativeChatShellCommandBody({ runId, text: nativeChatShellCommandRowText(result) })
   )
-  if (deps.startsTurn && stillOpen && !stop.signal.aborted) {
+  if (deps.startsTurn && !putAwayMeanwhile && !stop.signal.aborted) {
     // A cold agent may take longer to admit the turn than the client waits for this reply.
     void sendShellCommandTurn(deps, sessionId, command)
   }

@@ -1,5 +1,15 @@
-import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import {
+  mkdir,
+  readFile,
+  readlink,
+  realpath,
+  rename,
+  rm,
+  rmdir,
+  unlink,
+  writeFile
+} from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { cloneWorktreePathWithApfs } from '../ipc/worktrees/linked-paths/worktree-apfs-clone'
 import { launchDetachedEditor, type EditorLauncher } from './detached-editor-launch'
 import { unityEditorBinaryPath } from './unity-editor-install-path'
@@ -69,6 +79,21 @@ const SESSION_COUPLED_LIBRARY_ENTRIES = [
 const seedsInFlight = new Set<string>()
 const seedSourcesInFlight = new Set<string>()
 
+/** Also asks about the project that a linked Library belongs to: its editor writes there too. */
+async function editorWritesLibraryOf(
+  projectPath: string,
+  listProcessCommands?: () => Promise<string>
+): Promise<boolean> {
+  if (await editorIsRunningOn(projectPath, listProcessCommands)) {
+    return true
+  }
+  const library = join(projectPath, 'Library')
+  const owner = await readlink(library)
+    .then(() => realpath(library))
+    .then(dirname, () => null)
+  return owner !== null && (await editorIsRunningOn(owner, listProcessCommands))
+}
+
 export async function seedUnityWorktreeCache(args: {
   worktreePath: string
   sourcePath: string
@@ -105,7 +130,7 @@ export async function seedUnityWorktreeCache(args: {
     // mid-write, and the copy inherits import state referencing that session's
     // Temp staging — observed as a "Moving file failed" dialog and a crash on
     // the seeded worktree's first open.
-    if (await editorIsRunningOn(args.sourcePath, args.listProcessCommands)) {
+    if (await editorWritesLibraryOf(args.sourcePath, args.listProcessCommands)) {
       return { seeded: false, reason: 'source_editor_running' }
     }
     // Nor into one: Unity would race the clone inside its own Library.
@@ -131,7 +156,7 @@ export async function seedUnityWorktreeCache(args: {
       await cloneWorktreePathWithApfs(await realpath(sourceLibrary), stagingLibrary, true)
       // The gates passed BEFORE a clone that runs for seconds; an editor opened
       // on the source meanwhile has been writing under the clone's feet.
-      if (await editorIsRunningOn(args.sourcePath, args.listProcessCommands)) {
+      if (await editorWritesLibraryOf(args.sourcePath, args.listProcessCommands)) {
         await rm(stagingRoot, { recursive: true, force: true })
         return {
           seeded: false,
@@ -154,7 +179,10 @@ export async function seedUnityWorktreeCache(args: {
           reason: targetEditorRunning ? 'target_editor_running' : 'already_seeded'
         }
       }
-      await rm(targetLibrary, { recursive: true, force: true })
+      // Only an empty folder or a link goes: the rename refuses a Library that Unity begins right now.
+      await rmdir(targetLibrary)
+        .catch(() => unlink(targetLibrary))
+        .catch(() => undefined)
       await rename(stagingLibrary, targetLibrary)
       await rm(stagingRoot, { recursive: true, force: true })
       // The gitignored .sln/.csproj ride along so "Open in Rider" works before

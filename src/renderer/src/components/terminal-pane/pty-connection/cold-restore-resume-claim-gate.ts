@@ -36,9 +36,17 @@ export function bindDeferredColdRestoreAndSnapshot(session: ConnectPanePtySessio
     if (claimLoser) {
       return claimLoser
     }
-    const resumed = attachResumeCheck(session, mainStartsPane(session) ? null : startup)
-    const spawned = resume(startup, options, automatic)
-    trackClaimedColdRestoreResume(session, startup, spawned, resumed)
+    let refused = false
+    const resumedInMain = attachResumeCheck(session, null)
+    const onAgentResumeUnavailable = (): void => {
+      refused = true
+      options.onAgentResumeUnavailable?.()
+    }
+    const spawned = resume(startup, { ...options, onAgentResumeUnavailable }, automatic)
+    // Main can hand its start back to this window, so who started the pane shows only afterwards.
+    trackClaimedColdRestoreResume(session, startup, spawned, (ptyId) =>
+      mainStartsPane(session) ? resumedInMain(ptyId) : !refused
+    )
     return spawned
   }
 }
@@ -79,7 +87,7 @@ function trackClaimedColdRestoreResume(
   // A resumed agent emits no hook until its next event, so nothing else would know its session.
   void spawned.then((spawnedPtyId) => {
     release()
-    // Main may answer with a plain shell instead of the conversation.
+    // The start may answer with a plain shell instead of the conversation.
     if (!spawnedPtyId || session.disposed || !resumed(spawnedPtyId)) {
       return
     }

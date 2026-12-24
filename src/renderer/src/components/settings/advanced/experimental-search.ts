@@ -4,6 +4,7 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import {
+  canDownloadBunAotRuntime,
   canKeepMacTerminalHostIdentity,
   getForkExperimentalSearchEntries
 } from './fork-experimental-search-entries'
@@ -20,7 +21,7 @@ export function sharedCodexServersSettingAvailable(): boolean {
 
 /** Desktop-only: web clients lack the native preload runtime bridge. */
 export function bunAotRuntimeSettingAvailable(): boolean {
-  return !isWebClientLocation()
+  return canDownloadBunAotRuntime && !isWebClientLocation()
 }
 
 /** Changes this Mac's own terminals, which a web client does not have. */

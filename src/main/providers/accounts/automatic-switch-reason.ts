@@ -181,7 +181,7 @@ export function otherHostAccountsSkipReason(
 ): 'no-other-account' | 'all-paused' | undefined {
   return hasSwitchDestination(accounts, activeId, paused)
     ? undefined
-    : accounts.some((a) => a.id !== activeId && paused.has(a.id))
+    : hasSwitchDestination(accounts, activeId, new Set())
       ? 'all-paused'
       : 'no-other-account'
 }

@@ -33,11 +33,13 @@ it('says no switch is possible when only API key and token accounts are left', (
   )
 })
 
-it('tells a person to resume an account only when one of theirs is paused', () => {
+it('tells a person to resume an account only when that would make a switch possible', () => {
   const accounts = [account('subscription-oauth'), account('api-key')]
-  expect(otherHostAccountsSkipReason(accounts, 'subscription-oauth', new Set())).toBe(
-    'no-other-account'
-  )
+  for (const paused of [[], ['api-key']]) {
+    expect(otherHostAccountsSkipReason(accounts, 'subscription-oauth', new Set(paused))).toBe(
+      'no-other-account'
+    )
+  }
   expect(otherHostAccountsSkipReason(accounts, 'api-key', new Set(['subscription-oauth']))).toBe(
     'all-paused'
   )
