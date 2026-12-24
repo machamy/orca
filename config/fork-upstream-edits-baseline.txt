@@ -38,6 +38,7 @@
 3 src/main/settings-file/settings-file-rollout.ts
 2 src/main/startup/agent-accounts/main-process-account-services.ts
 3 src/main/startup/main-window/main-window-core-services.ts
+1 src/main/startup/pty-startup/deferred-daemon-startup.test.ts
 5 src/main/updater/updater-service.ts
 3 src/preload/api-types.ts
 4 src/preload/index.ts

@@ -71,6 +71,7 @@ function createMockStore(
       terminalLayoutsByTabId: layoutsByTabId,
       tabsByWorktree: {}
     }),
+    onSettingsChanged: () => () => {},
     getSettings: () => ({})
   } as unknown as Store
 }

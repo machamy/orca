@@ -47,7 +47,7 @@ Merged upstream main twice (1,540 commits with 17 conflicts, then 94 commits wit
 
 **Changed**
 
-- **The fork changes far fewer lines inside upstream files:** from 206 files, 563 places and 3,194 lines to 97 files, 148 places and 620 lines. Fork code lives in fork files, connected by a line or two. The second merge, the first on this structure, changed 1,851 upstream files and had one conflict.
+- **The fork changes far fewer lines inside upstream files:** from 206 files, 563 places and 3,194 lines to 98 files, 149 places and 621 lines. Fork code lives in fork files, connected by a line or two. The second merge, the first on this structure, changed 1,851 upstream files and had one conflict.
 - Two checks keep it that way: one fails when the fork's lines in upstream files grow or shrink, the other when a merge cuts the connection to a fork file.
 - Updates, key and token accounts, and Korean texts each moved to one place. 46 more fork texts are in Korean.
 - macOS builds have their own packaging file. An internal build stops when the signing certificate is missing.
