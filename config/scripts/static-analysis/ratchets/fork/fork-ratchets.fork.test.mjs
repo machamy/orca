@@ -90,6 +90,16 @@ describe('fork ratchets', () => {
     expect(checkUpstreamEdits(root)).toBe(0)
   })
 
+  it('takes the new upstream commit before the merge is committed', () => {
+    const fork = commit({ ...CONNECTED, ...baseline('2 src/main/index.ts') })
+    git('checkout', '-q', '--detach', upstream)
+    const newer = commit({ 'src/main/app.ts': 'export function start(): void {}\n' })
+    git('checkout', '-q', '--detach', fork)
+    git('merge', '-q', '--no-commit', '--no-ff', newer)
+
+    expect(checkUpstreamEdits(root, '--upstream', newer)).toBe(0)
+  })
+
   it('asks why a file needs more than two edited places', () => {
     const index = CONNECTED['src/main/index.ts'].replace('ready = true', 'ready = false')
     const files = { ...CONNECTED, 'src/main/index.ts': index }
