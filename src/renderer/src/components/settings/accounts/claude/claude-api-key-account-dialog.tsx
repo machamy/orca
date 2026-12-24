@@ -14,6 +14,7 @@ import {
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
+import { isAcceptableClaudeCredential } from '../../../../../../shared/agent-accounts/claude/claude-saved-credential'
 
 /** The key is stored on this device, so web clients, remote owners and WSL distros keep using sign-in. */
 export function canAddClaudeApiKeyAccount(
@@ -38,12 +39,14 @@ export function ClaudeApiKeyAccountDialog({
   const forkT = useForkTranslate()
   const [label, setLabel] = useState('')
   const [apiKey, setApiKey] = useState('')
+  const [refused, setRefused] = useState(false)
   const canSave = label.trim().length > 0 && apiKey.trim().length > 0
 
   const close = (): void => {
     onOpenChange(false)
     setLabel('')
     setApiKey('')
+    setRefused(false)
   }
 
   return (
@@ -65,6 +68,10 @@ export function ClaudeApiKeyAccountDialog({
           onSubmit={(event) => {
             event.preventDefault()
             if (!canSave) {
+              return
+            }
+            if (!isAcceptableClaudeCredential(apiKey.trim())) {
+              setRefused(true)
               return
             }
             const account = { label, apiKey }
@@ -94,9 +101,22 @@ export function ClaudeApiKeyAccountDialog({
               value={apiKey}
               spellCheck={false}
               autoComplete="off"
-              onChange={(event) => setApiKey(event.target.value)}
+              onChange={(event) => {
+                setApiKey(event.target.value)
+                setRefused(false)
+              }}
               placeholder={forkT('accounts.claude.apiKey.keyPlaceholder', 'sk-ant-…')}
+              aria-invalid={refused}
+              aria-describedby={refused ? 'claude-api-key-refused' : undefined}
             />
+            {refused && (
+              <p id="claude-api-key-refused" role="alert" className="text-xs text-destructive">
+                {forkT(
+                  'accounts.claude.apiKey.refused',
+                  'This is not a complete API key or token. Paste it again.'
+                )}
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" size="sm" onClick={close}>

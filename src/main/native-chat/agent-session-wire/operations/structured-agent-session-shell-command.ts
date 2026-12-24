@@ -19,15 +19,34 @@ import {
 } from '../../../../shared/native-chat/native-chat-shell-command'
 import { structuredAgentSessionMessageSendMutation } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { createStructuredAgentSessionOperationId } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+import type { AgentJournalTypedBy } from '../../../../shared/agent-session/journal/agent-journal-typed-by'
+import { stripInheritedAgentSessionEnv } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
+import {
+  getAppEnvironment,
+  hasAppEnvironment
+} from '../../../../shared/app-lifecycle/app-environment'
 import type { AgentSessionShellCommandResult } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
 
 const OUTPUT_CAPTURE_BYTES = 256 * 1024
 
 export type StructuredShellCommandDeps = {
-  host: Pick<StructuredAgentSessionHost, 'deps' | 'conversation' | 'send'>
+  host: Pick<StructuredAgentSessionHost, 'deps' | 'conversation' | 'send' | 'hasSession'>
   /** Fork: send the typed `!cmd` right after its row, so the agent answers the output now. */
   startsTurn?: boolean
+  typedBy?: AgentJournalTypedBy | undefined
   run?: (spec: ProcessSpec) => ReturnType<typeof runProcess>
+}
+
+/** Commands that still run, by chat and text. */
+const running = new Map<string, AbortController>()
+let stopsAtQuit = false
+
+// The time limit is a timer of this process, so a quit has to end what still runs.
+function stopRunningAtQuit(): void {
+  if (!stopsAtQuit && hasAppEnvironment()) {
+    stopsAtQuit = true
+    getAppEnvironment().onWillQuit(() => running.forEach((stop) => stop.abort()))
+  }
 }
 
 type ShellInvocation = Pick<ProcessSpec, 'program' | 'args' | 'cwd'> &
@@ -108,6 +127,26 @@ async function chatFolder(
   }
 }
 
+async function runInChatFolder(
+  run: NonNullable<StructuredShellCommandDeps['run']>,
+  command: string,
+  cwd: string,
+  signal: AbortSignal
+): ReturnType<typeof runProcess> {
+  // No terminal answers a prompt, so git must fail instead of waiting for one.
+  const env = { ...(await hostShellEnvironment()), GIT_TERMINAL_PROMPT: '0' }
+  stripInheritedAgentSessionEnv(env)
+  return run({
+    ...shellInvocation(command, cwd),
+    env,
+    timeoutMs: NATIVE_CHAT_SHELL_COMMAND_TIMEOUT_MS,
+    maxOutputBytes: OUTPUT_CAPTURE_BYTES,
+    // The deadline stops what the shell started too, not only the shell.
+    terminationBarrier: true,
+    signal
+  })
+}
+
 /** Runs a person's `!cmd` beside the agent and records it as an Orca row the next message carries. */
 export async function runStructuredAgentSessionShellCommand(
   deps: StructuredShellCommandDeps,
@@ -130,16 +169,17 @@ export async function runStructuredAgentSessionShellCommand(
   if (!cwd) {
     return { ok: false, reason: 'folder-unavailable' }
   }
-  const run = deps.run ?? runProcess
-  const outcome = await run({
-    ...shellInvocation(command, cwd),
-    // No terminal answers a prompt, so git must fail instead of waiting for one.
-    env: { ...(await hostShellEnvironment()), GIT_TERMINAL_PROMPT: '0' },
-    timeoutMs: NATIVE_CHAT_SHELL_COMMAND_TIMEOUT_MS,
-    maxOutputBytes: OUTPUT_CAPTURE_BYTES,
-    // The deadline stops what the shell started too, not only the shell.
-    terminationBarrier: true
-  })
+  // Nothing shows that a command runs, so a person may well send it again.
+  const key = `${sessionId}\n${command}`
+  if (running.has(key)) {
+    return { ok: false, reason: 'working' }
+  }
+  const stop = new AbortController()
+  running.set(key, stop)
+  stopRunningAtQuit()
+  const outcome = await runInChatFolder(deps.run ?? runProcess, command, cwd, stop.signal).finally(
+    () => running.delete(key)
+  )
   const result: NativeChatShellCommandResult = {
     command,
     stdout: outcome.stdout,
@@ -149,6 +189,8 @@ export async function runStructuredAgentSessionShellCommand(
     timedOut: outcome.timedOut,
     truncated: outcome.outputTruncated === true
   }
+  // Asked before the row is written, which opens a closed chat again.
+  const stillOpen = deps.host.hasSession(sessionId)
   const runId = randomUUID()
   await writeStructuredAgentSessionOrcaNote(
     deps.host,
@@ -156,16 +198,16 @@ export async function runStructuredAgentSessionShellCommand(
     nativeChatShellCommandClientMessageId(runId),
     nativeChatShellCommandBody({ runId, text: nativeChatShellCommandRowText(result) })
   )
-  if (deps.startsTurn) {
+  if (deps.startsTurn && stillOpen && !stop.signal.aborted) {
     // A cold agent may take longer to admit the turn than the client waits for this reply.
-    void sendShellCommandTurn(deps.host, sessionId, command)
+    void sendShellCommandTurn(deps, sessionId, command)
   }
   return { ok: true }
 }
 
 /** The row rides along with this send; a refused send leaves it for the person's next message. */
 async function sendShellCommandTurn(
-  host: StructuredShellCommandDeps['host'],
+  { host, typedBy }: StructuredShellCommandDeps,
   sessionId: string,
   command: string
 ): Promise<void> {
@@ -181,7 +223,14 @@ async function sendShellCommandTurn(
           sessionId,
           clientOperationId: createStructuredAgentSessionOperationId(randomUUID),
           expectedRuntimeFence: record.lease.runtimeFence,
-          body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: `!${command}` }] }
+          // The person may have sent something else while the command ran.
+          delivery: 'queue-if-active',
+          body: {
+            kind: 'message',
+            role: 'user',
+            blocks: [{ type: 'text', text: `!${command}` }],
+            ...(typedBy ? { typedBy } : {})
+          }
         }),
         // The person's words: only those carry unread `!cmd` rows to the agent.
         personsMessage: true

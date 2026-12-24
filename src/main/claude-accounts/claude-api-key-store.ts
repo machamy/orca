@@ -4,15 +4,11 @@ import { runProcess } from '@orca/process-host'
 import { execSecurityCommand, isKeychainNotFoundError } from '../macos-keychain/generic-password'
 import { updateClaudeAccountSettings } from './claude-account-settings-file'
 import { writeSecretFileAtomically } from './sign-in/claude-reauth-credentials'
+import { isAcceptableClaudeCredential } from '../../shared/agent-accounts/claude/claude-saved-credential'
 
 /** Fork: where an API key account's key lives and how Claude's apiKeyHelper reads it back. */
 export const CLAUDE_API_KEY_KEYCHAIN_SERVICE = 'Orca Claude API key'
 const API_KEY_FILE = 'api-key'
-const API_KEY_PATTERN = /^[A-Za-z0-9_-]{20,512}$/
-
-export function isAcceptableClaudeApiKey(apiKey: string): boolean {
-  return API_KEY_PATTERN.test(apiKey)
-}
 
 // Beside the account's Claude folder so Claude never reads or shares it; removing the account removes it.
 export function claudeApiKeyFile(accountHome: string): string {
@@ -56,7 +52,7 @@ export async function storeClaudeApiKey(
   apiKey: string,
   platform: NodeJS.Platform = process.platform
 ): Promise<void> {
-  if (!isAcceptableClaudeApiKey(apiKey)) {
+  if (!isAcceptableClaudeCredential(apiKey)) {
     throw new Error('That does not look like an Anthropic API key.')
   }
   if (platform === 'darwin') {

@@ -1,3 +1,4 @@
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { getChatBehaviorSearchEntries as getUpstreamEntries } from './chat-behavior-search'
 import { getChatShellCommandTurnSearchEntry } from './chat-shell-command-turn-search'
@@ -6,5 +7,6 @@ import { getChatShellCommandTurnSearchEntry } from './chat-shell-command-turn-se
 export function getChatBehaviorSearchEntries(
   ...args: Parameters<typeof getUpstreamEntries>
 ): SettingsSearchEntry[] {
-  return [...getUpstreamEntries(...args), getChatShellCommandTurnSearchEntry()]
+  const entries = getUpstreamEntries(...args)
+  return isWebClientLocation() ? entries : [...entries, getChatShellCommandTurnSearchEntry()]
 }

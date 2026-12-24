@@ -69,11 +69,11 @@ describe('applyResumedAgentBookkeeping', () => {
     )
   })
 
-  it('never overwrites an existing status row', () => {
+  it('leaves a pane that already has a status row alone', () => {
     const { store } = makeStore(true)
     applyResumedAgentBookkeeping(store, ARGS)
 
-    expect(store.recordAgentProviderSession).toHaveBeenCalledTimes(1)
+    expect(store.recordAgentProviderSession).not.toHaveBeenCalled()
     expect(store.setAgentStatus).not.toHaveBeenCalled()
   })
 })

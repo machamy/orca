@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   utimesSync,
   writeFileSync
 } from 'node:fs'
@@ -14,8 +15,8 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyUnityWorktreeTint } from './unity-worktree-tint-apply'
+import { autoSeedUnityCacheAfterWorktreeCreate } from './unity-auto-seed'
 import {
-  autoSeedUnityCacheAfterWorktreeCreate,
   getUnityWorktreeStatus,
   openUnityProject,
   readUnityEditorVersion,
@@ -54,6 +55,11 @@ describe('readUnityEditorVersion', () => {
 
   it('returns null for a non-Unity directory', async () => {
     expect(await readUnityEditorVersion(makeDir())).toBeNull()
+  })
+
+  it('refuses a version that would lead the launch path elsewhere', async () => {
+    expect(await readUnityEditorVersion(makeUnityProject('../../../../tmp/evil'))).toBeNull()
+    expect(await readUnityEditorVersion(makeUnityProject('6000.3.16f1/../../evil'))).toBeNull()
   })
 })
 
@@ -195,6 +201,108 @@ describe('seedUnityWorktreeCache (real APFS clone)', () => {
     })
 
     expect(result).toEqual({ seeded: false, reason: 'source_missing' })
+  })
+})
+
+describe('while the copy runs', () => {
+  function seedable(): { source: string; worktree: string } {
+    const source = makeUnityProject()
+    mkdirSync(join(source, 'Library'))
+    writeFileSync(join(source, 'Library', 'ArtifactDB'), 'source db')
+    return { source, worktree: makeUnityProject() }
+  }
+
+  /** The process table is read for source and target before the copy, and for both again after it. */
+  function atProbe(probe: number, act: () => string | void): () => Promise<string> {
+    let probes = 0
+    return async () => (++probes === probe ? act() : undefined) ?? ''
+  }
+
+  it('gives the workspace its own Library when the source links to one', async () => {
+    const { source, worktree } = seedable()
+    const elsewhere = join(makeDir(), 'Library')
+    mkdirSync(elsewhere)
+    writeFileSync(join(elsewhere, 'ArtifactDB'), 'source db')
+    writeFileSync(join(elsewhere, 'EditorInstance.json'), '{}')
+    rmSync(join(source, 'Library'), { recursive: true })
+    symlinkSync(elsewhere, join(source, 'Library'))
+
+    const result = await seedUnityWorktreeCache({
+      worktreePath: worktree,
+      sourcePath: source,
+      listProcessCommands: async () => ''
+    })
+    writeFileSync(join(worktree, 'Library', 'ArtifactDB'), 'workspace db')
+
+    expect(result).toEqual({ seeded: true })
+    expect(readFileSync(join(elsewhere, 'ArtifactDB'), 'utf-8')).toBe('source db')
+    expect(existsSync(join(elsewhere, 'EditorInstance.json'))).toBe(true)
+  })
+
+  it.each([
+    ['named by the process table', 'target_editor_running'],
+    ['that the process table cannot match', 'already_seeded']
+  ])('keeps the Library of an editor %s', async (_name, reason) => {
+    const { source, worktree } = seedable()
+
+    const result = await seedUnityWorktreeCache({
+      worktreePath: worktree,
+      sourcePath: source,
+      listProcessCommands: atProbe(4, () => {
+        mkdirSync(join(worktree, 'Library'))
+        writeFileSync(join(worktree, 'Library', 'ArtifactDB'), 'fresh import')
+        return reason === 'already_seeded' ? '' : `Unity -projectPath ${worktree}\n`
+      })
+    })
+
+    expect(result).toEqual({ seeded: false, reason })
+    expect(readFileSync(join(worktree, 'Library', 'ArtifactDB'), 'utf-8')).toBe('fresh import')
+    expect(existsSync(join(worktree, 'Library.orca-seeding'))).toBe(false)
+  })
+
+  it('discards the copy when the source editor starts', async () => {
+    const { source, worktree } = seedable()
+
+    const result = await seedUnityWorktreeCache({
+      worktreePath: worktree,
+      sourcePath: source,
+      listProcessCommands: atProbe(3, () => `Unity -projectPath ${source}\n`)
+    })
+
+    expect(result).toMatchObject({ seeded: false, reason: 'clone_failed' })
+    expect(readdirSync(worktree)).toEqual(['ProjectSettings'])
+  })
+
+  it('keeps the unfinished copy out of git', async () => {
+    const { source, worktree } = seedable()
+    execFileSync('git', ['init', '--quiet'], { cwd: worktree })
+    let copied = false
+    let status = ''
+
+    await seedUnityWorktreeCache({
+      worktreePath: worktree,
+      sourcePath: source,
+      listProcessCommands: atProbe(3, () => {
+        copied = existsSync(join(worktree, 'Library.orca-seeding', 'Library', 'ArtifactDB'))
+        status = execFileSync('git', ['status', '--porcelain'], { cwd: worktree }).toString()
+      })
+    })
+
+    expect(copied).toBe(true)
+    expect(status).toBe('?? ProjectSettings/\n')
+  })
+
+  it('does not bring back a workspace deleted before the copy', async () => {
+    const { source, worktree } = seedable()
+
+    const result = await seedUnityWorktreeCache({
+      worktreePath: worktree,
+      sourcePath: source,
+      listProcessCommands: atProbe(2, () => rmSync(worktree, { recursive: true }))
+    })
+
+    expect(result).toMatchObject({ seeded: false, reason: 'clone_failed' })
+    expect(existsSync(worktree)).toBe(false)
   })
 })
 

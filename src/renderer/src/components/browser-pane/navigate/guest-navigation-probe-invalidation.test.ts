@@ -38,6 +38,8 @@ vi.mock('@/store', () => ({
     getState: () => ({
       settings: {},
       activeWorktreeId: 'wt-1',
+      activeTabTypeByWorktree: { 'wt-1': 'browser' },
+      activeBrowserTabIdByWorktree: { 'wt-1': 'workspace-1' },
       allWorktrees: () => [{ id: 'wt-1', path: '/workspace/sample-project' }],
       ensureWorktreeRootGroup: () => 'group-1',
       browserPagesByWorkspace,

@@ -33,15 +33,16 @@ export function claudeAccountRowCopy(
   return { ...copy, subtitle: pastedCredentialLabel(input.account, input.t) ?? copy.subtitle }
 }
 
-/** Fork: a pasted key or token has no sign-in to renew. */
+/** Fork: a pasted key or token has no sign-in to renew and is never switched to automatically. */
 export function ClaudeAccountRowActions({
   account,
   ...actions
 }: ComponentProps<typeof UpstreamRowActions> & {
   account: ClaudeManagedAccountSummary
 }): React.JSX.Element {
+  const { pause } = actions.menu
   return savedClaudeCredentialOf(account) ? (
-    <AccountRowMoreMenu {...actions.menu} t={actions.t} />
+    <AccountRowMoreMenu {...actions.menu} pause={pause?.paused ? pause : undefined} t={actions.t} />
   ) : (
     <UpstreamRowActions {...actions} />
   )
@@ -52,4 +53,11 @@ export function pastedCredentialUsage(
   account: ClaudeManagedAccountSummary
 ): Partial<Pick<ComponentProps<typeof AccountCardUsage>, 'unreadAccountId'>> {
   return savedClaudeCredentialOf(account) ? { unreadAccountId: undefined } : {}
+}
+
+/** Fork: the accounts automatic switching may move onto. */
+export function withoutPastedCredentials(
+  accounts: readonly ClaudeManagedAccountSummary[]
+): ClaudeManagedAccountSummary[] {
+  return accounts.filter((account) => !savedClaudeCredentialOf(account))
 }

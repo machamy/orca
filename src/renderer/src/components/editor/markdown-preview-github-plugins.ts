@@ -2,7 +2,7 @@ import type { Options as ReactMarkdownOptions } from 'react-markdown'
 import rehypeSanitize, { type Options as SanitizeSchema } from 'rehype-sanitize'
 import { remarkGitHubCallouts } from '../../../../shared/markdown/remark-github-callouts'
 import { remarkLineBreaks } from '../../../../shared/markdown/remark-line-breaks'
-import { remarkGithubAlerts } from './markdown-github-alerts'
+import { MARKDOWN_GITHUB_ALERT_TYPES, remarkGithubAlerts } from './markdown-github-alerts'
 import {
   MARKDOWN_REHYPE_EXPANSION_PLUGINS,
   MARKDOWN_REHYPE_NORMALIZATION_PLUGINS as UPSTREAM_REHYPE_NORMALIZATION_PLUGINS,
@@ -28,10 +28,13 @@ function withAlertMarkup(schema: SanitizeSchema): SanitizeSchema {
     ...schema,
     attributes: {
       ...schema.attributes,
-      div: allowClass(
-        /^markdown-alert(?:-(?:note|tip|important|warning|caution))?$/,
-        schema.attributes?.div
-      ),
+      div: [
+        ...allowClass(
+          /^markdown-alert(?:-(?:note|tip|important|warning|caution))?$/,
+          schema.attributes?.div
+        ),
+        ['dataCallout', ...MARKDOWN_GITHUB_ALERT_TYPES]
+      ],
       p: allowClass('markdown-alert-title', schema.attributes?.p)
     }
   }
@@ -90,14 +93,43 @@ export function githubRemarkPlugins(plugins: PluginList | null | undefined): Plu
   ]
 }
 
+type SourceNode = {
+  tagName?: string
+  properties?: Record<string, unknown>
+  children?: SourceNode[]
+}
+
+// One address of an image list, up to the comma that ends its size.
+const SRCSET_ADDRESS = /([^\s,]\S*[^\s,]|[^\s,])(?:\s+[^,]*)?(?:,|$)/g
+const isWebAddress = (address: string): boolean => /^https?:\/\//i.test(address)
+
+/** `<img src>` alone is resolved and checked against the document's folder, so other sources must be web addresses. */
+function rehypeWebOnlySources() {
+  return function visit(node: SourceNode): void {
+    const properties = node.properties ?? {}
+    const srcSet = String(properties.srcSet ?? '')
+    if (![...srcSet.matchAll(SRCSET_ADDRESS)].every((match) => isWebAddress(match[1]))) {
+      delete properties.srcSet
+    }
+    if (node.tagName !== 'img') {
+      for (const name of ['src', 'poster']) {
+        if (properties[name] && !isWebAddress(String(properties[name]))) {
+          delete properties[name]
+        }
+      }
+    }
+    node.children?.forEach(visit)
+  }
+}
+
 export function githubRehypePlugins(
   plugins: PluginList | null | undefined,
   htmlMode: MarkdownPreviewHtmlMode = 'default'
 ): PluginList {
-  return (plugins ?? []).map((plugin): PluginList[number] =>
+  return (plugins ?? []).flatMap((plugin): PluginList =>
     Array.isArray(plugin) && plugin[0] === rehypeSanitize
-      ? [rehypeSanitize, SCHEMA_BY_HTML_MODE[htmlMode](plugin[1])]
-      : plugin
+      ? [[rehypeSanitize, SCHEMA_BY_HTML_MODE[htmlMode](plugin[1])], rehypeWebOnlySources]
+      : [plugin]
   )
 }
 

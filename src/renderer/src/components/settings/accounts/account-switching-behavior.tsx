@@ -16,6 +16,7 @@ import {
 } from './providers/AutomaticAccountSwitchingSetting'
 import { SettingsGroup, SettingsGroupScrollRows } from '../section-layout/SettingsGroup'
 import { ClaudeOAuthUsageSetting } from './claude/claude-oauth-usage-setting'
+import { withoutPastedCredentials } from './claude/claude-pasted-credential-row'
 import { RunningSessionSwitchSetting } from './running-session-switch-setting'
 import {
   claudeAccountSwitchCopy,
@@ -85,7 +86,7 @@ export function ProviderSettings({
               detail: getCodexAccountDisplayDetail(account, model.visibleCodexAccounts)
             }))
           : provider === 'claude'
-            ? model.visibleClaudeAccounts.map((account) => ({
+            ? withoutPastedCredentials(model.visibleClaudeAccounts).map((account) => ({
                 account,
                 detail: getClaudeAccountOrganizationLabel(account, t)
               }))

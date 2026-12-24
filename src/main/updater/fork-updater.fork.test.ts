@@ -209,20 +209,22 @@ it('looks for official releases on a public build only when asked', async () => 
   expect(feedsAtCheck).toEqual([officialFeed])
 })
 
-it.each([
-  { build: 'an internal build', outcome: 'downloads', feedUrl: INTERNAL_URL, downloads: 1 },
-  { build: 'a public build', outcome: 'only offers', feedUrl: null, downloads: 0 }
-])(
-  '$outcome an update found by $build set to install automatically',
-  async ({ feedUrl, downloads }) => {
+describe.each<{ reason: string; options: UpdaterSetupOptions }>([
+  { reason: 'set to install automatically', options: { getAutomaticUpdateMode: () => 'auto' } },
+  {
+    reason: 'whose team requires updates',
+    options: { getTeamUpdatePolicy: () => ({ orgIds: ['org'], forceUpdates: true }) }
+  }
+])('a build $reason', ({ options }) => {
+  it.each([
+    { outcome: 'downloads from its own folder', feedUrl: INTERNAL_URL, downloads: 1 },
+    { outcome: 'only offers official Orca', feedUrl: null, downloads: 0 }
+  ])('$outcome', async ({ feedUrl, downloads }) => {
     settings.officialUpdateChecks = true
     offeredVersion = '1.0.61'
-    const updater = await startBuild(feedUrl, {
-      getLastUpdateCheckAt: () => null,
-      getAutomaticUpdateMode: () => 'auto'
-    })
+    const updater = await startBuild(feedUrl, { getLastUpdateCheckAt: () => null, ...options })
 
     expect(updater.getUpdateStatus()).toMatchObject({ version: '1.0.61' })
     expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(downloads)
-  }
-)
+  })
+})

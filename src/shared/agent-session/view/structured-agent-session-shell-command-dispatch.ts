@@ -7,10 +7,11 @@ import type { StructuredAgentSessionCommandOutcome } from './structured-agent-se
 export type ShellCommandFailure = AgentSessionShellCommandRefusal | 'unsupported' | 'failed'
 
 const FAILURE_COPY: Record<ShellCommandFailure, string> = {
-  working: 'Wait for the response to finish, then run the shell command.',
+  working: 'Wait for the response or the running command to finish, then run the shell command.',
   'not-open': 'Open this chat again, then run the shell command.',
   'folder-unavailable': "This chat's folder is unavailable, so the shell command did not run.",
-  unsupported: 'This chat host cannot run ! shell commands. Update Orca on that host.',
+  unsupported:
+    "This chat's computer did not run the command. Update Orca there, or ask its owner for access.",
   failed:
     'No result came back. The command may have run, so check the chat before running it again.'
 }

@@ -24,6 +24,7 @@ import { withUsageReadingAccount } from '../usage-reading-account'
 import { resolveLoginShellEnvironment } from '../../../startup/shell-environment/login-shell-environment'
 import { findCopiedSystemDefaultMismatch } from './claude-copied-system-default'
 import { claudeUsesNonSubscriptionAuth } from './claude-non-subscription-auth'
+import { savedCredentialUsage } from './claude-saved-credential-usage'
 import * as A from './claude-usage-admission'
 import * as H from './claude-usage-holds'
 
@@ -33,7 +34,7 @@ export async function fetchActiveClaudeRateLimits(
 ): Promise<ProviderRateLimits> {
   // Name the login a reading came from so its plan and errors never follow another account's.
   return withUsageReadingAccount(
-    await readActiveClaudeRateLimits(options),
+    savedCredentialUsage(options?.authPreparation) ?? (await readActiveClaudeRateLimits(options)),
     options?.authPreparation?.readingAccount
   )
 }

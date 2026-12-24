@@ -1,4 +1,4 @@
-import { readdir, readFile, rename, rm } from 'node:fs/promises'
+import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cloneWorktreePathWithApfs } from '../ipc/worktrees/linked-paths/worktree-apfs-clone'
 import { launchDetachedEditor, type EditorLauncher } from './detached-editor-launch'
@@ -7,7 +7,7 @@ import type { UnityProcessRow } from './unity-editor-process-lookup'
 import { openExistingUnityEditorWindow, type FocusCommandRunner } from './unity-editor-window-focus'
 import { copyUnitySolutionFiles, findRiderAppPath } from './unity-rider-open'
 import { editorIsRunningOn, editorLockfilePath } from './unity-editor-liveness'
-import { unityPathExists } from './unity-path-exists'
+import { unityDirectoryHasEntries, unityPathExists } from './unity-path-exists'
 import {
   stampUnityEditorLaunch,
   unityLaunchStampStillBlocksRelaunch
@@ -39,17 +39,10 @@ const PROJECT_VERSION_RELPATH = join('ProjectSettings', 'ProjectVersion.txt')
 export async function readUnityEditorVersion(projectPath: string): Promise<string | null> {
   try {
     const raw = await readFile(join(projectPath, PROJECT_VERSION_RELPATH), 'utf-8')
-    return /m_EditorVersion:\s*(\S+)/.exec(raw)?.[1] ?? null
+    // The version becomes part of a program path, so it may hold no separator.
+    return /m_EditorVersion:\s*(\d[\w.-]*)(?=\s|$)/.exec(raw)?.[1] ?? null
   } catch {
     return null
-  }
-}
-
-async function directoryHasEntries(path: string): Promise<boolean> {
-  try {
-    return (await readdir(path)).length > 0
-  } catch {
-    return false
   }
 }
 
@@ -92,7 +85,8 @@ export async function seedUnityWorktreeCache(args: {
   const sourceLibrary = join(args.sourcePath, 'Library')
   // Fixed name on purpose: the per-target lock makes it unique, and a crash's
   // leftover is swept by the next attempt instead of accumulating.
-  const stagingLibrary = `${targetLibrary}.orca-seeding`
+  const stagingRoot = `${targetLibrary}.orca-seeding`
+  const stagingLibrary = join(stagingRoot, 'Library')
   if (process.platform !== 'darwin') {
     return { seeded: false, reason: 'cow_unsupported' }
   }
@@ -119,10 +113,10 @@ export async function seedUnityWorktreeCache(args: {
       return { seeded: false, reason: 'target_editor_running' }
     }
     // Never overwrite: an existing Library may hold real import state.
-    if (await directoryHasEntries(targetLibrary)) {
+    if (await unityDirectoryHasEntries(targetLibrary)) {
       return { seeded: false, reason: 'already_seeded' }
     }
-    if (!(await directoryHasEntries(sourceLibrary))) {
+    if (!(await unityDirectoryHasEntries(sourceLibrary))) {
       return { seeded: false, reason: 'source_missing' }
     }
     try {
@@ -130,12 +124,15 @@ export async function seedUnityWorktreeCache(args: {
       // `Library` — the "already seeded" check would believe it, and Unity
       // would import against half a cache. The rename is atomic; a crash
       // leaves only the staging name behind.
-      await rm(stagingLibrary, { recursive: true, force: true })
-      await cloneWorktreePathWithApfs(sourceLibrary, stagingLibrary, true)
-      // The gate passed BEFORE a clone that runs for seconds; an editor opened
+      await rm(stagingRoot, { recursive: true, force: true })
+      // Not recursive: a workspace deleted meanwhile must not come back.
+      await mkdir(stagingRoot)
+      await writeFile(join(stagingRoot, '.gitignore'), '*\n')
+      await cloneWorktreePathWithApfs(await realpath(sourceLibrary), stagingLibrary, true)
+      // The gates passed BEFORE a clone that runs for seconds; an editor opened
       // on the source meanwhile has been writing under the clone's feet.
       if (await editorIsRunningOn(args.sourcePath, args.listProcessCommands)) {
-        await rm(stagingLibrary, { recursive: true, force: true })
+        await rm(stagingRoot, { recursive: true, force: true })
         return {
           seeded: false,
           reason: 'clone_failed',
@@ -145,8 +142,21 @@ export async function seedUnityWorktreeCache(args: {
       for (const entry of SESSION_COUPLED_LIBRARY_ENTRIES) {
         await rm(join(stagingLibrary, entry), { recursive: true, force: true })
       }
+      const targetEditorRunning = await editorIsRunningOn(
+        args.worktreePath,
+        args.listProcessCommands
+      )
+      // An editor opened on the target meanwhile has begun a Library of its own.
+      if (targetEditorRunning || (await unityDirectoryHasEntries(targetLibrary))) {
+        await rm(stagingRoot, { recursive: true, force: true })
+        return {
+          seeded: false,
+          reason: targetEditorRunning ? 'target_editor_running' : 'already_seeded'
+        }
+      }
       await rm(targetLibrary, { recursive: true, force: true })
       await rename(stagingLibrary, targetLibrary)
+      await rm(stagingRoot, { recursive: true, force: true })
       // The gitignored .sln/.csproj ride along so "Open in Rider" works before
       // Unity's first open. Best-effort: a failed copy must not fail the seed.
       await copyUnitySolutionFiles({
@@ -168,7 +178,7 @@ export async function seedUnityWorktreeCache(args: {
     } catch (error) {
       let detail = error instanceof Error ? error.message : String(error)
       try {
-        await rm(stagingLibrary, { recursive: true, force: true })
+        await rm(stagingRoot, { recursive: true, force: true })
       } catch {
         detail += ' (staging output could not be removed and may remain)'
       }
@@ -203,8 +213,8 @@ export async function getUnityWorktreeStatus(args: {
     editorVersion,
     editorInstalled:
       editorVersion !== null && (await unityPathExists(unityEditorBinaryPath(editorVersion))),
-    worktreeHasLibrary: await directoryHasEntries(join(args.worktreePath, 'Library')),
-    sourceHasLibrary: await directoryHasEntries(join(args.sourcePath, 'Library')),
+    worktreeHasLibrary: await unityDirectoryHasEntries(join(args.worktreePath, 'Library')),
+    sourceHasLibrary: await unityDirectoryHasEntries(join(args.sourcePath, 'Library')),
     riderInstalled: (await findRiderAppPath()) !== null
   }
 }
@@ -328,63 +338,4 @@ async function openUnityProjectExclusive(args: {
   }
   stampUnityEditorLaunch(args.worktreePath)
   return { opened: true }
-}
-
-/**
- * Auto-seed after worktree creation (fork feature): a Unity repo's fresh
- * worktree gets its Library from the default checkout without anyone asking.
- *
- * Fire-and-forget by design — creation must not wait multi-seconds on a clone,
- * and a refusal is a normal outcome, not an error: the source editor may be
- * open (the gate that prevents the live-clone incident), the volume may not be
- * APFS, the repo may not be Unity at all. The context menu stays as the manual
- * path for every skipped case.
- */
-export async function autoSeedUnityCacheAfterWorktreeCreate(args: {
-  sourcePath: string
-  worktreePath: string
-  /** Fork: per-worktree editor colour (repo setting). */
-  tint?: boolean
-  /** Sibling worktree folder names, so tints avoid colliding. */
-  tintSiblingLabels?: readonly string[]
-  /** Manual colour choices (label → hex) from the worktree context menu. */
-  tintOverridesByLabel?: Readonly<Record<string, string>>
-  /** The repo's stored choice. undefined = never asked — offer instead of act. */
-  decision?: boolean
-  /** Invoked (at most once) when the choice has not been made yet and seeding
-   *  would actually be possible — the renderer turns this into the question. */
-  offer?: () => void
-  onOutcome?: (outcome: UnitySeedResult | { seeded: false; reason: 'not_a_unity_project' }) => void
-}): Promise<void> {
-  try {
-    if ((await readUnityEditorVersion(args.worktreePath)) === null) {
-      args.onOutcome?.({ seeded: false, reason: 'not_a_unity_project' })
-      return
-    }
-    if (args.decision === false) {
-      return
-    }
-    if (args.decision === undefined) {
-      // Only ask a question whose "yes" could work: macOS, a seedable source,
-      // an unseeded target. Anything else would nag about the impossible.
-      if (
-        process.platform === 'darwin' &&
-        (await directoryHasEntries(join(args.sourcePath, 'Library'))) &&
-        !(await directoryHasEntries(join(args.worktreePath, 'Library')))
-      ) {
-        args.offer?.()
-      }
-      return
-    }
-    const result = await seedUnityWorktreeCache({
-      worktreePath: args.worktreePath,
-      sourcePath: args.sourcePath,
-      ...(args.tint === undefined ? {} : { tint: args.tint }),
-      ...(args.tintSiblingLabels ? { tintSiblingLabels: args.tintSiblingLabels } : {}),
-      ...(args.tintOverridesByLabel ? { tintOverridesByLabel: args.tintOverridesByLabel } : {})
-    })
-    args.onOutcome?.(result)
-  } catch (error) {
-    console.warn('[unity] auto-seed after worktree create failed:', error)
-  }
 }

@@ -59,6 +59,13 @@ describe('filterSourceControlPathEntries', () => {
     ])
   })
 
+  it('finds dotted folders and files by the start of their name', () => {
+    const changes = ['.github/workflows/ci.yml', 'app/.env.local', 'src/github.ts', 'src/env.ts']
+
+    expect(paths('.github', changes)).toEqual(['.github/workflows/ci.yml'])
+    expect(paths('.env', changes)).toEqual(['app/.env.local'])
+  })
+
   it('ORs several extensions — the AI-review view', () => {
     expect(paths('.cs .json .md', UNITY_CHANGES)).toEqual([
       'Assets/Scripts/Player.cs',

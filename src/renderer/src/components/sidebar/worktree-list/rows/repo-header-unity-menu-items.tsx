@@ -45,7 +45,7 @@ function UnityTintToggleItem({ repo }: { repo: UnityRepo }): React.JSX.Element {
       onSelect={(event) => {
         event.preventDefault()
         // Default-on: only an explicit false opts out.
-        void updateUnityRepoSettings(repo.id, {
+        void updateUnityRepoSettings(repo, {
           unityWorktreeTint: repo.unityWorktreeTint === false
         })
       }}
@@ -115,7 +115,7 @@ function UnityTintInSidebarModeItem({ repo }: { repo: UnityRepo }): React.JSX.El
           value={mode}
           onValueChange={(next) => {
             setUnityTintSidebarPreview(repo.id, null)
-            void updateUnityRepoSettings(repo.id, {
+            void updateUnityRepoSettings(repo, {
               unityTintInSidebar: resolveUnitySidebarTintMode(next)
             })
           }}
@@ -147,7 +147,7 @@ function UnityAutoSeedToggleItem({ repo }: { repo: UnityRepo }): React.JSX.Eleme
       onSelect={(event) => {
         // A toggle should not dismiss the menu it lives in.
         event.preventDefault()
-        void updateUnityRepoSettings(repo.id, {
+        void updateUnityRepoSettings(repo, {
           unityAutoSeedCache: repo.unityAutoSeedCache !== true
         })
       }}

@@ -116,7 +116,7 @@ export function useUnityWorktreeTintMenu(args: {
         delete next[worktreeLabel]
       }
       const previous = repo.unityTintOverrides
-      void updateUnityRepoSettings(repo.id, { unityTintOverrides: next }).catch(() => undefined)
+      void updateUnityRepoSettings(repo, { unityTintOverrides: next }).catch(() => undefined)
       const labels = [...unityTintSiblingLabels]
       // Re-write the script now so the choice lands without opening Unity; a
       // running editor picks it up on its next focus.

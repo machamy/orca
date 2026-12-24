@@ -47,9 +47,3 @@ export function selectSummaryFocusAgent(
 function agentActivityAt(agent: DashboardAgentRowData): number {
   return agent.entry.updatedAt ?? agent.entry.stateStartedAt ?? 0
 }
-
-/** The tab's own name, which is what the tab bar shows and therefore what the
- *  user needs in order to find it. */
-export function summaryFocusAgentLabel(agent: DashboardAgentRowData): string {
-  return (agent.tab.customTitle ?? agent.tab.title ?? '').trim()
-}

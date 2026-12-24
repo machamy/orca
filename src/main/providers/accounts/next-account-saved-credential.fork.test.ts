@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ClaudeManagedAccount } from '../../../shared/agent-accounts/managed-account-types'
 import { hasSwitchDestination } from '../../../shared/agent-accounts/switch-destination'
+import { otherHostAccountsSkipReason } from './automatic-switch-reason'
 import { claudeRecoveryLogin } from './next-account-sign-in'
 
 // The System default login is signed in, so only the account's kind can rule it out.
@@ -29,6 +30,16 @@ it('says no switch is possible when only API key and token accounts are left', (
   expect(hasSwitchDestination(pasted, null, new Set())).toBe(false)
   expect(hasSwitchDestination([...pasted, account('subscription-oauth')], null, new Set())).toBe(
     true
+  )
+})
+
+it('tells a person to resume an account only when one of theirs is paused', () => {
+  const accounts = [account('subscription-oauth'), account('api-key')]
+  expect(otherHostAccountsSkipReason(accounts, 'subscription-oauth', new Set())).toBe(
+    'no-other-account'
+  )
+  expect(otherHostAccountsSkipReason(accounts, 'api-key', new Set(['subscription-oauth']))).toBe(
+    'all-paused'
   )
 })
 

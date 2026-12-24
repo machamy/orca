@@ -1,3 +1,4 @@
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { ChatBehaviorSetting as UpstreamChatBehaviorSetting } from './ChatBehaviorSetting'
 import { NativeChatShellCommandTurnSetting } from './NativeChatShellCommandTurnSetting'
 
@@ -5,15 +6,19 @@ import { NativeChatShellCommandTurnSetting } from './NativeChatShellCommandTurnS
 export function ChatBehaviorSetting(
   props: React.ComponentProps<typeof UpstreamChatBehaviorSetting>
 ): React.JSX.Element {
-  const { settings, updateSettings, forceVisible } = props
+  const { settings, updateSettings, hostScope, forceVisible } = props
+  // Each computer obeys its own copy of the setting, and this row writes only this one's.
+  const reachesItsChats = hostScope.target.kind === 'local' && !isWebClientLocation()
   return (
     <>
       <UpstreamChatBehaviorSetting {...props} />
-      <NativeChatShellCommandTurnSetting
-        settings={settings}
-        updateSettings={updateSettings}
-        forceVisible={forceVisible}
-      />
+      {reachesItsChats && (
+        <NativeChatShellCommandTurnSetting
+          settings={settings}
+          updateSettings={updateSettings}
+          forceVisible={forceVisible}
+        />
+      )}
     </>
   )
 }

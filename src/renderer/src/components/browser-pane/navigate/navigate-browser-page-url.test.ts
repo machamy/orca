@@ -33,10 +33,14 @@ vi.mock('@/store', () => ({
     getState: () => ({
       settings: {},
       activeWorktreeId: 'wt-1',
+      activeTabTypeByWorktree: { 'wt-1': 'browser' },
+      activeBrowserTabIdByWorktree: { 'wt-1': 'workspace-1' },
       allWorktrees: () => [{ id: 'wt-1', path: '/repo' }],
       ensureWorktreeRootGroup: () => 'group-1',
       // Page fixture: the handoff bails when the navigating page is gone from the store.
-      browserPagesByWorkspace: { 'workspace-1': [{ id: 'tab-1', url: '' }] },
+      browserPagesByWorkspace: {
+        'workspace-1': [{ id: 'tab-1', workspaceId: 'workspace-1', url: '' }]
+      },
       // Owner-resolution slices: the handoff gate resolves the FILE's owner from these.
       repos,
       worktreesByRepo: {},

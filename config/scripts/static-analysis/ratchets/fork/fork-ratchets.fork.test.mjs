@@ -69,20 +69,32 @@ describe('fork ratchets', () => {
     rmSync(root, { recursive: true, force: true })
   })
 
-  it('counts each separate change in an upstream file and none in a fork file', () => {
+  it('counts the changed lines of an upstream file and none of a fork file', () => {
     commit({ ...CONNECTED, ...baseline('2 src/main/index.ts') })
 
-    expect([...collectUpstreamEdits(root)]).toEqual([['src/main/index.ts', 2]])
+    expect([...collectUpstreamEdits(root)]).toEqual([
+      ['src/main/index.ts', { places: 2, lines: 2 }]
+    ])
     expect(checkUpstreamEdits(root)).toBe(0)
   })
 
-  it('refuses a new edited place', () => {
+  it('refuses a new changed line', () => {
     commit({ ...CONNECTED, ...baseline('1 src/main/index.ts') })
 
     expect(checkUpstreamEdits(root)).toBe(1)
   })
 
-  it('refuses a lost edited place until someone accepts it', () => {
+  it('notices one lost line between two that stay', () => {
+    const call = '\nstartFork()\nstartFork.log()\n'
+    const index = CONNECTED['src/main/index.ts'].replace('\nstartFork()\n', call)
+    commit({ ...CONNECTED, 'src/main/index.ts': index, ...baseline('3 src/main/index.ts') })
+    expect(checkUpstreamEdits(root)).toBe(0)
+
+    commit({ 'src/main/index.ts': CONNECTED['src/main/index.ts'] })
+    expect(checkUpstreamEdits(root)).toBe(1)
+  })
+
+  it('refuses a lost changed line until someone accepts it', () => {
     commit({ ...CONNECTED, ...baseline('2 src/main/app.ts', '2 src/main/index.ts') })
     expect(checkUpstreamEdits(root)).toBe(1)
 
@@ -100,13 +112,13 @@ describe('fork ratchets', () => {
     expect(checkUpstreamEdits(root, '--upstream', newer)).toBe(0)
   })
 
-  it('asks why a file needs more than two edited places', () => {
+  it('asks why a file is changed in more than two places', () => {
     const index = CONNECTED['src/main/index.ts'].replace('ready = true', 'ready = false')
     const files = { ...CONNECTED, 'src/main/index.ts': index }
-    commit({ ...files, ...baseline('3 src/main/index.ts') })
+    commit({ ...files, ...baseline('4 src/main/index.ts') })
     expect(checkUpstreamEdits(root)).toBe(1)
 
-    commit(baseline('3 src/main/index.ts # nothing else runs last'))
+    commit(baseline('4 src/main/index.ts # nothing else runs last'))
     expect(checkUpstreamEdits(root)).toBe(0)
   })
 
@@ -167,6 +179,18 @@ describe('fork ratchets', () => {
     commit({ 'src/main/greeting.test.ts': '' })
     expect(findBrokenForkConnections(root)).toEqual([
       'src/main/greeting.test-fixture.ts: no test uses this helper'
+    ])
+  })
+
+  it('names a fork text whose key upstream took', () => {
+    commit({
+      ...baseline(),
+      'src/renderer/src/i18n/fork-ko.json': '{\n  "a.b": "가",\n  "a.c": "나"\n}\n',
+      'src/renderer/src/i18n/locales/en.json': '{ "a": { "b": "B" } }\n'
+    })
+
+    expect(findBrokenForkConnections(root)).toEqual([
+      'src/renderer/src/i18n/fork-ko.json: upstream now has its own text at a.b'
     ])
   })
 

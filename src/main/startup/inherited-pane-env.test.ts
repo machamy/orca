@@ -12,6 +12,10 @@ describe('dropInheritedPaneEnv', () => {
       ORCA_PANE_KEY: 'pane',
       ORCA_USER_DATA_PATH: '/Users/me/Library/Application Support/orca',
       ORCA_CLAUDE_CONFIG_DIR: '/Users/me/.claude',
+      CODEX_HOME: '/Users/me/orca/codex-account',
+      ORCA_CODEX_HOME: '/Users/me/orca/codex-account',
+      OPENCODE_CONFIG_DIR: '/Users/me/opencode',
+      ORCA_OPENCODE_CONFIG_DIR: '/Users/me/orca/opencode-account',
       ORCA_BACKGROUND_LAUNCH: '1',
       ORCA_E2E_USER_DATA_DIR: '/tmp/profile'
     }
@@ -21,6 +25,7 @@ describe('dropInheritedPaneEnv', () => {
     expect(env).toEqual({
       HOME: '/Users/me',
       PATH: '/usr/bin',
+      OPENCODE_CONFIG_DIR: '/Users/me/opencode',
       ORCA_BACKGROUND_LAUNCH: '1',
       ORCA_E2E_USER_DATA_DIR: '/tmp/profile'
     })

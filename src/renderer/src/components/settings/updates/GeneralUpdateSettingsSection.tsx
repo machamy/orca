@@ -9,8 +9,11 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { GeneralRemoteServerUpdates } from './GeneralRemoteServerUpdates'
-import { AutomaticUpdatesSetting, ReleaseChannelSection } from './fork-gated-update-settings'
-import { UpdateDelaySetting } from './UpdateDelaySetting'
+import {
+  AutomaticUpdatesSetting,
+  ReleaseChannelSection,
+  UpdateDelaySetting
+} from './fork-gated-update-settings'
 import { OfficialUpdateChecksSetting } from './official-update-checks-setting'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useNow } from '@/lib/window-activity/use-now'

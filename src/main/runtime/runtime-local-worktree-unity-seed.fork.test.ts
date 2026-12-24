@@ -10,8 +10,10 @@ import type { RuntimeWorktreeLifecycleEvent } from './workspaces/lifecycle/workt
 
 const seed = vi.fn()
 const readUnityEditorVersion = vi.fn()
+vi.mock('../unity/unity-auto-seed', () => ({
+  autoSeedUnityCacheAfterWorktreeCreate: (args: unknown) => seed(args)
+}))
 vi.mock('../unity/unity-project-worktree', () => ({
-  autoSeedUnityCacheAfterWorktreeCreate: (args: unknown) => seed(args),
   readUnityEditorVersion: (path: string) => readUnityEditorVersion(path)
 }))
 const listWorktreeGraph = vi.fn()

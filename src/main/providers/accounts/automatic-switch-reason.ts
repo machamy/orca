@@ -17,7 +17,6 @@ import type { AntigravityAccountVault } from '../../antigravity/native-account-s
 import type { OrderedAccountProvider } from '../../../shared/agent-accounts/provider-account-order'
 import {
   hasSwitchDestination,
-  switchDestinationBlock,
   type SwitchDestinationAccount
 } from '../../../shared/agent-accounts/switch-destination'
 import { getRuntimeDesktopSurface } from '../../runtime/construction/runtime-desktop-surface'
@@ -182,7 +181,7 @@ export function otherHostAccountsSkipReason(
 ): 'no-other-account' | 'all-paused' | undefined {
   return hasSwitchDestination(accounts, activeId, paused)
     ? undefined
-    : accounts.some((a) => a.id !== activeId && switchDestinationBlock(a, paused) === 'paused')
+    : accounts.some((a) => a.id !== activeId && paused.has(a.id))
       ? 'all-paused'
       : 'no-other-account'
 }

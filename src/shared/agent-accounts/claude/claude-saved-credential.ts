@@ -4,6 +4,11 @@ import type { ClaudeManagedAccount, ClaudeManagedAccountSummary } from '../manag
 export type ClaudeSavedCredentialKind = 'api-key' | 'oauth-token'
 
 const OAUTH_TOKEN_PREFIX = 'sk-ant-oat'
+const CREDENTIAL_PATTERN = /^[A-Za-z0-9_-]{20,512}$/
+
+export function isAcceptableClaudeCredential(credential: string): boolean {
+  return CREDENTIAL_PATTERN.test(credential)
+}
 
 /** `claude setup-token` tokens start `sk-ant-oat`; anything else is read as an API key. */
 export function claudeSavedCredentialKind(credential: string): ClaudeSavedCredentialKind {

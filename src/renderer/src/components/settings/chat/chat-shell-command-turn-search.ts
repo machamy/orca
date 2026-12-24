@@ -12,7 +12,7 @@ export const getChatShellCommandTurnSearchEntry = createLocalizedCatalog(
     ),
     description: forkTranslate(
       'components.settings.nativeChat.shellCommandTurnCopy',
-      'After a !command runs, the agent reads its output and replies right away. Off, the output goes along with your next message.'
+      'After a !command runs, the agent reads its output and replies right away. Off, the output goes along with your next message. Applies to chats that run on this computer.'
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.TerminalPane.a909136b3f', 'shell'),

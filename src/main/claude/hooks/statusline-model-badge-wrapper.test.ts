@@ -38,10 +38,12 @@ let dir = ''
 let server: Server | null = null
 let posts: Post[] = []
 let port = 0
+let status = 204
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'orca-model-badge-'))
   posts = []
+  status = 204
   server = createServer((req, res) => {
     let raw = ''
     req.on('data', (chunk) => {
@@ -56,7 +58,7 @@ beforeEach(async () => {
             : undefined,
         body: Object.fromEntries(new URLSearchParams(raw))
       })
-      res.writeHead(204)
+      res.writeHead(status)
       res.end()
     })
   })
@@ -137,6 +139,17 @@ posixOnly('model badge statusline wrapper script', () => {
     await runWrapper(PAYLOAD.replace('"xhigh"', '"medium"'), orcaEnv())
     await waitForPosts(2)
     expect(posts[1].body.effort).toBe('medium')
+  })
+
+  it('sends a refused post again, and never through a proxy', async () => {
+    writeFileSync(paths().inner, 'cat >/dev/null\n')
+    const env = { ...orcaEnv(), http_proxy: 'http://127.0.0.1:9' }
+    status = 503
+    await runWrapper(PAYLOAD, env)
+    await waitForPosts(1)
+    await vi.waitFor(() => expect(postStamps()).toEqual([]), { timeout: 2_000 })
+    await runWrapper(PAYLOAD, env)
+    await waitForPosts(2)
   })
 
   it('reads pretty-printed payloads and falls back to the model id', async () => {

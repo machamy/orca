@@ -4,19 +4,18 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { useTranslate } from '@/i18n/use-translate'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
-import { forkSearchKeyword } from '../search/fork-search-keyword'
-import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { Button } from '../../ui/button'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { IS_INTERNAL_BUILD } from '../../../../../shared/internal-build'
+import { IS_INTERNAL_BUILD, IS_PUBLIC_FORK_BUILD } from '../../../../../shared/internal-build'
+import { getOfficialUpdateChecksSearchEntry } from './fork-update-search'
 
 const FORK_GITHUB_URL = 'https://github.com/machamy/orca'
 
 function InternalBuildUpdateNotice(): React.JSX.Element {
   const forkT = useForkTranslate()
   return (
-    <p className="text-xs text-muted-foreground">
+    <p data-settings-row="" className="py-3 text-xs text-muted-foreground">
       {forkT(
         'auto.components.settings.OfficialUpdateChecksSetting.internalBuild',
         'Internal build. New versions come from the company update folder, and official Orca releases are never offered.'
@@ -26,9 +25,13 @@ function InternalBuildUpdateNotice(): React.JSX.Element {
 }
 
 /** Fork: automatic checks for official Orca releases, off unless turned on here. */
-export function OfficialUpdateChecksSetting(): React.JSX.Element {
+export function OfficialUpdateChecksSetting(): React.JSX.Element | null {
   if (IS_INTERNAL_BUILD) {
     return <InternalBuildUpdateNotice />
+  }
+  // A browser cannot tell which build serves it, nor change that build's setting.
+  if (!IS_PUBLIC_FORK_BUILD) {
+    return null
   }
   return (
     <>
@@ -41,7 +44,7 @@ export function OfficialUpdateChecksSetting(): React.JSX.Element {
 function ForkUpdatesNotice(): React.JSX.Element {
   const forkT = useForkTranslate()
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div data-settings-row="" className="flex items-center justify-between gap-3 py-2">
       <p className="text-xs text-muted-foreground">
         {forkT(
           'auto.components.settings.OfficialUpdateChecksSetting.forkUpdates',
@@ -56,39 +59,14 @@ function ForkUpdatesNotice(): React.JSX.Element {
 }
 
 function OfficialUpdateChecksSwitch(): React.JSX.Element {
-  const t = useTranslate()
-  const forkT = useForkTranslate()
+  const entry = getOfficialUpdateChecksSearchEntry(useTranslate())
   const enabled = useAppStoreKey('settings', (settings) => settings?.officialUpdateChecks === true)
   const updateSettings = appStoreActions.updateSettings
-  const title = forkT(
-    'auto.components.settings.OfficialUpdateChecksSetting.title',
-    'Notify about official Orca releases'
-  )
-  const description = forkT(
-    'auto.components.settings.OfficialUpdateChecksSetting.description',
-    'Checks for official Orca releases in the background and shows an update card. Off by default in this fork build, because installing one replaces the fork. Check for Updates still works.'
-  )
   return (
-    <SearchableSetting
-      title={title}
-      description={description}
-      keywords={[
-        ...translateSearchKeyword(
-          'settings.general.search.keywords.update',
-          'update',
-          undefined,
-          t
-        ),
-        ...forkSearchKeyword(
-          'auto.components.settings.OfficialUpdateChecksSetting.officialKeyword',
-          'official',
-          forkT
-        )
-      ]}
-    >
+    <SearchableSetting {...entry}>
       <SettingsSwitchRow
-        label={title}
-        description={description}
+        label={entry.title}
+        description={entry.description}
         checked={enabled}
         onChange={() => void updateSettings({ officialUpdateChecks: !enabled })}
       />

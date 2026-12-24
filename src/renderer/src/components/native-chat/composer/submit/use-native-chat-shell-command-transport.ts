@@ -14,7 +14,7 @@ function failureText(failure: ShellCommandFailure): string {
     case 'working':
       return forkTranslate(
         'components.native-chat.composerErrors.shellCommandWorking',
-        'Wait for the response to finish, then run the shell command.'
+        'Wait for the response or the running command to finish, then run the shell command.'
       )
     case 'not-open':
       return forkTranslate(
@@ -29,7 +29,7 @@ function failureText(failure: ShellCommandFailure): string {
     case 'unsupported':
       return forkTranslate(
         'components.native-chat.composerErrors.shellCommandUnsupportedByHost',
-        'This chat host cannot run ! shell commands. Update Orca on that host.'
+        "This chat's computer did not run the command. Update Orca there, or ask its owner for access."
       )
     case 'failed':
       return forkTranslate(
@@ -50,14 +50,18 @@ export function useNativeChatStructuredComposerTransport(
       ...transport,
       dispatchCommand: (text, onSent, options) => {
         const command = nativeChatShellCommandOfDraft(text)
-        return command === null
-          ? transport.dispatchCommand(text, onSent, options)
-          : dispatchStructuredAgentSessionShellCommand(
+        if (command === null) {
+          return transport.dispatchCommand(text, onSent, options)
+        }
+        // A chat that takes no message now cannot answer the output either.
+        return transport.sendBlockedReason === undefined
+          ? dispatchStructuredAgentSessionShellCommand(
               (typed) => runStructuredAgentSessionShellCommand(target, sessionId, typed),
               command,
               failureText,
               onSent
             )
+          : Promise.resolve({ handled: true, accepted: false, error: transport.sendBlockedReason })
       }
     }),
     [transport, sessionId, target]

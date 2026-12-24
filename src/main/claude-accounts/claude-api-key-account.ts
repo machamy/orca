@@ -10,12 +10,14 @@ import { updateClaudeAccountSettings } from './claude-account-settings-file'
 import {
   claudeApiKeyHelperCommand,
   deleteClaudeApiKey,
-  isAcceptableClaudeApiKey,
   storeClaudeApiKey,
   writeClaudeApiKeyHelperSetting
 } from './claude-api-key-store'
 import { withClaudeOAuthToken } from './claude-oauth-token-setting'
-import { claudeSavedCredentialKind } from '../../shared/agent-accounts/claude/claude-saved-credential'
+import {
+  claudeSavedCredentialKind,
+  isAcceptableClaudeCredential
+} from '../../shared/agent-accounts/claude/claude-saved-credential'
 
 export type ClaudeApiKeyAccountRequest = { label: string; apiKey: string }
 
@@ -40,7 +42,7 @@ export class ClaudeApiKeyAccounts {
     if (!label || label.length > MAX_LABEL_LENGTH) {
       throw new Error(`Name the key in 1 to ${MAX_LABEL_LENGTH} characters.`)
     }
-    if (!isAcceptableClaudeApiKey(apiKey)) {
+    if (!isAcceptableClaudeCredential(apiKey)) {
       throw new Error('That does not look like an Anthropic API key.')
     }
     const { store, rateLimits, runtimeAuth, selection } = this.deps
@@ -83,7 +85,10 @@ export class ClaudeApiKeyAccounts {
       ]
     })
     rateLimits.evictInactiveClaudeCache(accountId)
-    await runtimeAuth.syncForCurrentSelection(HOST_TARGET)
+    // The account is saved, so a later failure must not invite adding it twice.
+    await runtimeAuth.syncForCurrentSelection(HOST_TARGET).catch((error: unknown) => {
+      console.warn('[claude-accounts] Could not publish the selection for a new key:', error)
+    })
     return selection.list()
   }
 

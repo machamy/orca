@@ -8,6 +8,11 @@ export function dropInheritedPaneEnv(env: NodeJS.ProcessEnv): void {
   }
   for (const name of Object.keys(env)) {
     if (PANE_ENV_NAME.test(name)) {
+      // `ORCA_CODEX_HOME` repeats a `CODEX_HOME` that Orca set; left alone it passes for the user's own.
+      const agentName = name.replace(/^ORCA_/, '')
+      if (env[agentName] === env[name]) {
+        delete env[agentName]
+      }
       delete env[name]
     }
   }

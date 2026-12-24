@@ -12,10 +12,10 @@ import { ClaudeApiKeyAccounts } from './claude-api-key-account'
 import {
   claudeApiKeyFile,
   claudeApiKeyHelperCommand,
-  isAcceptableClaudeApiKey,
   writeClaudeApiKeyHelperSetting
 } from './claude-api-key-store'
 import { syncClaudeProfileSettings } from './profiles/setup/claude-profile-settings'
+import { isAcceptableClaudeCredential } from '../../shared/agent-accounts/claude/claude-saved-credential'
 
 // Account removal and key storage must never reach the real Keychain.
 vi.mock('../macos-keychain/generic-password', () => ({
@@ -109,10 +109,10 @@ describe('Claude API key accounts (fork)', () => {
   })
 
   it('accepts only key-shaped input, so the keychain command stays unquotable', () => {
-    expect(isAcceptableClaudeApiKey(KEY)).toBe(true)
-    expect(isAcceptableClaudeApiKey('short')).toBe(false)
-    expect(isAcceptableClaudeApiKey(`${KEY}" -w "other`)).toBe(false)
-    expect(isAcceptableClaudeApiKey(`${KEY}\nadd-generic-password`)).toBe(false)
+    expect(isAcceptableClaudeCredential(KEY)).toBe(true)
+    expect(isAcceptableClaudeCredential('short')).toBe(false)
+    expect(isAcceptableClaudeCredential(`${KEY}" -w "other`)).toBe(false)
+    expect(isAcceptableClaudeCredential(`${KEY}\nadd-generic-password`)).toBe(false)
   })
 
   it('adds the helper beside settings Claude already saved in the account folder', async () => {
@@ -175,6 +175,13 @@ describe('Claude API key accounts (fork)', () => {
 
     expect(h.runtimeAuth.removeAccountFolder).toHaveBeenCalledTimes(1)
     expect(h.store.getSettings().claudeManagedAccounts).toEqual([])
+  })
+
+  it('reports a saved account as added even when a later step fails', async () => {
+    const h = harness()
+    h.runtimeAuth.syncForCurrentSelection.mockRejectedValueOnce(new Error('publish failed'))
+
+    onlyAccount(await h.accounts.add({ label: 'Team', apiKey: KEY }))
   })
 
   it('never treats an API key account as signed out, even with no login in its folder', () => {

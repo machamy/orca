@@ -11,6 +11,8 @@ import { bindDeferredColdRestoreAndSnapshot as bindUpstream } from './deferred-c
 import type { ColdRestoreAgentResumeStartup, FreshSpawnOptions } from './startup/fresh-spawn-types'
 import { startPaneThroughMainThenAttach } from './spawn/main-pane-start-request'
 import { mainResumedSleepPane } from './spawn/main-resumed-sleep-pane'
+import { attachResumeCheck } from './spawn/main-pane-resume-banner'
+import { mainStartsPane } from './spawn/main-starts-pane'
 
 type ColdRestoreResume = (
   startup: ColdRestoreAgentResumeStartup | null,
@@ -34,8 +36,9 @@ export function bindDeferredColdRestoreAndSnapshot(session: ConnectPanePtySessio
     if (claimLoser) {
       return claimLoser
     }
+    const resumed = attachResumeCheck(session, mainStartsPane(session) ? null : startup)
     const spawned = resume(startup, options, automatic)
-    trackClaimedColdRestoreResume(session, startup, spawned)
+    trackClaimedColdRestoreResume(session, startup, spawned, resumed)
     return spawned
   }
 }
@@ -64,18 +67,20 @@ function startColdRestoreResumeClaimLoser(
   return startPaneThroughMainThenAttach(session, () => session.startFreshSpawn(null, options))
 }
 
-/** Release the claim once the spawn settles, then record which session the pane runs. */
+/** Release the claim once the spawn settles, then record which session a resumed pane runs. */
 function trackClaimedColdRestoreResume(
   session: ConnectPanePtySession,
   startup: ColdRestoreAgentResumeStartup,
-  spawned: Promise<string | null>
+  spawned: Promise<string | null>,
+  resumed: (ptyId: string) => boolean
 ): void {
-  void spawned.finally(() =>
+  const release = (): void =>
     releaseAgentSessionResume(startup.agent, startup.resumeProviderSession)
-  )
   // A resumed agent emits no hook until its next event, so nothing else would know its session.
   void spawned.then((spawnedPtyId) => {
-    if (!spawnedPtyId || session.disposed) {
+    release()
+    // Main may answer with a plain shell instead of the conversation.
+    if (!spawnedPtyId || session.disposed || !resumed(spawnedPtyId)) {
       return
     }
     applyResumedAgentBookkeeping(useAppStore.getState(), {
@@ -86,5 +91,5 @@ function trackClaimedColdRestoreResume(
       providerSession: startup.resumeProviderSession,
       launchToken: startup.launchToken
     })
-  })
+  }, release)
 }

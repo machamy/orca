@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
+import { fetchActiveClaudeRateLimits } from '../../../rate-limits/providers/claude/claude-active-usage-fetch'
+import { installClaudeProfileRouter } from './claude-profile-installed-router'
 import { ClaudeProfileRouter, type ClaudeProfileRouterSettings } from './claude-profile-router'
 import { claudeRoutedHomeAsync } from './claude-profile-routed-home'
 
@@ -14,6 +16,7 @@ vi.mock('../../../startup/shell-environment/login-shell-environment', () => ({
 
 const roots: string[] = []
 afterEach(() => {
+  installClaudeProfileRouter(undefined)
   roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }))
 })
 
@@ -40,18 +43,19 @@ function routerWith(account: ClaudeManagedAccount) {
   return { router, userHome }
 }
 
+const pasted = (authMethod: ClaudeManagedAccount['authMethod']): ClaudeManagedAccount => ({
+  id: 'key',
+  email: 'me@example.test',
+  authMethod,
+  managedAuthPath: '/unused-legacy',
+  createdAt: 0,
+  updatedAt: 0,
+  lastAuthenticatedAt: 0
+})
+
 describe('Claude API key account routing (fork)', () => {
   it('keeps an API key account on its own folder when its name matches the System default login', async () => {
-    const key: ClaudeManagedAccount = {
-      id: 'key',
-      email: 'me@example.test',
-      authMethod: 'api-key',
-      managedAuthPath: '/unused-legacy',
-      createdAt: 0,
-      updatedAt: 0,
-      lastAuthenticatedAt: 0
-    }
-    const { router, userHome } = routerWith(key)
+    const { router, userHome } = routerWith(pasted('api-key'))
     writeFileSync(
       join(userHome, '.claude.json'),
       JSON.stringify({ oauthAccount: { emailAddress: 'me@example.test' } })
@@ -61,4 +65,22 @@ describe('Claude API key account routing (fork)', () => {
     expect(router.routedHome('identity')).toBe(router.accountHome('key'))
     await expect(claudeRoutedHomeAsync(router, 'identity')).resolves.toBe(router.accountHome('key'))
   })
+
+  it.each([
+    { authMethod: 'api-key', failureKind: 'usage-unavailable' },
+    { authMethod: 'oauth-token', failureKind: 'missing-scope' }
+  ] as const)(
+    'never reads a selected $authMethod account as signed out',
+    async ({ authMethod, failureKind }) => {
+      const { router } = routerWith(pasted(authMethod))
+      installClaudeProfileRouter(router)
+      mkdirSync(router.accountHome('key'), { recursive: true })
+
+      for (const authPreparation of [router.preparation(), router.accountUsagePreparation('key')]) {
+        expect(await fetchActiveClaudeRateLimits({ authPreparation })).toMatchObject({
+          usageMetadata: { failureKind }
+        })
+      }
+    }
+  )
 })

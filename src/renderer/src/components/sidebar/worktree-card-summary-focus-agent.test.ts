@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
-import {
-  selectSummaryFocusAgent,
-  summaryFocusAgentLabel
-} from './worktree-card-summary-focus-agent'
+import { selectSummaryFocusAgent } from './worktree-card-summary-focus-agent'
 import { dashboardAgentRowFixture } from './dashboard-agent-row.test-fixture'
 import type { AgentRowState } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
 
@@ -45,14 +42,5 @@ describe('selectSummaryFocusAgent', () => {
 
   it('has nothing to name when there are no agents', () => {
     expect(selectSummaryFocusAgent([])).toBeNull()
-  })
-})
-
-describe('summaryFocusAgentLabel', () => {
-  it('uses the name the tab bar shows, preferring a user-set title', () => {
-    expect(summaryFocusAgentLabel(makeAgent({ tabTitle: 'auto', customTitle: '내 탭' }))).toBe(
-      '내 탭'
-    )
-    expect(summaryFocusAgentLabel(makeAgent({ tabTitle: 'auto' }))).toBe('auto')
   })
 })

@@ -3,7 +3,10 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
-import { getForkExperimentalSearchEntries } from './fork-experimental-search-entries'
+import {
+  canKeepMacTerminalHostIdentity,
+  getForkExperimentalSearchEntries
+} from './fork-experimental-search-entries'
 import { getActivityCenterSearchEntry } from '../../activity/settings/activity-center-search-entry'
 import { getEphemeralVmsSearchEntry } from '../virtual-machines/recipes/ephemeral-vms-search'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -22,7 +25,9 @@ export function bunAotRuntimeSettingAvailable(): boolean {
 
 /** Changes this Mac's own terminals, which a web client does not have. */
 export function macTerminalHostIdentitySettingAvailable(): boolean {
-  return !isWebClientLocation() && getShortcutPlatform() === 'darwin'
+  return (
+    canKeepMacTerminalHostIdentity && !isWebClientLocation() && getShortcutPlatform() === 'darwin'
+  )
 }
 
 export const getExperimentalSearchEntry = createLocalizedCatalog(

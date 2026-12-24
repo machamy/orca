@@ -1,6 +1,6 @@
 import type { ClaudeRateLimitAccountsState } from '../../shared/agent-accounts/managed-account-types'
 import { ClaudeApiKeyAccounts, type ClaudeApiKeyAccountRequest } from './claude-api-key-account'
-import { deleteClaudeApiKey } from './claude-api-key-store'
+import { CLAUDE_API_KEY_KEYCHAIN_SERVICE, deleteClaudeApiKey } from './claude-api-key-store'
 import { ClaudeAccountService } from './service'
 
 /** Fork: upstream's account service plus accounts that run on a pasted API key or OAuth token. */
@@ -29,7 +29,10 @@ export class ForkClaudeAccountService extends ClaudeAccountService {
       // A removal can report an error after the account is already gone.
       if (keyHome && !this['selection'].findAccount(accountId)) {
         await deleteClaudeApiKey(accountId, keyHome).catch((error: unknown) => {
-          console.warn('[claude-accounts] Could not delete a removed account API key:', error)
+          throw new Error(
+            `The account is gone, but its key could not be deleted from the Keychain ("${CLAUDE_API_KEY_KEYCHAIN_SERVICE}").`,
+            { cause: error }
+          )
         })
       }
     }

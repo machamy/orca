@@ -41,6 +41,8 @@ module.exports = {
     // and arm64 packs shifts every later app.asar offset, and the arm64 app dies at launch without a log.
     '!{mockups,briefs,test-results,projects,workspaces}{,/**/*}',
     '!FORK_CHANGELOG*.md',
+    // A development run leaves these, with this machine's paths in them.
+    '!out/{bin,dev-instance.json}{,/**/*}',
     ...localGitExcludePackagingPatterns(resolve(__dirname, '..'))
   ],
   mac: {

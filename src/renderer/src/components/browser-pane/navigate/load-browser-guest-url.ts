@@ -11,6 +11,7 @@ import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-clie
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { requireRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-runtime-target'
 import { normalizeBrowserNavigationUrl } from '../../../../../shared/browser/navigation/browser-url'
+import { normalizeMarkdownDefaultViewMode } from '../../../../../shared/editor/markdown/markdown-default-view-mode'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
 import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
@@ -55,6 +56,16 @@ type AppStoreState = ReturnType<typeof useAppStore.getState>
 // The floating panel shows its own tabs whichever workspace is active.
 function handoffWorkspaceShown(worktreeId: string): boolean {
   return isFloatingWorkspaceId(worktreeId) || useAppStore.getState().activeWorktreeId === worktreeId
+}
+
+// An agent's page can load behind, or beside, the tab the person is typing in.
+function readerIsOnBrowserPage(worktreeId: string, workspaceId: string): boolean {
+  const store = useAppStore.getState()
+  return (
+    handoffWorkspaceShown(worktreeId) &&
+    store.activeTabTypeByWorktree[worktreeId] === 'browser' &&
+    store.activeBrowserTabIdByWorktree[worktreeId] === workspaceId
+  )
 }
 
 // Why: closed pages otherwise keep their fence forever; ids of live pages (and
@@ -168,7 +179,7 @@ export function offerBrowserUrlToEditor(
     // Fall back to the decline path so the guest and store agree (a bare return
     // left the store on the markdown URL with a guest that never loaded it, and
     // returning to the workspace never re-probed).
-    if (!handoffWorkspaceShown(worktreeId)) {
+    if (!readerIsOnBrowserPage(worktreeId, pageAtCommit.workspaceId)) {
       loadInGuest(url)
       return
     }
@@ -233,6 +244,7 @@ async function probeBrowserPathHandoff(
     // land rendered. Decide in the async half so the commit stays synchronous.
     const language = detectLanguage(editorRenderedPath)
     const openRenderedPreview =
+      normalizeMarkdownDefaultViewMode(store.settings?.markdownDefaultViewMode) !== 'preview' &&
       canOpenMarkdownPreview({ language, mode: 'edit' }) &&
       (await handedOffMarkdownLandsInSource(fileContext, editorRenderedPath))
 

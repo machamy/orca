@@ -26,7 +26,7 @@ import { BOT_GROUP_DRAFT_SCOPE_PREFIX } from '../native-chat/drafts/native-chat-
 import { botErrorText } from './bot-presentation'
 import type { BotGroupSession } from './BotGroupSessionReader'
 import { useBotHostLabel } from './use-bot-host-label'
-import { useBotGroupCommands } from './use-bot-group-commands'
+import { useBotGroupCommands } from './use-bot-group-commands-without-shell'
 import {
   type BotGroupPendingPost,
   type PendingUploadControl,

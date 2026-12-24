@@ -53,7 +53,7 @@ function readLocalClaudeSwitchableEvidence(
     return pendingClaude.promise
   }
   const promise = window.api.claudeAccounts.list().then((state) => {
-    const signedIn = state.accounts.filter(isSignedInHostClaude).map(({ id }) => ({ id }))
+    const signedIn = state.accounts.filter(isSignedInHostClaude)
     const ids = signedIn.length >= 2 ? signedIn : NO_CLAUDE_IDS
     localClaudeCache.set(roster, ids)
     return ids

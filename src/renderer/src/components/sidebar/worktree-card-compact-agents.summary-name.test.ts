@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { CompactAgentSummaryButton } from './workspace-card/activity/worktree-card-compact-agents'
+import { SummaryFocusAgents } from './WorktreeCardSummaryFocus'
 import { dashboardAgentRowFixture } from './dashboard-agent-row.test-fixture'
 import type { AgentRowState } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
 
@@ -45,6 +46,29 @@ describe('collapsed agent summary', () => {
     // Exactly one count, and it counts the other AGENTS — not hidden icons.
     expect(markup.match(/\+\d/g)).toEqual(['+2'])
     expect(markup).not.toContain('T2-셸')
+  })
+
+  it('still names the agent on a card that was read, where the pill gets counts only', () => {
+    const pill = React.createElement(CompactAgentSummaryButton, {
+      groups: [{ state: 'working', count: 2, icons: [], identities: [] }],
+      subjectLabel: 'agents',
+      expanded: false,
+      onToggle: () => {}
+    })
+    const markup = renderToStaticMarkup(
+      React.createElement(
+        TooltipProvider,
+        null,
+        React.createElement(
+          SummaryFocusAgents,
+          { value: [makeAgent('working', 'T1-클로드'), makeAgent('idle', 'T2-셸')] },
+          pill
+        )
+      )
+    )
+
+    expect(markup).toContain('T1-클로드')
+    expect(markup).toContain('+1')
   })
 
   it('says nothing extra when a single agent is already named', () => {

@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { forkTranslate } from '@/i18n/fork-translate'
 import { useAppStore } from '@/store'
+import { isRepoOnCatalogHost } from '../../../shared/execution-host/execution-host'
 import { updateUnityRepoSettings } from '../components/sidebar/update-unity-repo-settings'
 
 /**
@@ -10,11 +11,16 @@ import { updateUnityRepoSettings } from '../components/sidebar/update-unity-repo
 export function installUnityAutoSeedOffer(): (() => void) | undefined {
   return window.api.unity?.onAutoSeedOffer(({ repoId, worktreePath }) => {
     const applyChoice = (autoSeed: boolean): void => {
-      void updateUnityRepoSettings(repoId, { unityAutoSeedCache: autoSeed }).catch(() => undefined)
+      // This app's own main process asks, so the project is a local one.
+      void updateUnityRepoSettings({ id: repoId }, { unityAutoSeedCache: autoSeed }).catch(
+        () => undefined
+      )
       if (!autoSeed) {
         return
       }
-      const repo = useAppStore.getState().repos.find((candidate) => candidate.id === repoId)
+      const repo = useAppStore
+        .getState()
+        .repos.find((candidate) => candidate.id === repoId && isRepoOnCatalogHost(candidate))
       if (repo) {
         void copyCacheNow(worktreePath, repo.path)
       }

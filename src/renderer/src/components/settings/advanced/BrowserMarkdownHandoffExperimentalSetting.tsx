@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -14,6 +15,7 @@ export function BrowserMarkdownHandoffExperimentalSetting({
   settings,
   updateSettings
 }: BrowserMarkdownHandoffExperimentalSettingProps): React.JSX.Element {
+  const t = useTranslate()
   const forkT = useForkTranslate()
   // Why: on by default — undefined (pre-feature profiles) must read as enabled.
   const enabled = settings.browserMarkdownEditorHandoff !== false
@@ -28,7 +30,7 @@ export function BrowserMarkdownHandoffExperimentalSetting({
         'auto.components.settings.ExperimentalPane.browserMarkdownHandoff.description',
         'Open markdown file URLs from the embedded browser in the editor instead of as raw source.'
       )}
-      keywords={getExperimentalSearchEntry().browserMarkdownHandoff.keywords}
+      keywords={getExperimentalSearchEntry(t).browserMarkdownHandoff.keywords}
       className="space-y-3 py-3"
       id="experimental-browser-markdown-handoff"
     >

@@ -91,7 +91,7 @@ function withoutCodeAndComments(markdown: string): string {
   return kept
     .join('\n')
     .replace(/`[^`\n]*`/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
 }
 
 export function detectLimitedMarkdownHtml(markdown: string): {

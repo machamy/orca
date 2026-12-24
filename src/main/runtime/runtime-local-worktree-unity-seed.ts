@@ -3,10 +3,8 @@ import { isLocallyRunnableUnityRepo } from '../../shared/unity-repo-eligibility'
 import type { UnityRepo } from '../../shared/unity-repo-settings'
 import { getRepoIdFromWorktreeId } from '../../shared/worktree/id'
 import { listWorktreeGraph } from '../git/worktrees/catalog/worktree-scan-cache'
-import {
-  autoSeedUnityCacheAfterWorktreeCreate,
-  readUnityEditorVersion
-} from '../unity/unity-project-worktree'
+import { autoSeedUnityCacheAfterWorktreeCreate } from '../unity/unity-auto-seed'
+import { readUnityEditorVersion } from '../unity/unity-project-worktree'
 import type { RuntimeStore } from './construction/runtime-store-contract'
 import type { OrcaRuntimeService } from './orca-runtime'
 import type { RuntimeWorktreeLifecycleEvent } from './workspaces/lifecycle/worktree-lifecycle-event'

@@ -17,50 +17,51 @@ const PLACES_WITHOUT_REASON = 2
 
 function header(upstreamCommit) {
   return [
-    '# Places the fork changes in upstream files: groups of changed lines per file. Each can conflict at a merge.',
+    '# Lines the fork changes in upstream files, added and removed together. Each can conflict at a merge.',
     '# Every count must match. More: put the code in a fork file and connect it with one line.',
     `# Fewer: a merge may have dropped a fork line. Put it back, or accept it with ${COMMAND} --prune`,
-    `# A row over ${PLACES_WITHOUT_REASON} says after "#" why it cannot be smaller. After a merge: ${COMMAND} --upstream <commit>`,
+    `# A file changed in more than ${PLACES_WITHOUT_REASON} places says after "#" why it cannot be fewer. After a merge: ${COMMAND} --upstream <commit>`,
     `# upstream ${upstreamCommit}`
   ]
 }
 
-/** Changed places per file in `git diff -U0` output; one without lines (binary, deleted, mode) counts once. */
-export function countEditedPlaces(diff) {
-  const places = new Map()
-  let file = null
+/** Per file in `git diff -U0` output; a change without lines (binary, mode) counts as one. */
+export function countUpstreamEdits(diff) {
+  const edits = new Map()
+  let edit = null
   for (const line of diff.split('\n')) {
-    const start = /^diff --git a\/.+ b\/(.+)$/.exec(line)
-    if (start) {
-      file = start[1]
-      places.set(file, 0)
-    } else if (file && line.startsWith('@@ ')) {
-      places.set(file, places.get(file) + 1)
+    const file = /^diff --git a\/.+ b\/(.+)$/.exec(line)?.[1]
+    const place = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line)
+    if (file) {
+      edit = { places: 0, lines: 0 }
+      edits.set(file, edit)
+    } else if (edit && place) {
+      edit.places += 1
+      edit.lines += Number(place[1] ?? 1) + Number(place[2] ?? 1)
     }
   }
-  return new Map([...places].map(([name, count]) => [name, count || 1]))
+  return new Map(
+    [...edits].map(([file, { places, lines }]) => [
+      file,
+      { places: Math.max(places, 1), lines: Math.max(lines, 1) }
+    ])
+  )
 }
 
 export function collectUpstreamEdits(root) {
-  return countEditedPlaces(
+  return countUpstreamEdits(
     git(root, [
       '-c',
       'core.quotePath=false',
       'diff',
       '--no-ext-diff',
       '--no-renames',
+      '--diff-algorithm=myers',
       '--diff-filter=a',
       '-U0',
       readUpstreamCommit(root)
     ])
   )
-}
-
-export function rowsWithoutReason(text) {
-  const notes = parseCountNotes(text)
-  return [...parseCountBaseline(text)]
-    .filter(([file, count]) => count > PLACES_WITHOUT_REASON && !notes.has(file))
-    .map(([file]) => file)
 }
 
 function recordUpstreamCommit(root, revision) {
@@ -78,13 +79,14 @@ export function main(root = process.cwd(), arg = undefined, revision = undefined
     return main(root)
   }
   const edits = collectUpstreamEdits(root)
+  const lines = new Map([...edits].map(([file, edit]) => [file, edit.lines]))
   const status = runCountRatchet(
     {
       name: 'fork-upstream-edits',
       baselinePath: EDITS_BASELINE_PATH,
       header: header(readUpstreamCommit(root)),
-      collect: () => edits,
-      unit: 'edited place(s)',
+      collect: () => lines,
+      unit: 'changed line(s)',
       pruneCommand: `${COMMAND} --prune`,
       fix: [
         'Move the change into a fork file: subclass, wrap or spread it, and leave one line here.',
@@ -95,13 +97,16 @@ export function main(root = process.cwd(), arg = undefined, revision = undefined
     arg
   )
   const ledger = readFileSync(path.join(root, EDITS_BASELINE_PATH), 'utf8')
-  const lost = diffCounts(edits, parseCountBaseline(ledger)).shrunk
+  const lost = diffCounts(lines, parseCountBaseline(ledger)).shrunk
   for (const { file, now, allowed } of lost) {
-    console.error(`${file}: ${now} edited place(s) left of ${allowed}. See the head of the ledger.`)
+    console.error(`${file}: ${now} changed line(s) left of ${allowed}. See the head of the ledger.`)
   }
-  const unexplained = rowsWithoutReason(ledger)
-  for (const file of unexplained) {
-    console.error(`${file}: more than ${PLACES_WITHOUT_REASON} edited places and no reason.`)
+  const reasons = parseCountNotes(ledger)
+  const unexplained = [...edits].filter(
+    ([file, { places }]) => places > PLACES_WITHOUT_REASON && !reasons.has(file)
+  )
+  for (const [file, { places }] of unexplained) {
+    console.error(`${file}: changed in ${places} places, and the ledger gives no reason.`)
   }
   return status || (lost.length + unexplained.length > 0 ? 1 : 0)
 }

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
@@ -8,8 +8,12 @@ import { getPtyExecutionHost } from '../../../../shared/terminal/pty/lifecycle/t
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 import WorktreeCardAgents from './workspace-card/activity/WorktreeCardAgents'
-import { useWorktreeAgentRows } from './workspace-card/activity/useWorktreeAgentRows'
+import {
+  useAgentPresentation,
+  useWorktreeAgentRows
+} from './workspace-card/activity/useWorktreeAgentRows'
 import { WorktreeCardTerminalTabRows } from './worktree-card-terminal-tab-rows'
+import { SummaryFocusAgents } from './WorktreeCardSummaryFocus'
 
 const NO_TABS: TerminalTab[] = []
 type CardTabState = Pick<
@@ -54,6 +58,18 @@ function useWorktreeCardUncoveredTabs(
   }, [agents, terminalTabs])
 }
 
+/** The agents the card's pill counts: without the ones another agent started. */
+function useRootAgents(
+  worktreeId: string,
+  agents: readonly DashboardAgentRow[]
+): readonly DashboardAgentRow[] {
+  const roots = useAgentPresentation(
+    `roots\0${worktreeId}`,
+    useCallback((p) => p.display.roots(worktreeId), [worktreeId])
+  )
+  return useMemo(() => agents.filter((agent) => roots.includes(agent.paneKey)), [agents, roots])
+}
+
 /** Upstream's agent rows, then the terminal tabs no agent row covers. */
 export default React.memo(function WorktreeCardAgentsWithTerminalTabs({
   className,
@@ -61,12 +77,19 @@ export default React.memo(function WorktreeCardAgentsWithTerminalTabs({
 }: React.ComponentProps<typeof WorktreeCardAgents>) {
   const agents = useWorktreeAgentRows(card.worktreeId, true, card.executionHostId)
   const uncoveredTabs = useWorktreeCardUncoveredTabs(card.worktreeId, agents, card.executionHostId)
-  if (uncoveredTabs.length === 0) {
-    return <WorktreeCardAgents {...card} className={className} />
+  const rootAgents = useRootAgents(card.worktreeId, agents)
+  const alone = uncoveredTabs.length === 0
+  const agentRows = (
+    <SummaryFocusAgents value={rootAgents}>
+      <WorktreeCardAgents {...card} className={alone ? className : undefined} />
+    </SummaryFocusAgents>
+  )
+  if (alone) {
+    return agentRows
   }
   return (
     <div className={className}>
-      <WorktreeCardAgents {...card} />
+      {agentRows}
       <WorktreeCardTerminalTabRows
         worktreeId={card.worktreeId}
         executionHostId={card.executionHostId}

@@ -36,8 +36,10 @@ let browserPagesByWorkspace: Record<string, BrowserPageState[]> = {}
 let repos: Repo[] = []
 let folderWorkspaces: FolderWorkspace[] = []
 let projectGroups: { id: string }[] = []
-let settings: { browserMarkdownEditorHandoff?: boolean } = {}
+let settings: { browserMarkdownEditorHandoff?: boolean; markdownDefaultViewMode?: string } = {}
 let activeWorktreeId: string | null = 'wt-1'
+let activeTabType = 'browser'
+let activeBrowserTabId = 'workspace-1'
 
 vi.mock('@/lib/files/access/user-opened-local-path', () => ({
   statUserOpenedPath: (...args: unknown[]) => statUserOpenedPath(...args)
@@ -84,6 +86,8 @@ vi.mock('@/store', () => ({
       folderWorkspaces,
       projectGroups,
       activeWorktreeId,
+      activeTabTypeByWorktree: { [String(activeWorktreeId)]: activeTabType },
+      activeBrowserTabIdByWorktree: { [String(activeWorktreeId)]: activeBrowserTabId },
       setActiveTabType,
       openFile,
       openMarkdownPreview,
@@ -141,6 +145,8 @@ describe('loadBrowserGuestUrl', () => {
     settings = {}
     workspaceRuntimeEnvironmentId = null
     activeWorktreeId = 'wt-1'
+    activeTabType = 'browser'
+    activeBrowserTabId = 'workspace-1'
   })
 
   it('hands a markdown file:// document to the editor instead of the guest', async () => {
@@ -188,6 +194,7 @@ describe('loadBrowserGuestUrl', () => {
   })
 
   it('lands rich-unsupported markdown on the rendered preview, source one click below', async () => {
+    settings = { markdownDefaultViewMode: 'rich' }
     readRuntimeFilePreview.mockResolvedValue({
       content: '# Doc\n\n<Component prop="x" />',
       isBinary: false
@@ -236,6 +243,7 @@ describe('loadBrowserGuestUrl', () => {
   })
 
   it('reads the preview probe through the same ownership context as the stat probe', async () => {
+    settings = { markdownDefaultViewMode: 'rich' }
     getMarkdownRichModeUnsupportedMessage.mockReturnValue('unsupported')
 
     load('file:///workspace/sample-project/docs/guide.md')
@@ -356,6 +364,7 @@ describe('loadBrowserGuestUrl', () => {
   })
 
   it('probes a client-local fallback page against the local host, not the workspace runtime', async () => {
+    settings = { markdownDefaultViewMode: 'rich' }
     // A runtime-owned workspace can still host client-local browser pages; their
     // file:// documents live on the client disk, so the probe must stay local.
     workspaceRuntimeEnvironmentId = 'env-9'
@@ -567,6 +576,21 @@ describe('loadBrowserGuestUrl', () => {
     expect(loaded).toEqual(['file:///workspace/sample-project/docs/guide.md'])
     // Decline, not handoff: the page must not be parked on the blank URL.
     expect(setBrowserPageUrl).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a terminal', 'terminal', 'workspace-1'],
+    ['another browser tab', 'browser', 'workspace-2']
+  ])('leaves the view alone while the person is on %s', async (_place, tabType, browserTabId) => {
+    activeTabType = tabType
+    activeBrowserTabId = browserTabId
+
+    const { loaded } = load('file:///workspace/sample-project/docs/guide.md')
+    await settle()
+
+    expect(loaded).toEqual(['file:///workspace/sample-project/docs/guide.md'])
+    expect(openFile).not.toHaveBeenCalled()
+    expect(setActiveTabType).not.toHaveBeenCalled()
   })
 
   it('does not grow the fence registry from navigation events on unprobed pages', () => {

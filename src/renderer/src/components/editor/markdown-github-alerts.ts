@@ -85,7 +85,8 @@ function transformAlerts(node: MarkdownAlertNode): void {
   node.data = {
     ...node.data,
     hName: 'div',
-    hProperties: { className: ['markdown-alert', `markdown-alert-${type}`] }
+    // The PDF export styles upstream's marker.
+    hProperties: { className: ['markdown-alert', `markdown-alert-${type}`], dataCallout: type }
   }
   node.children = [
     {

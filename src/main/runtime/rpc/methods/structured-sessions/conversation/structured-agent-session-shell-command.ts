@@ -3,6 +3,7 @@
 // lack the method; clients say so.
 
 import { defineMethod } from '../../../core'
+import { typedByOf } from '../../../callers/rpc-caller-typed-by'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import {
   ensureStructuredHostInstalled,
@@ -17,7 +18,7 @@ const SHELL_COMMAND_METHODS = [
   defineMethod({
     name: 'agentSession.shellCommand',
     permission: 'workspace',
-    // A share recipient must never run a shell on the host.
+    // No share link reaches it; a teammate of the workspace may run it, as in its terminals.
     share: 'not-shared',
     params: ShellCommandParams,
     handler: async (params, ctx) => {
@@ -29,7 +30,11 @@ const SHELL_COMMAND_METHODS = [
         Pick<GlobalSettings, 'uiLanguage' | 'nativeChatShellCommandStartsTurn'>
       > = ctx.runtime.requireStore().getSettings()
       return runStructuredAgentSessionShellCommand(
-        { host, startsTurn: settings.nativeChatShellCommandStartsTurn !== false },
+        {
+          host,
+          startsTurn: settings.nativeChatShellCommandStartsTurn !== false,
+          typedBy: typedByOf(ctx)
+        },
         params.sessionId,
         params.command.trim()
       )

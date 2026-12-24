@@ -8,6 +8,7 @@ import { mainProcessState } from '../startup/main-process-state'
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
 import type { UpdateCheckVariant } from './lifecycle/updater-types'
 import type { ReleaseBuildListOptions } from './releases/updater-release-build-cache'
+import { isTeamUpdatesDisabled } from './releases/updater-release-policy'
 import { getGenericUpdateFeedOptions } from './updater-generic-feed-options'
 
 const REFUSED: UpdateStatus = { state: 'not-available', userInitiated: true }
@@ -65,6 +66,18 @@ export class ForkUpdater extends UpdaterSetup {
   protected override getEffectiveAutomaticUpdateMode(): AutomaticUpdateMode {
     const mode = super.getEffectiveAutomaticUpdateMode()
     return mode === 'auto' && !INTERNAL_UPDATE_FEED_URL ? 'notify' : mode
+  }
+
+  // A required update installs without asking, and on a public build that is official Orca.
+  protected override isRequiredTeamUpdate(version: string): boolean {
+    return INTERNAL_UPDATE_FEED_URL !== null && super.isRequiredTeamUpdate(version)
+  }
+
+  // Team rules approve official tags, which our folder never has; "no updates" still counts.
+  protected override allowsCurrentTeamUpdate(version: string): boolean {
+    return INTERNAL_UPDATE_FEED_URL && this.activeUpdateSource === 'release'
+      ? !isTeamUpdatesDisabled(this.getTeamUpdatePolicy?.(), app.getVersion())
+      : super.allowsCurrentTeamUpdate(version)
   }
 
   protected override areBackgroundUpdateChecksEnabled(): boolean {

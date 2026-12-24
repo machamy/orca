@@ -27,7 +27,7 @@ export function parseSourceControlExtensionFilter(trimmedLowerQuery: string): st
   return [...new Set(suffixes)]
 }
 
-/** Upstream's text filter, except that a query of extensions matches path endings. */
+/** Upstream's text filter, except that `.cs` matches path endings, and `.github` names that start with it. */
 export function filterSourceControlPathEntries<T extends SourceControlPathEntry>(
   entries: T[],
   filter: SourceControlFileFilterState
@@ -37,7 +37,7 @@ export function filterSourceControlPathEntries<T extends SourceControlPathEntry>
     return filterByText(entries, filter)
   }
   return entries.filter((entry) => {
-    const path = entry.path.toLowerCase()
-    return suffixes.some((suffix) => path.endsWith(suffix))
+    const path = `/${entry.path.toLowerCase()}`
+    return suffixes.some((suffix) => path.endsWith(suffix) || path.includes(`/${suffix}`))
   })
 }

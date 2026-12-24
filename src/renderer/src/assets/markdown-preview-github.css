@@ -223,6 +223,7 @@
    GitHub's; icons are the matching lucide glyphs. */
 .markdown-preview .markdown-body .markdown-alert {
   padding: 0.5rem 1rem;
+  margin-top: 0;
   margin-bottom: 16px;
   color: inherit;
   border-left: 0.25em solid var(--gh-alert-color, var(--gh-border));
@@ -232,6 +233,7 @@
   margin-top: 0;
 }
 
+.markdown-preview .markdown-body blockquote > :last-child,
 .markdown-preview .markdown-body .markdown-alert > :last-child,
 .markdown-preview
   .markdown-body

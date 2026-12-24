@@ -25,7 +25,9 @@ describe('MarkdownPreviewBody GitHub parity', () => {
     (marker) => {
       const type = marker.toLowerCase()
       const html = render(`> [!${marker}]\n> Body text\n`)
-      expect(html).toContain(`<div class="markdown-alert markdown-alert-${type}">`)
+      expect(html).toContain(`class="markdown-alert markdown-alert-${type}"`)
+      // The PDF export finds alerts by this mark.
+      expect(html).toContain(`data-callout="${type}"`)
       expect(html).toContain('<p class="markdown-alert-title">')
       expect(html).toContain('Body text')
       expect(html).not.toContain(`[!${marker}]`)
@@ -38,6 +40,40 @@ describe('MarkdownPreviewBody GitHub parity', () => {
     expect(html).toContain('markdown-alert-note')
     expect(html).toContain('<p>one</p>')
     expect(html).toContain('<p>two</p>')
+  })
+
+  it.each([
+    ['default', '<picture><source srcset="{}"><img src="a.png"></picture>'],
+    ['github', '<img src="a.png" srcset="{}">'],
+    ['github', '<video src="{}" poster="{}"></video>'],
+    ['github', '<audio src="{}"></audio>'],
+    ['github', '<video><source src="{}"></video>']
+  ] as const)('loads only web addresses outside <img src> (%s: %s)', (htmlMode, template) => {
+    const withAddress = (address: string): string =>
+      renderToStaticMarkup(
+        <MarkdownPreviewGithubHtmlContext value={{ htmlMode, offer: null }}>
+          <MarkdownPreviewBody content={template.replaceAll('{}', address)} components={{}} />
+        </MarkdownPreviewGithubHtmlContext>
+      )
+
+    expect(withAddress('https://h.example/w_1,h_2/kept.png')).toContain('w_1,h_2/kept.png')
+    for (const local of [
+      'file:///etc/secret.png',
+      '//host/share/secret.png',
+      '\\\\host\\share\\secret.png',
+      'secret.png'
+    ]) {
+      expect(withAddress(local)).not.toContain('secret')
+    }
+  })
+
+  it('drops an image list in which one address is not on the web', () => {
+    const picture = (srcset: string): string =>
+      render(`<picture><source srcset="${srcset}"><img src="a.png"></picture>`)
+
+    expect(picture('https://h.example/1.png 1x, https://h.example/2.png 2x')).toContain('2.png 2x')
+    expect(picture('https://h.example/1.png 1x, file:///etc/2.png 2x')).not.toContain('2.png')
+    expect(picture('https://h.example/1.png 1x,file:///etc/2.png 2x')).not.toContain('2.png')
   })
 
   it('leaves a marker with trailing text on its line as a plain quote', () => {

@@ -64,9 +64,7 @@ test('markdown opened in the embedded browser hands off to the editor', async ({
       const active = state?.openFiles.find((f) => f.id === state.activeFileId)
       return active?.filePath ?? null
     })
-    if (openedPath !== null) {
-      expect(String(openedPath)).toContain('release-note.md')
-    }
+    expect(openedPath).toContain('release-note.md')
     await expect(page.getByText('Fixture heading', { exact: true }).first()).toBeVisible({
       timeout: 15_000
     })

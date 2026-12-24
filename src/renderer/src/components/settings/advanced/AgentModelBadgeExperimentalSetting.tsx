@@ -6,6 +6,7 @@ import {
 } from '../../../../../shared/agent-model-badge-settings'
 import type { ForkTranslate } from '@/i18n/fork-translate'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { getExperimentalSearchEntry } from './experimental-search'
@@ -31,7 +32,7 @@ export function AgentModelBadgeExperimentalSetting({
   updateSettings: (updates: Partial<GlobalSettings>) => void
 }): React.JSX.Element {
   const forkT = useForkTranslate()
-  const entry = getExperimentalSearchEntry().agentModelBadge
+  const entry = getExperimentalSearchEntry(useTranslate()).agentModelBadge
   const badge = resolveAgentModelBadgeSettings(settings.agentModelBadge)
 
   return (

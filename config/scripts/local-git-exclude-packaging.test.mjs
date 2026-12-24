@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -11,11 +12,15 @@ let root = null
 
 function repoWithExclude(content) {
   root = mkdtempSync(join(tmpdir(), 'orca-exclude-'))
+  const main = join(root, 'main')
+  execFileSync('git', ['init', '--quiet', main])
+  const list = join(main, '.git', 'info', 'exclude')
+  rmSync(list, { force: true })
   if (content !== null) {
-    mkdirSync(join(root, '.git', 'info'), { recursive: true })
-    writeFileSync(join(root, '.git', 'info', 'exclude'), content)
+    mkdirSync(dirname(list), { recursive: true })
+    writeFileSync(list, content)
   }
-  return root
+  return main
 }
 
 afterEach(() => {
@@ -33,6 +38,15 @@ describe('localGitExcludePackagingPatterns', () => {
       '!scratch.txt{,/**/*}',
       '!notes{,/**/*}'
     ])
+  })
+
+  it('finds the list from a linked worktree', () => {
+    const main = repoWithExclude('/side-repo/\n')
+    const linked = join(root, 'linked')
+    execFileSync('git', ['worktree', 'add', '--quiet', '--orphan', '-b', 'linked', linked], {
+      cwd: main
+    })
+    expect(localGitExcludePackagingPatterns(linked)).toEqual(['!side-repo{,/**/*}'])
   })
 
   it('skips globs, negations and nested paths rather than guessing', () => {

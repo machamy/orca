@@ -9,7 +9,8 @@ import {
 
 /** Fixed for this launch. `ORCA_SETTINGS_FILE` (1 or 0) overrides the rollout on one machine. */
 export async function settingsFileEnabled(store: Pick<Store, 'getSettings'>): Promise<boolean> {
-  const override = process.env.ORCA_SETTINGS_FILE
+  // Fork: off unless asked for, as official Orca reads the same file.
+  const override = process.env.ORCA_SETTINGS_FILE ?? '0'
   if (override === '1' || override === '0') {
     return override === '1'
   }

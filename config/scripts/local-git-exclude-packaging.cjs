@@ -1,5 +1,6 @@
+const { execFileSync } = require('node:child_process')
 const { readFileSync } = require('node:fs')
-const { join } = require('node:path')
+const { resolve } = require('node:path')
 
 /**
  * Fork: whatever a developer hides from git in `.git/info/exclude` is local
@@ -18,7 +19,13 @@ const NEVER_EXCLUDED = new Set(['out', 'node_modules', 'resources', 'package.jso
 function localGitExcludePackagingPatterns(repoRoot) {
   let content
   try {
-    content = readFileSync(join(repoRoot, '.git', 'info', 'exclude'), 'utf8')
+    // In a linked worktree `.git` is a file; only git knows where the list is.
+    const file = execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    })
+    content = readFileSync(resolve(repoRoot, file.trim()), 'utf8')
   } catch {
     return []
   }

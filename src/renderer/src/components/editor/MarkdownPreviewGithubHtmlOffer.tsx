@@ -18,7 +18,10 @@ export function MarkdownPreviewGithubHtmlOffer({
 }): React.JSX.Element {
   const forkT = useForkTranslate()
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs">
+    <div
+      data-orca-export-hide="true"
+      className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs"
+    >
       <span className="min-w-0 flex-1 text-muted-foreground">
         {htmlMode === 'github'
           ? forkT(

@@ -27,6 +27,11 @@ const TEST_HELPER = /ForTests?$/
 // Test runners and `pnpm fixtures:shot` find these by name.
 const TEST_OR_FIXTURE = /\.(?:test|spec)\.[cm]?[jt]sx?$|\.fixture\.tsx$/
 const TEST_LIST = 'config/fork-contract-tests.mjs'
+const FORK_TEXTS = {
+  'src/renderer/src/i18n/fork-ko.json': 'src/renderer/src/i18n/locales/en.json',
+  'mobile/src/i18n/use-fork-mobile-translation.ts': 'mobile/src/i18n/locales/en.json'
+}
+const TEXT_KEY = /^\s*["']([\w-]+(?:\.[\w-]+)+)["']:/gm
 
 function isProductScript(file) {
   return SCRIPT.test(file) && !file.endsWith('.d.ts') && !isTestOnlySourcePath(file)
@@ -151,6 +156,23 @@ function findUnlistedTests(root, forkFiles) {
         .map((file) => `${file}: missing from ${TEST_LIST}`)
 }
 
+function textKeys(node, prefix = '') {
+  return Object.entries(node).flatMap(([name, value]) =>
+    typeof value === 'string' ? [`${prefix}${name}`] : textKeys(value, `${prefix}${name}.`)
+  )
+}
+
+/** Upstream's catalog wins over fork text, so a key both use would show upstream's words. */
+function findTakenTextKeys(root) {
+  return Object.entries(FORK_TEXTS).flatMap(([forkFile, catalog]) => {
+    const sources = readTrackedSources(root, [forkFile, catalog])
+    const taken = new Set(textKeys(JSON.parse(sources.get(catalog) ?? '{}')))
+    return [...(sources.get(forkFile) ?? '').matchAll(TEXT_KEY)]
+      .filter(([, key]) => taken.has(key))
+      .map(([, key]) => `${forkFile}: upstream now has its own text at ${key}`)
+  })
+}
+
 export function findBrokenForkConnections(root) {
   const forkFiles = listForkFiles(root, readUpstreamCommit(root))
   const forkScripts = forkFiles.filter(
@@ -178,7 +200,8 @@ export function findBrokenForkConnections(root) {
     ),
     ...findMissingMocks(root, forkFiles),
     ...findUnusedTestHelpers(root, forkFiles),
-    ...findUnlistedTests(root, forkFiles)
+    ...findUnlistedTests(root, forkFiles),
+    ...findTakenTextKeys(root)
   ]
 }
 
@@ -189,6 +212,7 @@ export function main(root = process.cwd()) {
   }
   if (broken.length > 0) {
     console.error('Connect it again, or delete it with its tests. A fork test goes in the list.')
+    console.error('A fork text whose key upstream took needs another key.')
     return 1
   }
   console.log('fork-connections OK — every fork file and export is used.')

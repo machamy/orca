@@ -19,7 +19,7 @@ vi.mock('@/i18n/i18n', () => ({
 const updateRepo = vi.fn()
 let storeState: {
   updateRepo: typeof updateRepo
-  repos: { id: string; path: string }[]
+  repos: { id: string; path: string; executionHostId?: string }[]
 }
 vi.mock('@/store', () => ({
   useAppStore: { getState: () => storeState }
@@ -47,7 +47,13 @@ beforeEach(() => {
   offerListener.current = null
   updateRepo.mockResolvedValue(true)
   seedWorktreeCache.mockResolvedValue({ seeded: true })
-  storeState = { updateRepo, repos: [{ id: 'r1', path: '/repo' }] }
+  storeState = {
+    updateRepo,
+    repos: [
+      { id: 'r1', path: '/other-computer', executionHostId: 'runtime:server' },
+      { id: 'r1', path: '/repo' }
+    ]
+  }
   vi.stubGlobal('window', {
     api: {
       unity: {
@@ -102,7 +108,7 @@ describe('Unity auto-seed offer', () => {
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     toastHandlers().action()
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', { unityAutoSeedCache: true })
+    expect(updateRepo).toHaveBeenCalledWith('r1', { unityAutoSeedCache: true }, { hostId: 'local' })
     expect(seedWorktreeCache).toHaveBeenCalledWith({ worktreePath: '/wt/new', sourcePath: '/repo' })
     expect(toastSuccess).toHaveBeenCalledTimes(1)
   })
@@ -112,7 +118,11 @@ describe('Unity auto-seed offer', () => {
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     toastHandlers().cancel()
     await flush()
-    expect(updateRepo).toHaveBeenCalledWith('r1', { unityAutoSeedCache: false })
+    expect(updateRepo).toHaveBeenCalledWith(
+      'r1',
+      { unityAutoSeedCache: false },
+      { hostId: 'local' }
+    )
     expect(seedWorktreeCache).not.toHaveBeenCalled()
   })
 

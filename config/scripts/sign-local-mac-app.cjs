@@ -23,6 +23,12 @@ function resolveLocalSigningIdentity(run = execFileSync, env = process.env) {
   } catch {
     /* no keychain access or no identities — fall through to ad-hoc */
   }
+  // Installed copies refuse an update that this certificate didn't sign.
+  if (env.ORCA_INTERNAL_UPDATE_FEED_URL) {
+    throw new Error(
+      `An internal build needs the "${identity}" certificate, which this Mac does not have or no longer trusts.`
+    )
+  }
   if (requested) {
     // An explicit request that is not installed is a setup mistake, not a
     // silent downgrade: say so, since the whole point is stable permissions.

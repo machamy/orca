@@ -16,7 +16,7 @@ import {
   getRemoteServerUpdatesSearchEntry,
   getUpdateDelaySearchEntry
 } from '../updates/updates-search'
-import { IS_PUBLIC_FORK_BUILD } from '../../../../../shared/internal-build'
+import { forkUpdateSearchEntries } from '../updates/fork-update-search'
 import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
 
 export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() => [
@@ -211,16 +211,15 @@ type GeneralUpdateSearchOptions = {
 export function getGeneralUpdateSearchEntries(
   options: GeneralUpdateSearchOptions = {}
 ): SettingsSearchEntry[] {
-  const includeAutomaticUpdates =
-    !IS_PUBLIC_FORK_BUILD && (options.includeAutomaticUpdates ?? !isWebClientLocation())
+  const includeAutomaticUpdates = options.includeAutomaticUpdates ?? !isWebClientLocation()
   const includeUpdateDelay = options.includeUpdateDelay ?? true
   const includeRemoteServerUpdates = options.includeRemoteServerUpdates === true
-  return [
+  return forkUpdateSearchEntries([
     ...(includeAutomaticUpdates ? [getAutomaticUpdatesSearchEntry()] : []),
     getCheckForUpdatesSearchEntry(),
     ...(includeUpdateDelay ? [getUpdateDelaySearchEntry()] : []),
     ...(includeRemoteServerUpdates ? [getRemoteServerUpdatesSearchEntry()] : [])
-  ]
+  ])
 }
 
 type GeneralPaneSearchOptions = GeneralUpdateSearchOptions & {

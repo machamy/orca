@@ -30,6 +30,14 @@ describe('resolveLocalSigningIdentity', () => {
     expect(resolveLocalSigningIdentity(() => identityList(['Someone Else']), {})).toBe('-')
   })
 
+  it('stops an internal build that has no certificate', () => {
+    expect(() =>
+      resolveLocalSigningIdentity(() => identityList(['Someone Else']), {
+        ORCA_INTERNAL_UPDATE_FEED_URL: 'https://updates.example.test/orca'
+      })
+    ).toThrow(DEFAULT_LOCAL_IDENTITY)
+  })
+
   it('falls back to ad-hoc when the keychain cannot be read', () => {
     expect(
       resolveLocalSigningIdentity(() => {
