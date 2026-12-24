@@ -21,7 +21,6 @@ import type { AgentSessionThreadGoalChange } from '../../../../../../shared/agen
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
-import { runStructuredAgentSessionShellCommand } from '@/runtime/native-chat/requests/structured-agent-session-shell-command'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { nativeChatShowsPromptSuggestions } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 
@@ -215,8 +214,6 @@ export function useNativeChatStructuredComposerTransport(args: {
             conversationCommands: controller.conversationCommands,
             compactInstructions: controller.compactInstructions,
             runConversationCommand: controller.runConversationCommand,
-            runShellCommand: (command) =>
-              runStructuredAgentSessionShellCommand(props.target, props.sessionId, command),
             ...(changeThreadGoal
               ? {
                   changeThreadGoal: async (change: AgentSessionThreadGoalChange) =>

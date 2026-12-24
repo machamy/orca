@@ -12,7 +12,7 @@
 import { CLAUDE_STATUSLINE_PATHNAME } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
-import { CLAUDE_HOOK_SETTINGS, getStatusLineScriptBaseName } from './hook-settings'
+import { getStatusLineScriptBaseName } from './hook-settings'
 import {
   removeModelBadgeWrapperFiles,
   writeModelBadgeWrapperFiles,
@@ -23,12 +23,14 @@ export type { WrapperPaths }
 
 // Why this name: it must not match upstream's managed-statusline matcher
 // (`agent-hooks/claude-statusline.sh`), or upstream would treat the wrapper as its own.
-function wrapperBaseName(settings = CLAUDE_HOOK_SETTINGS): string {
-  return getStatusLineScriptBaseName(settings).replace(/-statusline$/, '-model-badge-statusline')
+function wrapperBaseName(statusLineBaseName = getStatusLineScriptBaseName()): string {
+  return statusLineBaseName.replace(/-statusline$/, '-model-badge-statusline')
 }
 
-export function getModelBadgeWrapperPaths(settings = CLAUDE_HOOK_SETTINGS): WrapperPaths {
-  const base = wrapperBaseName(settings)
+export function getModelBadgeWrapperPaths(
+  statusLineBaseName = getStatusLineScriptBaseName()
+): WrapperPaths {
+  const base = wrapperBaseName(statusLineBaseName)
   return {
     script: getSharedManagedScriptPath(`${base}.sh`),
     inner: getSharedManagedScriptPath(`${base}.inner`)
@@ -38,20 +40,25 @@ export function getModelBadgeWrapperPaths(settings = CLAUDE_HOOK_SETTINGS): Wrap
 // Why `${HOME-}`: like upstream's managed entries (STA-3348), the settings file stays valid
 // when it moves to another profile. The trailing original command is the fallback that
 // keeps the status line alive where the wrapper script does not exist.
-export function getModelBadgeWrapperCommandPrefix(settings = CLAUDE_HOOK_SETTINGS): string {
-  const script = `"\${HOME-}/.orca/agent-hooks/${wrapperBaseName(settings)}.sh"`
+export function getModelBadgeWrapperCommandPrefix(
+  statusLineBaseName = getStatusLineScriptBaseName()
+): string {
+  const script = `"\${HOME-}/.orca/agent-hooks/${wrapperBaseName(statusLineBaseName)}.sh"`
   return `if [ -r ${script} ]; then exec /bin/sh ${script}; fi; `
 }
 
 export function getModelBadgeWrapperCommand(
   originalCommand: string,
-  settings = CLAUDE_HOOK_SETTINGS
+  statusLineBaseName = getStatusLineScriptBaseName()
 ): string {
-  return `${getModelBadgeWrapperCommandPrefix(settings)}${originalCommand}`
+  return `${getModelBadgeWrapperCommandPrefix(statusLineBaseName)}${originalCommand}`
 }
 
-function wrappedOriginal(command: string, settings = CLAUDE_HOOK_SETTINGS): string | null {
-  const prefix = getModelBadgeWrapperCommandPrefix(settings)
+function wrappedOriginal(
+  command: string,
+  statusLineBaseName = getStatusLineScriptBaseName()
+): string | null {
+  const prefix = getModelBadgeWrapperCommandPrefix(statusLineBaseName)
   return command.startsWith(prefix) ? command.slice(prefix.length) : null
 }
 
@@ -171,8 +178,8 @@ function currentStatusLine(config: HooksConfig): Record<string, unknown> | null 
  */
 export function installModelBadgeStatusLineWrapper(
   config: HooksConfig,
-  settings = CLAUDE_HOOK_SETTINGS,
-  paths: WrapperPaths = getModelBadgeWrapperPaths(settings)
+  statusLineBaseName = getStatusLineScriptBaseName(),
+  paths: WrapperPaths = getModelBadgeWrapperPaths(statusLineBaseName)
 ): HooksConfig {
   if (process.platform === 'win32') {
     return config
@@ -181,24 +188,26 @@ export function installModelBadgeStatusLineWrapper(
   if (!slot || typeof slot.command !== 'string') {
     return config
   }
-  const original = wrappedOriginal(slot.command, settings) ?? slot.command
+  const original = wrappedOriginal(slot.command, statusLineBaseName) ?? slot.command
   // Off the main thread; until the script lands, the settings command runs the original directly.
   writeModelBadgeWrapperFiles(paths, getModelBadgeWrapperScript(paths.inner), `${original}\n`)
   return {
     ...config,
-    statusLine: { ...slot, command: getModelBadgeWrapperCommand(original, settings) }
+    statusLine: { ...slot, command: getModelBadgeWrapperCommand(original, statusLineBaseName) }
   }
 }
 
 /** Puts the wrapped command back into the slot; call before upstream removes its own. */
 export function restoreModelBadgeStatusLine(
   config: HooksConfig,
-  settings = CLAUDE_HOOK_SETTINGS,
-  paths: WrapperPaths = getModelBadgeWrapperPaths(settings)
+  statusLineBaseName = getStatusLineScriptBaseName(),
+  paths: WrapperPaths = getModelBadgeWrapperPaths(statusLineBaseName)
 ): { config: HooksConfig; changed: boolean } {
   const slot = currentStatusLine(config)
   const original =
-    slot && typeof slot.command === 'string' ? wrappedOriginal(slot.command, settings) : null
+    slot && typeof slot.command === 'string'
+      ? wrappedOriginal(slot.command, statusLineBaseName)
+      : null
   if (!slot || original === null) {
     return { config, changed: false }
   }

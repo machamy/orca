@@ -16,7 +16,6 @@ import type { AgentSessionConversationCommand } from '../conversation-context/ag
 import type { AgentSessionThreadGoalChange } from '../thread-goals/agent-session-thread-goal-wire'
 import type { AgentSessionSlashCommand } from '../agent-session-wire'
 import { nativeChatShellCommandOfDraft } from '../../native-chat/native-chat-shell-command'
-import { shellCommandDraftOutcome } from './structured-agent-session-shell-command-dispatch'
 import {
   structuredComposerFailure,
   type StructuredComposerFailureCode,
@@ -46,8 +45,6 @@ export type StructuredAgentSessionComposerOptions = {
   changeThreadGoal?: (change: AgentSessionThreadGoalChange) => Promise<boolean>
   /** Without it, /mcp remains agent-handled text. */
   openMcpPanel?: () => void
-  /** `!cmd` runs on the chat host; absent, `!` text goes to the agent as typed. */
-  runShellCommand?: Parameters<typeof shellCommandDraftOutcome>[0]
 }
 
 /** Visible condition holding a refusal: agent/prompt/background work, an in-flight send or a Retry card. */
@@ -231,10 +228,6 @@ export async function dispatchStructuredAgentSessionComposerCommand(
   onSent?: () => void,
   options?: StructuredAgentSessionOptionWriteOptions
 ): Promise<StructuredAgentSessionCommandOutcome> {
-  const shellOutcome = shellCommandDraftOutcome(controller.runShellCommand, text, onSent)
-  if (shellOutcome) {
-    return shellOutcome
-  }
   const interaction = agentSessionInteractionCommand(controller.agent ?? '', text)
   if (interaction !== null && controller.snapshot.some((entry) => entry.id === 'interactionMode')) {
     return {

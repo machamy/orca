@@ -75,7 +75,6 @@ export function journalSqlReads(
     botMemorySources: async (after) => (await read({ kind: 'bot-memory-sources', after })).sources,
     botAsks: async (limit) => (await read({ kind: 'bot-asks', limit })).asks,
     automationResultNotes: async () => (await read({ kind: 'automation-result-notes' })).snapshot,
-    shellCommandRows: async () => (await read({ kind: 'shell-command-rows' })).snapshot,
     operationWindow: async (anchors, options) =>
       (await read({ kind: 'operation-window', anchors }, options)).window,
     turnAttribution: async (turnId, through) =>

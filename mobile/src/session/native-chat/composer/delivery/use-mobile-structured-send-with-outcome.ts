@@ -27,7 +27,7 @@ import {
   dispatchMobileStructuredCommand,
   mobileStructuredCommandHolds,
   mobileStructuredCommandWaitsInLine
-} from '../commands/mobile-structured-composer-command'
+} from '../commands/mobile-structured-shell-command'
 import type { MobileStructuredGoalCommands } from '../../input/tasks/use-mobile-structured-thread-goal'
 import type { MobileNativeChatSendErrorReporter } from './use-mobile-native-chat-send-error'
 import { sendMobileStructuredAgentSessionMessage } from '../../agent-session/mobile-structured-agent-session-send'

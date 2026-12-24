@@ -206,10 +206,6 @@ export function buildAgentStatusLiveEntry(
     ...turnEnd,
     agentType: identity.agentType,
     model: payload.model ?? (inheritsModel ? existing?.model : undefined),
-    // Fork: same carry-forward as model — only tool-use hooks report effort, so a
-    // lifecycle event in between must not blank it.
-    effort:
-      payload.effort ?? (existing?.agentType === identity.agentType ? existing.effort : undefined),
     ...(modelSwitchCommand ? { modelSwitchCommand } : {}),
     paneKey,
     terminalHandle: statusTerminalHandle,

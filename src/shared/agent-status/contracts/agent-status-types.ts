@@ -91,9 +91,6 @@ export type AgentStatusEntry = {
   agentType?: AgentType
   /** Provider model currently used by this session. */
   model?: string
-  /** Fork: reasoning effort the provider reported for the current turn. Only
-   *  tool-use-context hooks carry it, so absence is "not reported", never "none". */
-  effort?: string
   /** Command installed by the running OMP extension; absent on older hosts. */
   modelSwitchCommand?: 'orca-model'
   /** Composite key: `${tabId}:${leafId}` where leafId is a stable UUID layout leaf. */
@@ -145,10 +142,6 @@ export type AgentStatusEntry = {
   /** Provider-owned conversation/session id captured from hook payloads.
    *  Used only for exact CLI resume; Orca terminal ids are not agent-session ids. */
   providerSession?: AgentProviderSessionMetadata
-  /** Last provider session confirmed for this pane's agent; survives the
-   *  metadata-less done→working strip. Capture fallback ONLY — never keys live
-   *  turn behavior. */
-  lastKnownProviderSession?: AgentProviderSessionMetadata
   /** The execution host's Orca id for this terminal agent's conversation; null while that host
    *  has not named it yet; absent from older hosts. */
   orcaSessionId?: string | null
@@ -182,8 +175,6 @@ export type AgentStatusPayload = {
   prompt?: string
   agentType?: AgentType
   model?: string
-  /** Fork: see the AgentStatusEntry field. */
-  effort?: string
   modelSwitchCommand?: 'orca-model'
   toolName?: string
   toolInput?: string
@@ -226,7 +217,6 @@ export function pickParsedAgentStatusPayload(
     prompt: row.prompt,
     ...(row.agentType !== undefined ? { agentType: row.agentType } : {}),
     ...(row.model !== undefined ? { model: row.model } : {}),
-    ...(row.effort !== undefined ? { effort: row.effort } : {}),
     ...(row.modelSwitchCommand ? { modelSwitchCommand: row.modelSwitchCommand } : {}),
     ...(row.toolName !== undefined ? { toolName: row.toolName } : {}),
     ...(row.toolInput !== undefined ? { toolInput: row.toolInput } : {}),
@@ -283,8 +273,6 @@ export function pickHostTurnEnd(row: HostTurnEndFacts): HostTurnEndFacts {
 export function isAgentStatusState(value: unknown): value is AgentStatusState {
   return typeof value === 'string' && VALID_STATES.has(value)
 }
-/** Fork: effort levels are short ids (`low`…`max`); a long value is drift, not data. */
-export const AGENT_EFFORT_MAX_LENGTH = 32
 
 export const AGENT_STATUS_JSON_STRUCTURE_LIMITS = {
   structuralTokens: 4096,
@@ -360,7 +348,6 @@ function normalizeAgentStatusObject(parsed: unknown): ParsedAgentStatusPayload |
     // Why: normalize like the other single-line fields so embedded newlines (e.g. `agentType: "claude\nrogue"`) can't break single-line UI and equality checks.
     agentType: normalizeOptionalField(obj.agentType, AGENT_TYPE_MAX_LENGTH),
     model: normalizeOptionalField(obj.model, AGENT_MODEL_MAX_LENGTH),
-    effort: normalizeOptionalField(obj.effort, AGENT_EFFORT_MAX_LENGTH),
     ...(obj.modelSwitchCommand === 'orca-model'
       ? { modelSwitchCommand: 'orca-model' as const }
       : {}),

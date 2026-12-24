@@ -2,11 +2,10 @@ import { getAppearancePaneSearchEntries } from '@/components/settings/appearance
 import { getLeftSidebarAppearanceEntry } from '@/components/settings/appearance/appearance-sidebar-search'
 import { getWorktreeCardStyleEntry } from '@/components/settings/appearance/appearance-worktree-card-style-search'
 import { getChatAppearanceSearchEntries } from '@/components/settings/appearance/chat/chat-appearance-search'
-import { getChatBehaviorSearchEntries } from '@/components/settings/chat/chat-behavior-search'
+import { getChatBehaviorSearchEntries } from '@/components/settings/chat/chat-behavior-search-with-shell-command'
 import { getChatTurnActivitySearchEntries } from '@/components/settings/chat/chat-turn-activity-search'
 import { getChatNamingSearchEntry } from '@/components/settings/chat/chat-naming-search'
 import { getChatInlineVisualsSearchEntry } from '@/components/settings/chat/chat-inline-visuals-search'
-import { getChatShellCommandTurnSearchEntry } from '@/components/settings/chat/chat-shell-command-turn-search'
 import { getChatLaunchSearchEntries } from '@/components/settings/chat/chat-launch-search'
 import { getChatPermissionSearchEntry } from '@/components/settings/chat/chat-permission-search'
 import { getInputPaneSearchEntries } from '@/components/settings/input/input-search'
@@ -75,7 +74,6 @@ export function buildInterfaceSettingsSections(
         ...getChatBehaviorSearchEntries(t).filter(
           (entry) => hostQueuesMessages || entry.targetSectionId !== 'chat-queue-follow-ups'
         ),
-        getChatShellCommandTurnSearchEntry(),
         ...(showDesktopOnlySettings
           ? [getChatNamingSearchEntry(), getChatInlineVisualsSearchEntry()]
           : [])

@@ -5,7 +5,6 @@ import {
   type ParsedAgentStatusPayload
 } from '../../../../agent-status/contracts/agent-status-types'
 import { claudeRosterToSnapshots } from './claude-subagent-roster'
-import { readClaudeEffortField, readClaudeModelField } from '../../claude-model-effort-fields'
 import { resolvePrompt, resolveToolState } from '../../../prompt-fields'
 import { extractToolFields, isNewTurnEvent } from '../../../provider-event-routing'
 import type { HookListenerState } from '../../../listener-state'
@@ -49,8 +48,7 @@ export function buildClaudeStatusPayload(
       resetOnNewTurn: options.updateToolSnapshot && newTurn
     }),
     agentType: 'claude',
-    model: readClaudeModelField(hookPayload) ?? mainAgentRecord?.model,
-    effort: readClaudeEffortField(hookPayload),
+    model: mainAgentRecord?.model,
     toolName: snapshot.toolName,
     toolInput: snapshot.toolInput,
     interactivePrompt: snapshot.interactivePrompt,

@@ -1,7 +1,6 @@
 import { replaceRecordEntries } from '@/store/record-transitions/keyed-record-transitions'
 import { clearPendingFrameDrawnFollow } from '@/runtime/web-session-tabs-sync/frame-drawn/frame-drawn-follow-intent'
 import { getTerminalTabOwnerWorktreeId } from '../ownership/terminal-tab-owner-index'
-import { recordRendererCrashBreadcrumb } from '@/diagnostics/crash-reporting/crash-breadcrumb-recorder'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import { terminalLayoutEqual } from '../../../../../shared/workspace-layout/terminal-topology/terminal-layout-equality'
 import {
@@ -14,7 +13,7 @@ import {
   uniquePtyIds,
   withTerminalTabPtyIds
 } from '../pty/terminal-pty-identities'
-import { transferNormalizedTerminalLayoutPtyOwnership } from '../hydration/workspace-terminal-hydration-patch'
+import { transferNormalizedTerminalLayoutPtyOwnership } from './terminal-layout-duplicate-pty-breadcrumb'
 import { recordChatPaneInLayoutOwner } from './terminal-chat-pane-layout-owner'
 
 export function createTerminalLayoutActions(
@@ -98,9 +97,6 @@ export function createTerminalLayoutActions(
         const normalized = normalizeTerminalLayoutPtyOwnership(layout)
         // Resolved before the bailout: normalization can transfer pane ownership even when the stored snapshot is untouched.
         if (normalized.changed) {
-          // Fork: traced because this silently shrinks a split — one of only two ways a
-          // 2-pane tab comes back as 1 pane with no teardown breadcrumb of its own.
-          recordRendererCrashBreadcrumb('leaf_prune_dup_pty', { tab: tabId.slice(0, 8) })
           ownershipTransfers = resolveTerminalLayoutPtyOwnershipTransfers(
             layout,
             normalized.snapshot

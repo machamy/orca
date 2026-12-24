@@ -1,7 +1,10 @@
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AgentSessionShellCommandResult } from '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
-import { isNativeChatShellCommandUnsupportedError } from '../../../../../shared/native-chat/native-chat-shell-command'
-import { callStructuredAgentSession } from './structured-agent-session-call'
+import {
+  isNativeChatShellCommandUnsupportedError,
+  NATIVE_CHAT_SHELL_COMMAND_CALL_TIMEOUT_MS
+} from '../../../../../shared/native-chat/native-chat-shell-command'
+import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 
 export async function runStructuredAgentSessionShellCommand(
   target: RuntimeClientTarget,
@@ -9,10 +12,11 @@ export async function runStructuredAgentSessionShellCommand(
   command: string
 ): Promise<AgentSessionShellCommandResult | 'unsupported'> {
   try {
-    return await callStructuredAgentSession<AgentSessionShellCommandResult>(
+    return await callRuntimeRpc<AgentSessionShellCommandResult>(
       target,
       'agentSession.shellCommand',
-      { sessionId, command }
+      { sessionId, command },
+      { timeoutMs: NATIVE_CHAT_SHELL_COMMAND_CALL_TIMEOUT_MS }
     )
   } catch (error) {
     if (isNativeChatShellCommandUnsupportedError(error)) {

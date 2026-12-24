@@ -1,0 +1,7 @@
+.native-chat-shell-mode .native-chat-composer-card {
+  border-color: var(--chat-warning);
+}
+
+.native-chat-shell-mode .native-chat-composer-card [data-native-chat-prompt-editor] {
+  font-family: var(--chat-code-font-family, var(--font-mono));
+}

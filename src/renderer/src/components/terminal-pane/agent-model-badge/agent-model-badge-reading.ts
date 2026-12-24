@@ -2,8 +2,8 @@
  * Fork: resolves what the pane-corner badge may claim about a running agent.
  *
  * Three sources, strongest first, because they carry different proof:
- *  - the agent's reported status row, refreshed every tool-use hook (model AND
- *    effort). This tracks a mid-session `/model` or `/effort`, which nothing else does.
+ *  - what the agent reported: Claude's status line, else its status row and session. This
+ *    tracks a mid-session `/model` or `/effort`, which nothing else does.
  *  - the Claude TUI's own header frame, printed once at startup and never redrawn —
  *    so it is stale the moment the user switches model, and only readable while it
  *    is still on screen. A fallback, never an override.
@@ -38,8 +38,8 @@ export type AgentModelBadgeInput = {
   agent: AgentType
   /** `AgentStatusEntry.model` for this pane, when the agent reported one. */
   reportedModel?: string | undefined
-  /** `AgentStatusEntry.effort` for this pane — the level the provider applied to
-   *  the current turn, so it already reflects any silent downgrade. */
+  /** The level the provider applied to the current turn, so it already reflects any
+   *  silent downgrade. */
   reportedEffort?: string | undefined
   /** Serialized visible screen; only Claude's frame is parseable today. */
   screen?: string | null

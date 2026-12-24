@@ -34,8 +34,8 @@ async function readActivePane(page: Page): Promise<ActivePane | null> {
   })
 }
 
-/** Publishes the row a live Claude pane would publish; the badge reads `model`
- *  from it whenever the pane's own screen carries no Claude frame to scrape. */
+/** Publishes the row a live Claude pane would publish; the badge reads the model and the
+ *  session's effort from it whenever the pane's own screen carries no Claude frame to scrape. */
 async function reportClaudePane(
   page: Page,
   pane: ActivePane,
@@ -61,7 +61,15 @@ async function reportClaudePane(
               stateStartedAt: now,
               agentType: 'claude',
               model: reportedModel,
-              ...(reportedEffort ? { effort: reportedEffort } : {}),
+              ...(reportedEffort
+                ? {
+                    providerSession: {
+                      key: 'session_id' as const,
+                      id: 'fork-badge-e2e',
+                      effort: reportedEffort
+                    }
+                  }
+                : {}),
               paneKey,
               tabId,
               stateHistory: []
@@ -95,9 +103,6 @@ test('the agent model badge renders in the pane and its menu moves it', async ({
   }
   await reportClaudePane(page, pane, 'opus', 'high')
 
-  // The badge samples on a 3s poll, so give it more than one tick.
-  // Model AND effort come from the pane's reported status row — the path that was
-  // dropping Claude's object-shaped fields entirely.
   const badge = page.locator('button', { hasText: /^Opus · High$/ }).first()
   await expect(badge).toBeVisible({ timeout: 15_000 })
 
@@ -105,9 +110,9 @@ test('the agent model badge renders in the pane and its menu moves it', async ({
   expect(await badge.evaluate((el) => el.closest('.pane') !== null)).toBe(true)
 
   await badge.click({ button: 'right' })
-  await expect(page.getByText('Position', { exact: true })).toBeVisible({ timeout: 5_000 })
+  await expect(page.getByText(/^(Position|위치)$/)).toBeVisible({ timeout: 5_000 })
 
-  await page.getByText('Top left', { exact: true }).click()
+  await page.getByText(/^(Top left|왼쪽 위)$/).click()
   await expect.poll(async () => readBadgeCorner(page), { timeout: 5_000 }).toBe('top-left')
   await expect(badge).toBeVisible()
 })

@@ -2,7 +2,7 @@ import { Text, View } from 'react-native'
 import { useThemedStyles } from '../../../theme/themed-styles'
 import { stylesSheet } from '../mobile-native-chat-view-styles'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { MobileNativeChatComposer } from './MobileNativeChatComposer'
+import { MobileNativeChatComposer } from './MobileNativeChatComposerWithShellMode'
 import type { MobileNativeChatComposerProps } from './mobile-native-chat-composer-props'
 import { useMobileNativeChatDraft } from './drafts/mobile-native-chat-draft-store'
 

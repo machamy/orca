@@ -1,5 +1,6 @@
 // `agentSession.shellCommand` — a person's `!cmd`: the host runs it in the chat folder and records
-// the output as an Orca row; fork: then starts a turn on it unless the host's setting is off. Older hosts lack the method; clients say so.
+// the output as an Orca row, then starts a turn on it unless the host's setting is off. Older hosts
+// lack the method; clients say so.
 
 import { defineMethod } from '../../../core'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
@@ -10,8 +11,9 @@ import {
 } from '../creation/structured-agent-session-gate'
 import { ShellCommandParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
 import { runStructuredAgentSessionShellCommand } from '../../../../../native-chat/agent-session-wire/operations/structured-agent-session-shell-command'
+import { STRUCTURED_AGENT_SESSION_THREAD_GOAL_METHODS as UPSTREAM_THREAD_GOAL_METHODS } from './structured-agent-session-thread-goal'
 
-export const STRUCTURED_AGENT_SESSION_SHELL_COMMAND_METHODS = [
+const SHELL_COMMAND_METHODS = [
   defineMethod({
     name: 'agentSession.shellCommand',
     permission: 'workspace',
@@ -33,4 +35,10 @@ export const STRUCTURED_AGENT_SESSION_SHELL_COMMAND_METHODS = [
       )
     }
   })
+]
+
+/** Upstream's list plus ours, so its registry needs no line for the method. */
+export const STRUCTURED_AGENT_SESSION_THREAD_GOAL_METHODS = [
+  ...UPSTREAM_THREAD_GOAL_METHODS,
+  ...SHELL_COMMAND_METHODS
 ]

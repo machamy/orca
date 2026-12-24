@@ -17,7 +17,6 @@ import { CompactAgentRow } from './worktree-card-compact-agent-row'
 import { revealCompactAgentCard } from '../../worktree-list/navigation/worktree-sidebar-reveal'
 import { useWorktreeAgentExpansionState } from './worktree-card-agents-expansion-state'
 import { useTranslate } from '@/i18n/use-translate'
-import { WorktreeCardWithForkRows } from '../../worktree-card-fork-rows'
 import { useWorktreeAgentActivation } from './use-worktree-agent-activation'
 import {
   useIsWorktreePickingSendTarget,
@@ -49,19 +48,16 @@ export default React.memo(function WorktreeCardAgents({
     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
   )
   const roots = useHostRootKeys(worktreeId, executionHostId, allRoots)
-  const card = { worktreeId, executionHostId }
-  const body = roots.length
-    ? (bodyClassName?: string) => (
-        <WorktreeCardAgentsGate
-          {...card}
-          newCardStyle={newCardStyle}
-          roots={roots}
-          hostFiltered={roots !== allRoots}
-          className={bodyClassName}
-        />
-      )
-    : null
-  return <WorktreeCardWithForkRows {...card} className={className} renderBody={body} />
+  return roots.length ? (
+    <WorktreeCardAgentsGate
+      worktreeId={worktreeId}
+      executionHostId={executionHostId}
+      newCardStyle={newCardStyle}
+      roots={roots}
+      hostFiltered={roots !== allRoots}
+      className={className}
+    />
+  ) : null
 })
 
 function WorktreeCardAgentsGate({

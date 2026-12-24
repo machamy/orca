@@ -276,7 +276,6 @@ export const storedBotItemNote = {
 
 /** Structured notes that ride on a status line. */
 export const storedBotStatusNotes = {
-  // Fork: a person's `!cmd` result row.
   shellCommand: lazyZodSchema(() =>
     z.object({ runId: z.string(), text: z.string(), readWith: z.string().optional() }).optional()
   ),

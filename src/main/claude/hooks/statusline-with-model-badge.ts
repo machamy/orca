@@ -1,35 +1,43 @@
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import {
-  getStatusLineScriptFileName,
-  removeManagedStatusLine,
+  getStatusLineScriptBaseName,
+  removeManagedStatusLine as removeUpstreamStatusLine,
   type ClaudeCompatibleHookSettings
 } from './hook-settings'
+import {
+  installClaudeManagedStatusLine as installUpstreamStatusLine,
+  retireClaudeManagedStatusLine as retireUpstreamStatusLine
+} from './statusline-install'
 import {
   installModelBadgeStatusLineWrapper,
   restoreModelBadgeStatusLine
 } from './statusline-model-badge-wrapper'
 
-/** Fork: wraps whatever the slot holds after upstream installed its managed status line. */
-export function wrapStatusLineWithModelBadge(
+/** Wraps whatever the slot holds once upstream has put its own status line there. */
+export function installClaudeManagedStatusLine(
   config: HooksConfig,
   settings: ClaudeCompatibleHookSettings
 ): HooksConfig {
-  return installModelBadgeStatusLineWrapper(config, settings)
+  return installModelBadgeStatusLineWrapper(
+    installUpstreamStatusLine(config, settings),
+    getStatusLineScriptBaseName(settings)
+  )
 }
 
-// Unwrap before upstream retires, so it still recognizes its own entry.
-export function unwrapModelBadgeStatusLine(
+// Unwrapped first, so upstream still recognizes its own entry.
+export function retireClaudeManagedStatusLine(
   config: HooksConfig,
   settings: ClaudeCompatibleHookSettings
 ): HooksConfig {
-  return restoreModelBadgeStatusLine(config, settings).config
+  const badge = restoreModelBadgeStatusLine(config, getStatusLineScriptBaseName(settings))
+  return retireUpstreamStatusLine(badge.config, settings)
 }
 
-export function removeBadgedStatusLine(
+export function removeManagedStatusLine(
   config: HooksConfig,
-  settings: ClaudeCompatibleHookSettings
+  scriptFileName: string
 ): { config: HooksConfig; changed: boolean } {
-  const badge = restoreModelBadgeStatusLine(config, settings)
-  const removed = removeManagedStatusLine(badge.config, getStatusLineScriptFileName(settings))
+  const badge = restoreModelBadgeStatusLine(config, scriptFileName.replace(/\.(?:cmd|sh)$/, ''))
+  const removed = removeUpstreamStatusLine(badge.config, scriptFileName)
   return { config: removed.config, changed: badge.changed || removed.changed }
 }

@@ -20,7 +20,7 @@ import {
   restoreModelBadgeStatusLine,
   type WrapperPaths
 } from './statusline-model-badge-wrapper'
-import { settleModelBadgeWrapperFiles } from './statusline-model-badge-files'
+import { settleModelBadgeWrapperFilesForTests } from './statusline-model-badge-files'
 
 const posixOnly = process.platform === 'win32' ? describe.skip : describe
 
@@ -178,7 +178,7 @@ posixOnly('model badge statusline install and restore', () => {
       command: getModelBadgeWrapperCommand('my-status --fancy'),
       padding: 0
     })
-    await settleModelBadgeWrapperFiles()
+    await settleModelBadgeWrapperFilesForTests()
     expect(readFileSync(p.inner, 'utf8').trim()).toBe('my-status --fancy')
     expect(existsSync(p.script)).toBe(true)
 
@@ -188,7 +188,7 @@ posixOnly('model badge statusline install and restore', () => {
     const restored = restoreModelBadgeStatusLine(installed, undefined, p)
     expect(restored.changed).toBe(true)
     expect(restored.config.statusLine).toEqual(config.statusLine)
-    await settleModelBadgeWrapperFiles()
+    await settleModelBadgeWrapperFilesForTests()
     expect(existsSync(p.inner)).toBe(false)
     expect(existsSync(p.script)).toBe(false)
   })
@@ -200,7 +200,7 @@ posixOnly('model badge statusline install and restore', () => {
       undefined,
       p
     )
-    await settleModelBadgeWrapperFiles()
+    await settleModelBadgeWrapperFilesForTests()
     rmSync(p.inner, { force: true })
     expect(restoreModelBadgeStatusLine(installed, undefined, p).config.statusLine).toEqual({
       type: 'command',
@@ -254,7 +254,7 @@ posixOnly('model badge statusline settings command', () => {
       undefined,
       p
     )
-    await settleModelBadgeWrapperFiles()
+    await settleModelBadgeWrapperFilesForTests()
     // The wrapper announces itself only through its sidecar run, so swap the inner to prove it ran.
     writeFileSync(p.inner, "cat >/dev/null; printf 'via wrapper'\n")
     const slot = installed.statusLine

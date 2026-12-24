@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
-import { NativeChatComposerField } from './NativeChatComposerField'
+import { NativeChatComposerField } from './NativeChatComposerFieldWithShellMode'
 
 const noop = (): void => {}
 
@@ -47,7 +47,7 @@ function Composer({ draft, shellCommands }: { draft: string; shellCommands: bool
       onSend={noop}
       sessionOptionsSurface={null}
       sessionOptionsSnapshot={[]}
-      shellCommands={shellCommands}
+      numberImages={shellCommands}
     />
   )
 }

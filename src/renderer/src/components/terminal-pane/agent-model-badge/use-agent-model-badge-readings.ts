@@ -83,7 +83,8 @@ export function useAgentModelBadgeReadings(args: {
         const reading = readAgentModelBadge({
           agent,
           reportedModel: live?.model ?? status?.model,
-          reportedEffort: live?.effort ?? status?.effort,
+          reportedEffort:
+            live?.effort ?? (agent === 'claude' ? status?.providerSession?.effort : undefined),
           screen: agent === 'claude' ? pane.serializeAddon.serialize({ scrollback: 0 }) : null,
           persisted: state.settings?.nativeChatSessionOptions
         })

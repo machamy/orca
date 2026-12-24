@@ -35,7 +35,7 @@ import {
   buildStructuredAgentSessionProviderHandoffText,
   hasProviderHandoffBeenConsumed
 } from '../operations/structured-agent-session-provider-handoff'
-import { structuredAgentSessionRideAlong } from '../structured-agent-session-ride-along'
+import { structuredAgentSessionRideAlong } from '../structured-agent-session-shell-command-ride-along'
 import {
   markStructuredAgentSessionInputUnadmitted,
   beginStructuredAgentSessionHandover,

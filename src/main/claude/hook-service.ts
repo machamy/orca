@@ -38,9 +38,8 @@ import {
 
 import { getManagedStatusLineScript } from './hooks/statusline-script'
 // oxfmt-ignore
-import { installClaudeManagedStatusLine, retireClaudeManagedStatusLine } from './hooks/statusline-install'
+import { installClaudeManagedStatusLine, removeManagedStatusLine, retireClaudeManagedStatusLine } from './hooks/statusline-with-model-badge'
 import { refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
-import * as modelBadge from './hooks/statusline-with-model-badge'
 import { publishClaudeHookPlugin, removeClaudeHookPlugin } from './hooks/claude-hook-plugin'
 import {
   applyManagedHooks,
@@ -51,6 +50,7 @@ import {
   getPosixManagedScriptFileName,
   getRemoteConfigPath,
   getStatusLineInstallMarkerPath,
+  getStatusLineScriptFileName,
   getStatusLineScriptPath,
   findManagedEventHookForms,
   removeManagedHooks,
@@ -228,9 +228,7 @@ export class ClaudeHookService {
     // Profiles inherit statusLine from the default-home settings copy.
     if (options.configDir === undefined && plan.statusLine === 'install') {
       nextConfig = installClaudeManagedStatusLine(nextConfig, this.options.settings)
-      nextConfig = modelBadge.wrapStatusLineWithModelBadge(nextConfig, this.options.settings)
     } else if (options.configDir === undefined && plan.statusLine === 'retire') {
-      nextConfig = modelBadge.unwrapModelBadgeStatusLine(nextConfig, this.options.settings)
       nextConfig = retireClaudeManagedStatusLine(nextConfig, this.options.settings)
     }
     writeHooksJson(configPath, nextConfig)
@@ -307,9 +305,12 @@ export class ClaudeHookService {
       config,
       getManagedScriptFileName(this.options.settings)
     )
-    const statusLine = modelBadge.removeBadgedStatusLine(hooksRemoved, this.options.settings)
-    if (hooksChanged || statusLine.changed) {
-      writeHooksJson(configPath, statusLine.config)
+    const { config: nextConfig, changed: statusLineChanged } = removeManagedStatusLine(
+      hooksRemoved,
+      getStatusLineScriptFileName(this.options.settings)
+    )
+    if (hooksChanged || statusLineChanged) {
+      writeHooksJson(configPath, nextConfig)
     }
     if (this.options.agent === 'claude') {
       for (const configDir of [

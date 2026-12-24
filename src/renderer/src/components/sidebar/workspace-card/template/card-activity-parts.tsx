@@ -2,7 +2,7 @@ import React, { Suspense } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
-import WorktreeCardAgents from '../activity/WorktreeCardAgents'
+import WorktreeCardAgents from '../../worktree-card-fork-rows'
 import { WorktreeCardAgentMarkStack } from '../activity/WorktreeCardAgentMarkStack'
 import {
   renderWorktreeCardIndicators,

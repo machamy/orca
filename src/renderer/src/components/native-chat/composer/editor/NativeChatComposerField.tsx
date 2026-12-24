@@ -22,7 +22,6 @@ import {
   insertNativeChatPromptSuggestion
 } from './native-chat-prompt-suggestion-accept'
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
-import { useNativeChatShellCommandMode } from './use-native-chat-shell-command-mode'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
 function noop(): void {}
@@ -88,7 +87,6 @@ export function NativeChatComposerField({
   sessionOptionsPickerRequest,
   harnessSwitch,
   goalMode,
-  shellCommands = false,
   agent,
   launchPrompt,
   workspaceFooter,
@@ -223,8 +221,6 @@ export function NativeChatComposerField({
   const launch = launchPrompt !== undefined
   // A queued-message edit sits inside its queue row, so it skips the dock's strip, gutter and column.
   const docked = !launch && !editSession
-  const shellInput = { draft, textareaRef, onDraftChange, focusComposer }
-  const shellMode = useNativeChatShellCommandMode(shellCommands && docked, shellInput)
   const card = useRef<HTMLDivElement>(null)
   const joined = useNativeChatDockJoinedCard('composer')
   const joinedCard = docked ? joined : null
@@ -276,7 +272,7 @@ export function NativeChatComposerField({
               // A joined card above makes the two one shape.
               joinedCard !== null && 'rounded-t-none',
               !launch && 'native-chat-composer-card',
-              !launch && cn('bg-chat-composer-surface', shellMode.borderClassName),
+              !launch && 'border-chat-composer-border bg-chat-composer-surface',
               // Contain caret-blink repaint to the composer; keep 4px slack around overhanging attachment buttons, while menus use portals.
               '[contain:paint]',
               glowing && 'native-chat-composer-glow'
@@ -372,7 +368,6 @@ export function NativeChatComposerField({
                       ? 'min-h-7 pointer-coarse:min-h-11'
                       : 'min-h-12 pointer-coarse:min-h-14'),
                   'overflow-y-auto scrollbar-sleek',
-                  shellMode.active && 'font-mono',
                   // Why: the editor is a contenteditable, which `:disabled` never matches.
                   '[&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50'
                 )}
@@ -410,8 +405,11 @@ export function NativeChatComposerField({
                 onSteerPreview={runSteerPreview}
                 onStop={onStop ? stop : undefined}
                 sessionOptionsSurface={sessionOptionsSurface}
-                {...{ sessionOptionsSnapshot, contextUsage, sessionOptionsPickerRequest }}
-                {...{ harnessSwitch, focusComposer, onExitShellMode: shellMode.exit }}
+                sessionOptionsSnapshot={sessionOptionsSnapshot}
+                contextUsage={contextUsage}
+                sessionOptionsPickerRequest={sessionOptionsPickerRequest}
+                harnessSwitch={harnessSwitch}
+                focusComposer={focusComposer}
                 onExitGoalMode={goalMode?.active ? exitGoalMode : undefined}
                 launchPrompt={launch}
                 {...(agent ? { agent } : {})}

@@ -15,14 +15,38 @@ import {
   type NativeChatShellCommandRun
 } from '../../../shared/native-chat/native-chat-shell-command'
 import type { AgentSessionJournal } from '../agent-session-journal/journal-store'
-import { sendCarriesRideAlong } from './structured-agent-session-automation-results'
+import { sendCarriesRideAlong, withRideAlong } from './structured-agent-session-automation-results'
+import {
+  structuredAgentSessionRideAlong as upstreamRideAlong,
+  type StructuredAgentSessionRideAlong
+} from './structured-agent-session-ride-along'
 
 type ShellCommandJournal = Pick<AgentSessionJournal, 'appendItem'> & {
-  reads: Pick<AgentSessionJournal['reads'], 'shellCommandRows'>
+  reads: Pick<AgentSessionJournal['reads'], 'visitItems' | 'contextFloor' | 'submission'>
+}
+
+async function runsSinceClear(
+  reads: ShellCommandJournal['reads']
+): Promise<NativeChatShellCommandRun[]> {
+  const rows: { sequence: number; run: NativeChatShellCommandRun }[] = []
+  await reads.visitItems({ kinds: ['status'] }, (_itemId, sequence, body) => {
+    const run = nativeChatShellCommandOf(body)
+    if (run) {
+      rows.push({ sequence, run })
+    }
+  })
+  if (rows.length === 0) {
+    return []
+  }
+  const floor = (await reads.contextFloor())?.sequence ?? 0
+  return rows
+    .filter((row) => row.sequence > floor)
+    .toSorted((a, b) => a.sequence - b.sequence)
+    .map(({ run }) => run)
 }
 
 /** Unread runs, those a refused send claimed, and those this send claimed (a fresh retry re-carries them). */
-export async function carriedShellCommands(
+async function carriedShellCommands(
   journal: ShellCommandJournal,
   turnScope: AgentJournalTurnScope,
   submission: AgentJournalSubmission,
@@ -32,23 +56,23 @@ export async function carriedShellCommands(
   if (!sendCarriesRideAlong(turnScope, personal, body)) {
     return []
   }
-  const { items, submissions } = await journal.reads.shellCommandRows()
-  const refused = (carrierId: string) => {
-    const carrier = submissions.find((send) => send.clientMessageId === carrierId)
-    return carrier !== undefined && refusedBeforeWrite(carrier)
+  const runs = await runsSinceClear(journal.reads)
+  const refused = new Set<string>()
+  for (const carrierId of new Set(runs.flatMap((run) => (run.readWith ? [run.readWith] : [])))) {
+    const carrier = await journal.reads.submission(carrierId)
+    if (carrier && refusedBeforeWrite(carrier)) {
+      refused.add(carrierId)
+    }
   }
-  return items.flatMap(({ body: item }) => {
-    const run = nativeChatShellCommandOf(item)
-    return run &&
-      (run.readWith === undefined ||
-        run.readWith === submission.clientMessageId ||
-        refused(run.readWith))
-      ? [run]
-      : []
-  })
+  return runs.filter(
+    (run) =>
+      run.readWith === undefined ||
+      run.readWith === submission.clientMessageId ||
+      refused.has(run.readWith)
+  )
 }
 
-export async function markShellCommandsRead(
+async function markShellCommandsRead(
   journal: ShellCommandJournal,
   runs: readonly NativeChatShellCommandRun[],
   clientMessageId: string,
@@ -66,6 +90,25 @@ export async function markShellCommandsRead(
   }
 }
 
-export function shellCommandsRideAlong(runs: readonly NativeChatShellCommandRun[]): string[] {
+function shellCommandsRideAlong(runs: readonly NativeChatShellCommandRun[]): string[] {
   return runs.length === 0 ? [] : [nativeChatShellCommandAgentContext(runs.map((run) => run.text))]
+}
+
+/** Upstream's ride-along with the person's `!cmd` runs right ahead of their words. */
+export function structuredAgentSessionRideAlong(
+  ...args: Parameters<typeof upstreamRideAlong>
+): StructuredAgentSessionRideAlong {
+  const [ctx, submission, body] = args
+  const upstream = upstreamRideAlong(...args)
+  let runs: NativeChatShellCommandRun[] = []
+  return {
+    ...upstream,
+    claim: async (fence, turnScope, personal = submission.source?.kind === 'user') => {
+      await upstream.claim(fence, turnScope, personal)
+      runs = await carriedShellCommands(ctx.journal, turnScope, submission, personal, body)
+      await markShellCommandsRead(ctx.journal, runs, submission.clientMessageId, fence)
+    },
+    outgoing: (sent, handoff) =>
+      upstream.outgoing(withRideAlong(sent, shellCommandsRideAlong(runs)), handoff)
+  }
 }

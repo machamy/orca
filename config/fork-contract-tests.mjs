@@ -54,8 +54,6 @@ export const FORK_ADDED_TESTS = [
   'src/main/native-chat/agent-session-wire/structured-agent-session-shell-command-ride-along.test.ts',
   'src/main/native-chat/agent-session-wire/operations/structured-agent-session-shell-command-turn.fork.test.ts',
   'src/main/startup/inherited-pane-env.test.ts',
-  'src/shared/agent-hook-listener-claude-model-effort.test.ts',
-  'src/shared/agent-hook-listener/providers/claude-model-effort-fields.test.ts',
   'src/shared/agent-model-badge-settings.test.ts',
   'src/renderer/src/components/terminal-pane/agent-model-badge/agent-model-badge-reading.test.ts',
   'src/renderer/src/components/terminal-pane/agent-model-badge/AgentModelBadge.test.tsx',

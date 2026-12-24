@@ -115,7 +115,6 @@ function read(
     case 'automation-run':
     case 'bot-memory-sources':
     case 'automation-result-notes':
-    case 'shell-command-rows':
     case 'operation-window':
     case 'turn-attribution':
     case 'prompt-item':

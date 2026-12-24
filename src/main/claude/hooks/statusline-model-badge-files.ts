@@ -14,7 +14,7 @@ function enqueue(work: () => Promise<void>): void {
 }
 
 /** Resolves once every queued wrapper file change has landed. */
-export function settleModelBadgeWrapperFiles(): Promise<void> {
+export function settleModelBadgeWrapperFilesForTests(): Promise<void> {
   return queue
 }
 

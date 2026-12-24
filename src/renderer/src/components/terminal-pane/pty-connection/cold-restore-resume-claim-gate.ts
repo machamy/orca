@@ -7,34 +7,46 @@ import {
 import { shouldClearResumeClaimLoserRecord } from '../cold-restore-resume-claim'
 import { applyResumedAgentBookkeeping } from '../cold-restore-resume-bookkeeping'
 import type { ConnectPanePtySession } from './connect-pane-pty-session'
+import { bindDeferredColdRestoreAndSnapshot as bindUpstream } from './deferred-cold-restore-and-snapshot'
 import type { ColdRestoreAgentResumeStartup, FreshSpawnOptions } from './startup/fresh-spawn-types'
 import { startPaneThroughMainThenAttach } from './spawn/main-pane-start-request'
+import { mainResumedSleepPane } from './spawn/main-resumed-sleep-pane'
 
-/** Fork: only the pane that wins the provider-session claim resumes; the rest start fresh. */
-export function startClaimGatedColdRestoreResume(
-  session: ConnectPanePtySession,
+type ColdRestoreResume = (
   startup: ColdRestoreAgentResumeStartup | null,
   options: FreshSpawnOptions,
-  startClaimedResume: () => Promise<string | null>
-): Promise<string | null> {
-  const claimLoser = startColdRestoreResumeClaimLoser(session, startup, options)
-  if (claimLoser) {
-    return claimLoser
-  }
-  const spawned = startClaimedResume()
-  if (startup) {
+  automatic?: boolean
+) => Promise<string | null>
+
+/** Only the pane that wins the provider-session claim resumes; the rest start fresh. */
+export function bindDeferredColdRestoreAndSnapshot(session: ConnectPanePtySession): void {
+  bindUpstream(session)
+  const resume: ColdRestoreResume = session.spawnColdRestoreAgentResume
+  session.spawnColdRestoreAgentResume = (
+    startup: ColdRestoreAgentResumeStartup | null = session.buildColdRestoreAgentResumeStartup(),
+    options: FreshSpawnOptions = {},
+    automatic?: boolean
+  ): Promise<string | null> => {
+    if (!startup || startup.resumeSource?.cancelled || mainResumedSleepPane(session, startup)) {
+      return resume(startup, options, automatic)
+    }
+    const claimLoser = startColdRestoreResumeClaimLoser(session, startup, options)
+    if (claimLoser) {
+      return claimLoser
+    }
+    const spawned = resume(startup, options, automatic)
     trackClaimedColdRestoreResume(session, startup, spawned)
+    return spawned
   }
-  return spawned
 }
 
 /** Null when this pane wins the resume claim; otherwise its fresh-spawn fallback. */
 function startColdRestoreResumeClaimLoser(
   session: ConnectPanePtySession,
-  startup: ColdRestoreAgentResumeStartup | null,
+  startup: ColdRestoreAgentResumeStartup,
   options: FreshSpawnOptions
 ): Promise<string | null> | null {
-  if (!startup || tryClaimAgentSessionResume(startup.agent, startup.resumeProviderSession)) {
+  if (tryClaimAgentSessionResume(startup.agent, startup.resumeProviderSession)) {
     return null
   }
   // Another pane already resumes this session; without the gate a wake burst spawned two `--resume`s.

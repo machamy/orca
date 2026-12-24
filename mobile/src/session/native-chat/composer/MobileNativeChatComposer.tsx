@@ -13,7 +13,7 @@ import Animated from 'react-native-reanimated'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileNativeChatComposerSuggestions } from './menus/MobileNativeChatComposerMenu'
 import { MobileNativeChatComposerPromptSuggestionSurface } from './field/MobileNativeChatComposerPromptSuggestionSurface'
-import { MobileNativeChatComposerModeRow } from './field/MobileNativeChatComposerModeRow'
+import { MobileNativeChatComposerModeRow } from './field/MobileNativeChatComposerModeRowWithShellChip'
 import { MobileNativeChatComposerAttachments } from './attachments/MobileNativeChatComposerAttachments'
 import type { PendingNativeChatFile } from './attachments/mobile-native-chat-file-attachment'
 import { MobileNativeChatComposerAttachButton } from './attachments/MobileNativeChatComposerAttachButton'
@@ -41,10 +41,9 @@ import {
   MobileNativeChatDictationLeading,
   useMobileNativeChatDictationFailed
 } from './dictation/MobileNativeChatDictationLeading'
-import { useMobileNativeChatComposerCollapse } from './field/use-mobile-native-chat-composer-collapse'
+import { useMobileNativeChatComposerCollapse } from './field/use-mobile-native-chat-composer-shell-collapse'
 import { useMobileNativeChatSteerChordPreview } from './field/use-mobile-native-chat-steer-chord-preview'
 import { useMobileNativeChatComposerGoalMode } from './commands/use-mobile-native-chat-composer-goal-mode'
-import { useMobileNativeChatComposerShellMode } from './commands/use-mobile-native-chat-composer-shell-mode'
 import { useMobileNativeChatOrcaCommands } from './commands/use-mobile-native-chat-orca-commands'
 import type { MobileNativeChatComposerProps as Props } from './mobile-native-chat-composer-props'
 import { MobileNativeChatMcpTray } from '../mcp/MobileNativeChatMcpTray'
@@ -128,7 +127,6 @@ export function MobileNativeChatComposer({
   // Only a structured chat's sends reach the host's mention context, as on the desktop.
   const mentionBots = useMobileNativeChatMentionBots(!roomMentions && structured !== null)
   const goal = useMobileNativeChatComposerGoalMode(structured, !!editSession, sendSurfaceId)
-  const shell = useMobileNativeChatComposerShellMode(structured, editSession, value, onChangeText)
   const orca = useMobileNativeChatOrcaCommands({
     structured,
     agent,
@@ -186,11 +184,13 @@ export function MobileNativeChatComposer({
     insertDictation,
     placeCaret: menu.placeCaret
   })
-  const { sending, ...delivery } = useMobileNativeChatComposerSend({
+  const delivery = useMobileNativeChatComposerSend({
     sendSurfaceId,
     getSendCompletionGeneration,
     getComposerEditGeneration
   })
+  const sending = delivery.sending
+  const sessionOptionDispatching = sessionOptions?.controller.pendingId != null
   const filesUploading = files.some((file) => file.path === null)
   const micLive = micActive || micStarting === true || micProcessing === true
   // An attachment alone is a valid send (desktop parity), so it rides even with no text.
@@ -202,7 +202,7 @@ export function MobileNativeChatComposer({
     !isAttaching &&
     !filesUploading &&
     !micLive &&
-    sessionOptions?.controller.pendingId == null
+    !sessionOptionDispatching
 
   const handleSend = async (
     intent?: MobileNativeChatSendIntent,
@@ -303,7 +303,7 @@ export function MobileNativeChatComposer({
         {readOnly ? null : (
           <MobileNativeChatEdgeTabs {...{ value, onChangeText, fieldRef, hidden, editSession }} />
         )}
-        <Animated.View style={shell.bar(styles.bar, collapse.frame)} testID="native-chat-composer">
+        <Animated.View style={[styles.bar, collapse.frame]} testID="native-chat-composer">
           <View
             style={[styles.barContent, collapsed && styles.barContentPill]}
             onLayout={collapse.onContentLayout}
@@ -377,7 +377,7 @@ export function MobileNativeChatComposer({
                     context={modes.context}
                     sendInFlight={sending || isAttaching}
                     picker={pickerState}
-                    goalChip={shell.besideGoal(goal.chip)}
+                    goalChip={goal.chip}
                   />
                 )}
               </MobileNativeChatDictationLeading>

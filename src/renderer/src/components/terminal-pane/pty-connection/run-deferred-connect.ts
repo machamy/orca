@@ -29,7 +29,7 @@ import { bindHiddenOutputFloodRepaint } from './output-restore/hidden-output-flo
 import { bindPaneSerializerReadiness } from './serialization/pane-serializer-readiness'
 import { bindStartupDraftPaste } from './startup/startup-draft-paste'
 import { bindSessionRestoredBannerAdmission } from './notifications/session-restored-banner-admission'
-import { bindDeferredColdRestoreAndSnapshot } from './deferred-cold-restore-and-snapshot'
+import { bindDeferredColdRestoreAndSnapshot } from './cold-restore-resume-claim-gate'
 import {
   bindLivePaneMode2031Observation,
   bindPaneMode2031Reset

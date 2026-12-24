@@ -1,4 +1,4 @@
-// What rides ahead of a person's words, once: the host's turn context, unread automation results, then `!cmd` runs.
+// What rides ahead of a person's words, once: the host's turn context, then unread automation results.
 // Ahead of all that, what this message alone needs said, on every send of a person's message.
 
 import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
@@ -29,12 +29,6 @@ import {
   readReplacementCatchUp,
   owedHistoryCatchUp
 } from './structured-agent-session-replacement-catch-up'
-import type { NativeChatShellCommandRun } from '../../../shared/native-chat/native-chat-shell-command'
-import {
-  carriedShellCommands,
-  markShellCommandsRead,
-  shellCommandsRideAlong
-} from './structured-agent-session-shell-command-ride-along'
 
 export type StructuredAgentSessionRideAlong = {
   /** Claims what rides, after the pending write. A fresh agent started for this send reads the host's
@@ -80,7 +74,6 @@ export function structuredAgentSessionRideAlong(
   let carried = false
   let plan: Awaited<ReturnType<typeof readPlan>> = null
   let results: AutomationResultNote[] = []
-  let shellCommands: NativeChatShellCommandRun[] = []
   let mentions: string | null = null
   /** The provider context the plan was read against; its receipt lands only in that one. */
   let context: string | null = null
@@ -125,8 +118,6 @@ export function structuredAgentSessionRideAlong(
       mentions = named ?? null
       results = await carriedAutomationResults(ctx.journal, scope, submission, personal, body)
       await markAutomationResultsRead(ctx.journal, results, submission.clientMessageId, fence)
-      shellCommands = await carriedShellCommands(ctx.journal, scope, submission, personal, body)
-      await markShellCommandsRead(ctx.journal, shellCommands, submission.clientMessageId, fence)
     },
     prepareCatchUp: async (signal) => {
       if (!replacementTarget || signal?.aborted) {
@@ -178,11 +169,7 @@ export function structuredAgentSessionRideAlong(
         }
       }
       return prepend(
-        withRideAlong(sent, [
-          ...(text ? [text] : []),
-          ...automationResultsRideAlong(results),
-          ...shellCommandsRideAlong(shellCommands)
-        ]),
+        withRideAlong(sent, [...(text ? [text] : []), ...automationResultsRideAlong(results)]),
         ahead
       )
     },
