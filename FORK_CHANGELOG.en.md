@@ -11,18 +11,57 @@ source.
 ## Version scheme
 
 ```
-1.4.169-rc.0   .   machamy.1   .   local . <timestamp> . <commit12>
-└─ upstream base   └─ fork rev    └─ local-build metadata
+1.4.321   -   machamy.40   .   local . <timestamp> . <commit12>
+└─ upstream release  └─ fork rev  └─ build metadata (internal builds say internal)
 ```
 
-- **Upstream base**: `package.json` (upstream only moves it on `release:` commits).
-- **Fork rev (`machamy.N`)**: the `FORK_VERSION` file at the repo root; bumped per
-  fork milestone. When a newer upstream is merged, the base changes and the rev
-  continues.
-- The commit hash is baked into the filename and the packaged app's resources, so
-  an installed build is traceable even without the filename.
+- **Upstream release**: the `FORK_UPSTREAM_RELEASE` file at the repo root, the newest upstream
+  release that is merged.
+- **Fork rev (`machamy.N`)**: the `FORK_VERSION` file at the repo root; bumped per fork
+  milestone. When a newer upstream is merged, the release changes and the rev continues.
+- The commit hash is part of the version, so an installed build is traceable to its source.
+- Windows and Linux builds use upstream's packaging unchanged and show the version of
+  `package.json` instead.
 
 ---
+
+## machamy.40 — upstream `1.4.321` base · 2026-12-24
+
+Merged upstream main twice (1,540 commits with 17 conflicts, then 94 commits with 1). Version 39 was never deployed, so its changes reach users with this one.
+
+**From upstream**
+
+- Brings in upstream 1.4.319 to 1.4.321. A chat or terminal that hits a usage limit continues in place after you switch accounts, a running terminal can be dragged to another tab, and sidebar sections can be shown or hidden.
+- **Orca updates the Claude Code CLI by itself.** This is upstream's new default; the card or Settings changes it back to reminders.
+- Also brings in upstream main changes made after 1.4.321: Cmd/Ctrl+Shift+T reopens a closed chat, the key that sends a message can be chosen, tabs, workspaces and projects can be dragged between windows, and a PR review can be submitted with an approval. Unsaved files stay open when a quit is cancelled, and deleting a workspace says that its chats go too.
+
+**Fixed**
+
+- **Accounts:** one saved API key or token account kept the phone's account list from opening; a selected one looked signed out; and removing a key account could leave the key in the Keychain. A pasted key that is too short or holds other characters is refused in the form, which stays open. The settings for automatic switching list only accounts that it can switch to.
+- **Updates:** a paired device that asked an internal build to update made it fetch official Orca. The build now installs the version from its own company folder, and neither an update delay nor a missing GitHub connection stops it. An Orca team policy no longer blocks every internal update, and no longer makes a public build download official Orca unasked. A public build that once had updates turned off can tell you of official releases again.
+- **Unity cache:** workspaces made in the app window get the copy too; before, only those made by the CLI, the phone or an automation did. A workspace gets its own Library even when the source links to one, a Library that Unity has just started there is not deleted, thousands of files no longer show up in git during the copy, and the folder of a deleted workspace does not come back.
+- **`!command`:** quitting Orca, or deleting the workspace, stops a command that still runs there. The agent of a closed chat or a sleeping workspace no longer starts by itself when the command ends. A teammate's command stays theirs. In a bot room on the desktop or in the browser the command is refused with a sentence instead of losing the reply it belonged to.
+- **Terminals:** a restored pane that came up as a plain shell showed a finished agent and saved another conversation; Orca started from an agent's terminal kept the old Codex or OpenCode folder. The model badge also refreshes in shells that use a proxy.
+- **Editor and browser:** an agent that opens a `.md` file in the browser no longer takes the view and the keyboard; the file opens in the editor when you go to its tab. A new Markdown file opens ready to type. The preview no longer loads pictures from outside your projects and the document's folder, and thousands of unclosed `<!--` no longer freeze the window for seconds.
+- **Also:** the changed-files filter finds names such as `.github`, a sidebar card that was read keeps its agent's name, and the terminals on a card are named like their tabs.
+
+**Changed**
+
+- **The fork changes far fewer lines inside upstream files:** from 206 files, 563 places and 3,194 lines to 97 files, 148 places and 620 lines. Fork code lives in fork files, connected by a line or two. The second merge, the first on this structure, changed 1,851 upstream files and had one conflict.
+- Two checks keep it that way: one fails when the fork's lines in upstream files grow or shrink, the other when a merge cuts the connection to a fork file.
+- Updates, key and token accounts, and Korean texts each moved to one place. 46 more fork texts are in Korean.
+- macOS builds have their own packaging file. An internal build stops when the signing certificate is missing.
+- Removed what nothing used: the rest of the default-checkout rule, hidden workspace folders and the remains of "View branch on GitHub".
+- **The shared settings file stays off.** Upstream moves settings to `~/.orca/settings.json`, which official Orca would use too. `ORCA_SETTINGS_FILE=1` turns it on.
+- Settings that do nothing in our builds are hidden: the update delay in internal builds (shown while one is saved), the `!command` switch in the browser version, and two that work only in official Orca builds, the terminal network setting and the Bun AOT runtime.
+- `orca account list --json` reports key and token accounts as `authMethod: "unknown"` with `savedCredentialKind`. The saved accounts are unchanged, so they still work after going back to 38.
+
+**Left**
+
+- A running `!command` has no sign and no Stop button. One typed while the chat is still being created goes to the agent as the first message.
+- Some of the phone's `!command` texts are in English only. In a bot room on the phone a `!command` is not run and goes to the bots as words.
+- With one subscription account and only key or token accounts besides, the message at a usage limit says that you have one saved account. Switch to a key or token account by hand.
+- When two panes saved the same conversation, upstream resumes neither.
 
 ## machamy.39 — upstream `1.4.318` base · 2026-12-22
 
@@ -1035,6 +1074,28 @@ the new path and branch straight into each woken agent's pane, once per pane,
 retried at 6/15/30/60/90s. Only the write is guaranteed, not the send — some
 TUIs leave the text in the prompt for the user to press Enter.
 
+Full details in the Korean canonical changelog.
+
+## machamy.6 — on upstream `1.4.178-rc.2` · 2026-08-20
+
+Added **a Unity colour per worktree (macOS)**: a generated editor script tints
+the toolbar that holds the play controls and puts the worktree name in front of
+the window title. The default worktree stays uncoloured, siblings never share a
+colour, and the script is written only to a path that git ignores. Full details
+in the Korean canonical changelog.
+
+## machamy.5 — on upstream `1.4.178-rc.2` · 2026-08-20
+
+Fixed the Unity crash on the first open of a seeded or new worktree: the Firebase
+plugin's generated `google-services-desktop.json` gets a time that makes the
+plugin skip regenerating it, but only when it is byte-identical to its source.
+Dragging a worktree onto the default row worked again. Full details in the Korean
+canonical changelog.
+
+## machamy.4 — on upstream `1.4.178-rc.2` · 2026-08-21
+
+Added **Open in Rider** to the Unity menu. When the worktree has no `.sln`, the
+solution files are copied from the default checkout, never over an existing file.
 Full details in the Korean canonical changelog.
 
 ## machamy.3 — merged upstream `1.4.178-rc.2` · 2026-08-19
