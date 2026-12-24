@@ -16,8 +16,7 @@ import { HiddenExperimentalGroup } from './HiddenExperimentalGroup'
 import { NumberField } from '../form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentDashboardExperimentalSetting } from '../../dashboard/settings/AgentDashboardExperimentalSetting'
-import { AgentModelBadgeExperimentalSetting } from './AgentModelBadgeExperimentalSetting'
-import { BrowserMarkdownHandoffExperimentalSetting } from './BrowserMarkdownHandoffExperimentalSetting'
+import { ForkExperimentalRows } from './ForkExperimentalRows'
 import { EphemeralVmsExperimentalSetting } from '../virtual-machines/recipes/EphemeralVmsExperimentalSetting'
 import { BunAotRuntimeExperimentalSetting } from './BunAotRuntimeExperimentalSetting'
 import { MacTerminalHostIdentitySetting } from './MacTerminalHostIdentitySetting'
@@ -71,12 +70,6 @@ export function ExperimentalPane({
     sharedCodexServersSettingAvailable() &&
     matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().sharedCodexServers])
   const sharedCodexServersEnabled = settings.experimentalSharedCodexServers === true
-  const showBrowserMarkdownHandoff = matchesSettingsSearch(searchQuery, [
-    getExperimentalSearchEntry().browserMarkdownHandoff
-  ])
-  const showAgentModelBadge = matchesSettingsSearch(searchQuery, [
-    getExperimentalSearchEntry().agentModelBadge
-  ])
   const showActivityCenter = matchesSettingsSearch(searchQuery, [
     getExperimentalSearchEntry().activityCenter
   ])
@@ -279,16 +272,7 @@ export function ExperimentalPane({
           </SearchableSetting>
         ) : null}
 
-        {showBrowserMarkdownHandoff ? (
-          <BrowserMarkdownHandoffExperimentalSetting
-            settings={settings}
-            updateSettings={updateSettings}
-          />
-        ) : null}
-
-        {showAgentModelBadge ? (
-          <AgentModelBadgeExperimentalSetting settings={settings} updateSettings={updateSettings} />
-        ) : null}
+        <ForkExperimentalRows settings={settings} updateSettings={updateSettings} />
 
         {showActivityCenter ? (
           <ActivityCenterExperimentalSetting settings={settings} updateSettings={updateSettings} />

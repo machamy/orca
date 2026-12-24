@@ -3,9 +3,6 @@ import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-contr
 export type GitRuntimeOptions = {
   wslDistro?: string
   signal?: AbortSignal
-  /** Kill the git process after this long. Omitted means no deadline, which is
-   *  the right default for reads but wedges anything a hook can block. */
-  timeoutMs?: number
   admissionTier?: GitAdmissionTier
   observeChildTermination?: (terminated: Promise<void>, writes: boolean) => void
 }
@@ -13,12 +10,11 @@ export type GitRuntimeOptions = {
 export function gitOptionsForWorktree(
   cwd: string,
   options: GitRuntimeOptions = {}
-): Omit<GitRuntimeOptions, 'timeoutMs'> & { cwd: string; timeout?: number } {
+): GitRuntimeOptions & { cwd: string } {
   return {
     cwd,
     ...(options.wslDistro ? { wslDistro: options.wslDistro } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
-    ...(options.timeoutMs ? { timeout: options.timeoutMs } : {}),
     ...(options.admissionTier ? { admissionTier: options.admissionTier } : {}),
     ...(options.observeChildTermination
       ? { observeChildTermination: options.observeChildTermination }
@@ -34,7 +30,6 @@ export function gitReadOptionsForWorktree(
   cwd: string
   wslDistro?: string
   signal?: AbortSignal
-  timeout?: number
   admissionTier?: GitAdmissionTier
   preferWslDirectGit: true
 } {

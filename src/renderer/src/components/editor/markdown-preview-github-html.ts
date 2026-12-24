@@ -1,11 +1,9 @@
-import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { type Options as SanitizeSchema } from 'rehype-sanitize'
 import {
-  MARKDOWN_REHYPE_EXPANSION_PLUGINS,
+  MARKDOWN_REHYPE_PLUGINS,
   markdownPreviewSanitizeSchema,
   type MarkdownPluginList
 } from './markdown-preview/render-tree/markdown-preview-plugins'
-import rehypeSlug from 'rehype-slug'
 
 // GitHub-flavored HTML mode (fork feature): the default schema strips tags and
 // attributes GitHub renders — <video>, <picture>, <center>, width/align — so a
@@ -52,9 +50,10 @@ export const markdownGithubSanitizeSchema: SanitizeSchema = {
 
 export type MarkdownPreviewHtmlMode = 'default' | 'github'
 
-export const MARKDOWN_GITHUB_REHYPE_PLUGINS: MarkdownPluginList = [
-  rehypeRaw,
-  [rehypeSanitize, markdownGithubSanitizeSchema],
-  rehypeSlug,
-  ...MARKDOWN_REHYPE_EXPANSION_PLUGINS
-]
+/** Upstream's steps with only the sanitizer widened, so a step upstream adds reaches both views. */
+export const MARKDOWN_GITHUB_REHYPE_PLUGINS: MarkdownPluginList = MARKDOWN_REHYPE_PLUGINS.map(
+  (plugin): MarkdownPluginList[number] =>
+    Array.isArray(plugin) && plugin[0] === rehypeSanitize
+      ? [rehypeSanitize, markdownGithubSanitizeSchema]
+      : plugin
+)

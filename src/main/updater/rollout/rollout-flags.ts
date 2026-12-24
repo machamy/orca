@@ -32,7 +32,8 @@ const BAKED_ON: ReadonlySet<RolloutFlagName> = new Set([
 ])
 
 // Irreversible work: off on every build, prerelease included, until the block admits a share.
-const BAKED_OFF: ReadonlySet<RolloutFlagName> = new Set(['legacy-journal-delete'])
+// Fork: 'settings-file' too; our version reads as a prerelease, and internal builds never get its kill switch.
+const BAKED_OFF: ReadonlySet<RolloutFlagName> = new Set(['legacy-journal-delete', 'settings-file'])
 
 /** Prerelease (hourly/team) builds dogfood each flip before any stable percentage. */
 export function bakedRolloutFlag(name: RolloutFlagName, appVersion: string): boolean {
