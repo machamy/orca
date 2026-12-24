@@ -24,6 +24,8 @@ const MOCKED = /\bvi\.(?:doMock|mock|importActual)(?:<[^(]*>)?\(\s*['"]([^'"]+)[
 // `pnpm check:ratchets` finds these by name.
 const FOUND_BY_NAME = /\/check-[^/]+-ratchets?\.mjs$/
 const TEST_HELPER = /ForTests?$/
+// Test runners and `pnpm fixtures:shot` find these by name.
+const TEST_OR_FIXTURE = /\.(?:test|spec)\.[cm]?[jt]sx?$|\.fixture\.tsx$/
 const TEST_LIST = 'config/fork-contract-tests.mjs'
 
 function isProductScript(file) {
@@ -119,6 +121,25 @@ function findMissingMocks(root, forkFiles) {
   return missing
 }
 
+/** A helper stays behind when upstream or the fork deletes the last test that used it. */
+function findUnusedTestHelpers(root, forkFiles) {
+  const helpers = forkFiles
+    .filter((file) => SCRIPT.test(file) && isTestOnlySourcePath(file))
+    .filter((file) => !TEST_OR_FIXTURE.test(file))
+    .map((file) => ({ file, name: path.posix.basename(file).replace(MODULE_EXTENSION, '') }))
+  const sources = readTrackedSourcesMatching(
+    root,
+    [...SCANNED, 'tests'],
+    helpers.map(({ name }) => name),
+    (file) => SCRIPT.test(file)
+  )
+  return helpers
+    .filter(({ file, name }) =>
+      [...sources].every(([other, text]) => other === file || !text.includes(name))
+    )
+    .map(({ file }) => `${file}: no test uses this helper`)
+}
+
 /** `pnpm test:fork` runs only the tests this list names. */
 function findUnlistedTests(root, forkFiles) {
   const listed = readTrackedSources(root, [TEST_LIST]).get(TEST_LIST)
@@ -156,6 +177,7 @@ export function findBrokenForkConnections(root) {
       sources
     ),
     ...findMissingMocks(root, forkFiles),
+    ...findUnusedTestHelpers(root, forkFiles),
     ...findUnlistedTests(root, forkFiles)
   ]
 }

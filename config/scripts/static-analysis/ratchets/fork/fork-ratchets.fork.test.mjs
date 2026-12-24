@@ -158,6 +158,18 @@ describe('fork ratchets', () => {
     ])
   })
 
+  it('names a test helper whose last test is gone', () => {
+    const helper = { 'src/main/greeting.test-fixture.ts': 'export const GREETING = "hi"\n' }
+    const test = "import { GREETING } from './greeting.test-fixture'\n"
+    commit({ ...helper, ...baseline(), 'src/main/greeting.test.ts': test })
+    expect(findBrokenForkConnections(root)).toEqual([])
+
+    commit({ 'src/main/greeting.test.ts': '' })
+    expect(findBrokenForkConnections(root)).toEqual([
+      'src/main/greeting.test-fixture.ts: no test uses this helper'
+    ])
+  })
+
   it('names a mocked module that upstream moved away', () => {
     commit({
       ...CONNECTED,
