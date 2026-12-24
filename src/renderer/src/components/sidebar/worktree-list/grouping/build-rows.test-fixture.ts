@@ -24,11 +24,6 @@ import {
 import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
 import type { PRCacheView } from '../../../../../../shared/sidebar-list/feed-facts/workspace-review-facts'
 import { createSidebarPRGroupReader } from './pr-group-key'
-import {
-  resolveSidebarWorktreeFolders,
-  type WorktreeFolderRuntimeStatusLookup
-} from './worktree-folder-rows'
-import { getCyclicProjectedWorktreeLineageIds } from '../../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 
 /** Test-only positional entry to the shared row builder, with the window's defaults. */
 export function buildSidebarRowPlan(
@@ -57,10 +52,7 @@ export function buildSidebarRowPlan(
   hostLabelById?: ReadonlyMap<string, string>,
   defaultHostId: ExecutionHostId = LOCAL_EXECUTION_HOST_ID,
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy = getPinnedWorktreeDisplayPolicy(settings),
-  filterRepoIds: readonly string[] = [],
-  // Fork: host-correct repo records turn on worktree folders, as the window does.
-  repos?: readonly Repo[],
-  runtimeStatusByEnvironmentId?: WorktreeFolderRuntimeStatusLookup | null
+  filterRepoIds: readonly string[] = []
 ) {
   return planSidebarRows({
     groupBy,
@@ -85,21 +77,7 @@ export function buildSidebarRowPlan(
     hostLabelById,
     defaultHostId,
     pinnedDisplayPolicy,
-    filterRepoIds,
-    worktreeFolderModel: repos
-      ? resolveSidebarWorktreeFolders({
-          worktrees,
-          repos,
-          repoMap,
-          settings,
-          lineageById,
-          cyclicLineageIds: nestLineage
-            ? getCyclicProjectedWorktreeLineageIds(lineageById, worktreeMap)
-            : new Set<string>(),
-          defaultHostId,
-          runtimeStatusByEnvironmentId
-        })
-      : null
+    filterRepoIds
   })
 }
 

@@ -72,15 +72,13 @@ export type RepoUpdate = Partial<
     | 'customWorktreeVisibilitySources'
     | 'worktreeVisibilitySourcePreferences'
     | 'projectGroupId'
-    // Fork: Unity worktree colour settings and worktree folders. Adding a Repo
+    // Fork: Unity worktree colour settings. Adding a Repo
     // field means adding it here AND to the RPC zod schema, which strips
     // unlisted keys at runtime.
     | 'unityAutoSeedCache'
     | 'unityWorktreeTint'
     | 'unityTintInSidebar'
     | 'unityTintOverrides'
-    | 'worktreeFolders'
-    | 'worktreeFolderStatusGrouping'
   >
 > & {
   projectGroupOrder?: number | null

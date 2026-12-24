@@ -8,7 +8,6 @@ import {
 } from '../../../../runtime/rpc/compatibility/runtime-capability-proof'
 import { callRuntimeRpc } from '../../../../runtime/rpc/calls/runtime-rpc-call'
 import { TASK_SOURCE_CONTEXT_RUNTIME_CAPABILITY } from '../../../../../../shared/work-items/task-source-runtime-capabilities'
-import { WORKTREE_FOLDERS_RUNTIME_CAPABILITY } from '../../../../../../shared/fork-runtime-capabilities'
 import {
   WORKTREE_RENAME_ERROR_DISMISS_RUNTIME_CAPABILITY,
   WORKTREE_GITHUB_PR_SUPPRESSION_RUNTIME_CAPABILITY,
@@ -164,18 +163,6 @@ async function persistWorktreeMetaUntracked(
       )
     )
   }
-  // Fork G4: an old host strips worktreeFolderId (zod strip mode) and reports
-  // success, so the write must be refused up front — 0 RPC calls, kept reason.
-  if (target.kind === 'environment' && 'worktreeFolderId' in updates) {
-    await assertRuntimeEnvironmentCapability(
-      target.environmentId,
-      WORKTREE_FOLDERS_RUNTIME_CAPABILITY,
-      translate(
-        'auto.store.slices.worktrees.metadata.worktree.meta.persist.folderCapability',
-        'Update the remote Orca server to use worktree folders'
-      )
-    )
-  }
   // task-source-context.v1 is a sound proxy for the Linear keys: #5322 added them
   // to the schema and is an ancestor of the commit introducing that capability.
   if (target.kind === 'environment' && 'linkedLinearIssue' in updates) {
@@ -227,13 +214,7 @@ async function persistWorktreeMetaUntracked(
     'worktree.set',
     {
       worktree: identityKey ? `identity:${identityKey}` : toRuntimeWorktreeSelector(worktreeId),
-      ...encodePushTargetClearForRuntimeRpc(compatibleUpdates),
-      // Fork: same reason as pushTarget — JSON drops undefined, so an unfile has
-      // to travel as null or the remote host keeps the old folder.
-      ...('worktreeFolderId' in compatibleUpdates &&
-      compatibleUpdates.worktreeFolderId === undefined
-        ? { worktreeFolderId: null }
-        : {})
+      ...encodePushTargetClearForRuntimeRpc(compatibleUpdates)
     },
     { timeoutMs: 15_000 }
   )

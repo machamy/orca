@@ -4,7 +4,6 @@ import {
   supersedeVirtualizedScrollAnchorRestore
 } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
 import type { AppState } from '@/store/types'
-import { isProjectFolderRow } from '../../../../../../shared/worktree/visibility/ownership'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import { getNewWorkspaceDialogEligibleRepos } from '../../../../../../shared/new-workspace/new-workspace-dialog-repo'
@@ -158,20 +157,17 @@ export function getWorktreeParentPickerAnchor(
 }
 
 export function shouldRemoveProjectFromContextMenu(
-  repo: Pick<Repo, 'id' | 'path'> | null | undefined,
-  worktree: Pick<Worktree, 'isMainWorktree' | 'path'>
+  repo: Pick<Repo, 'id'> | null | undefined,
+  worktree: Pick<Worktree, 'isMainWorktree'>
 ): boolean {
-  // Fork: the repo-path checkout is the project folder even when a
-  // default-worktree switch left it as a linked worktree — git's
-  // isMainWorktree flag follows the displaced side, so path decides.
-  return repo != null && isProjectFolderRow(worktree, repo)
+  return repo != null && worktree.isMainWorktree
 }
 
 export function isContextWorktreeDeletable(
-  worktree: Pick<Worktree, 'isMainWorktree' | 'path'>,
-  repo: Pick<Repo, 'kind' | 'path'> | null | undefined
+  worktree: Pick<Worktree, 'isMainWorktree'>,
+  repo: Pick<Repo, 'kind'> | null | undefined
 ): boolean {
-  return repo != null && !isProjectFolderRow(worktree, repo)
+  return repo != null && !worktree.isMainWorktree
 }
 
 function findSidebarVirtualRowByKey(sidebar: Element, rowKey: string): HTMLElement | null {

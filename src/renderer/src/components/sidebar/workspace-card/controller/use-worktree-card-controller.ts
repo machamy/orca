@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { isDefaultCheckoutWorkspace } from '../../../../../../shared/worktree/visibility/ownership'
 import { useWorkspaceReferenceDetails } from '../review/use-workspace-reference-details'
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import { summarizeWorkspaceReviewChecks } from '../../../../../../shared/workspace-attachments/workspace-review-checks'
@@ -17,10 +16,6 @@ import { useAutoNameFailure } from '../identity/use-auto-name-failure'
 
 export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
   const { worktree, repo, compactLine, renameRowKey } = props
-  // Why the repo path and not `isMainWorktree`: git's main worktree moves to the
-  // displaced checkout after a default-worktree switch, so the star, the delete
-  // guard and the primary badge would follow the wrong row.
-  const isDefaultCheckout = isDefaultCheckoutWorkspace(worktree, repo)
   const isWindowMarker = Boolean(props.windowMarkerOwnerKey || props.windowMarkerLabel)
   const effectiveIsActive = isWindowMarker ? false : props.isActive
   const effectiveIsActiveSurface = isWindowMarker ? false : props.isActiveSurface
@@ -143,8 +138,7 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     canShowWorkspaceDeleteQuickAction({
       deleteModifierPressed: linked.deleteModifierPressed,
       isDeleting: linked.isDeleting,
-      // Why not git's flag alone: the repo-path row can be a linked worktree, and deleting it still deletes the project folder.
-      isMainWorktree: worktree.isMainWorktree || isDefaultCheckout,
+      isMainWorktree: worktree.isMainWorktree,
       isRuntimeUnreachable:
         foundation.isRuntimeDisconnected || foundation.isRuntimeKnownUnreachable,
       isRenaming: foundation.titleRenaming
@@ -208,7 +202,6 @@ export function useWorktreeCardController(props: ResolvedWorktreeCardProps) {
     ...linked,
     setTitleRenaming,
     detailsHoverControl,
-    isDefaultCheckout,
     reportReferenceHoverOpen,
     autoNameFailure,
     referenceDetails,

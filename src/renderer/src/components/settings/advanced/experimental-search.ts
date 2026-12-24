@@ -182,8 +182,6 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
       },
       browserMarkdownHandoff: getBrowserMarkdownHandoffSearchEntry(),
       agentModelBadge: getAgentModelBadgeSearchEntry(),
-      // Worktree folders: row held back this release — keep it out of the
-      // catalog too, or search navigates to a pane with no such control.
       appRail: getAppRailSearchEntry(),
       activityCenter: getActivityCenterSearchEntry(),
       ephemeralVms: getEphemeralVmsSearchEntry(),

@@ -92,7 +92,6 @@ export function mergeWorktree(
     isPinned: meta?.isPinned ?? false,
     sortOrder: meta?.sortOrder ?? 0,
     ...(meta?.manualOrder !== undefined ? { manualOrder: meta.manualOrder } : {}),
-    ...(meta?.worktreeFolderId !== undefined ? { worktreeFolderId: meta.worktreeFolderId } : {}),
     lastActivityAt: meta?.lastActivityAt ?? 0,
     ...(meta?.smartTier !== undefined ? { smartTier: meta.smartTier, smartAt: meta.smartAt } : {}),
     ...(meta?.lastTerminalUseAt !== undefined ? { lastTerminalUseAt: meta.lastTerminalUseAt } : {}),

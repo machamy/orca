@@ -25,10 +25,6 @@ export function getRenderRowKey(row: RenderRow): string {
   if (row.type === 'project-window-marker') {
     return row.key
   }
-  if (row.type === 'worktree-folder') {
-    // Already host- and section-qualified; identical at 0 and N members (C2).
-    return row.key
-  }
   return `wt:${row.rowKey}`
 }
 

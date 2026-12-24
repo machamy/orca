@@ -25,7 +25,7 @@ import {
 import {
   isAutomationGeneratedWorkspace,
   isCliCreatedWorkspace,
-  isDefaultBranchWorkspaceAtRepoPath,
+  isDefaultBranchWorkspace,
   isDetachedHeadWorkspace
 } from '../../../../../../shared/worktree/visibility/workspace-kinds'
 import { getFolderWorkspaceExecutionHostIdForRows } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
@@ -33,7 +33,7 @@ import {
   getPairedDeviceIdsByEnvironment,
   isWorkspaceOwnedBySomeoneElse
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
-import { createRepoPathSleepingSweepHiddenCheck } from './sleeping-sweep-repo-path-visibility'
+import { createSleepingSweepHiddenCheck } from './sleeping-sweep-visibility'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { readBotHiddenWorktreeIdentities } from '@/components/bots/use-bot-listed-worktree-identities'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
@@ -57,7 +57,7 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
   },
   visibleHostIds: ({ state, targetHostId }) => revealHostInHostFilter(state, targetHostId),
   hideDefaultBranchWorkspace: ({ state, worktree, repo }) => {
-    if (isDefaultBranchWorkspaceAtRepoPath(worktree, repo)) {
+    if (isDefaultBranchWorkspace(worktree, repo)) {
       state.setHideDefaultBranchWorkspace(false)
     }
   },
@@ -82,8 +82,8 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
       state.setHideWorkspacesFromOtherDevices(false)
     }
   },
-  hideSleepingWorkspaces: ({ state, worktree, repo }) => {
-    if (createRepoPathSleepingSweepHiddenCheck(state)(worktree, repo)) {
+  hideSleepingWorkspaces: ({ state, worktree }) => {
+    if (createSleepingSweepHiddenCheck(state)(worktree)) {
       state.setShowSleepingWorkspaces(true)
     }
   },

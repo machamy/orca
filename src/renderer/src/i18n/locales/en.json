@@ -3805,8 +3805,7 @@
                     "pr": {
                       "suppression": "Update the remote runtime to unlink GitHub pull requests"
                     }
-                  },
-                  "folderCapability": "Update the remote Orca server to use worktree folders"
+                  }
                 }
               }
             }
@@ -3928,10 +3927,6 @@
         },
         "terminalQuickCommandHosts": {
           "saveFailed": "Failed to save quick command."
-        },
-        "worktreeFolderMembership": {
-          "hostUpdateRequired": "Update the remote Orca server to use worktree folders",
-          "writeFailed": "Failed to update worktree folder membership"
         }
       },
       "pluginAutoUpdates": {
@@ -10514,44 +10509,6 @@
           "environment": "Couldn’t start the naming agent",
           "emptyName": "The agent returned no usable name",
           "unknown": "The naming agent hit an error"
-        },
-        "worktreeFolderMenu": {
-          "convertPartial": "Some lineage children could not be moved into the folder",
-          "fileIntoFolderFailed": "Failed to move the workspace into the new folder",
-          "newFolderFromWorkspace": "New Folder from Workspace…",
-          "convertToFolder": "Convert to Folder…",
-          "newFolderTitle": "New Folder",
-          "newFolderDescription": "Create a folder and file this workspace into it.",
-          "folderNameLabel": "Folder Name",
-          "createLabel": "Create",
-          "offerDeleteTitle": "Delete the emptied worktree?",
-          "offerDeleteDescription": "{{name}} is now a folder and its children moved in. The old worktree is empty — you can delete it or keep it.",
-          "keepWorktree": "Keep",
-          "deleteWorktree": "Delete Worktree…"
-        },
-        "WorktreeFolderDeleteDialog": {
-          "memberSingular": "1 workspace moves out of this folder.",
-          "memberPlural": "{{count}} workspaces move out of this folder.",
-          "childrenPromoteInto": "Folders {{names}} move into “{{parent}}”.",
-          "childrenPromoteTopLevel": "Folders {{names}} move to the top level.",
-          "noWorkspaceDeleted": "No workspace is deleted.",
-          "title": "Delete Folder",
-          "delete": "Delete",
-          "cancel": "Cancel",
-          "deleting": "Deleting...",
-          "deleteFolder": "Delete Folder"
-        },
-        "WorktreeFolderRowMenu": {
-          "rename": "Rename Folder…",
-          "moveUp": "Move Up",
-          "moveDown": "Move Down",
-          "moveToFolder": "Move to Folder",
-          "topLevel": "Top Level",
-          "delete": "Delete Folder…",
-          "renameTitle": "Rename Folder",
-          "renameDescription": "Rename this worktree folder.",
-          "folderNameLabel": "Folder Name",
-          "save": "Save"
         }
       },
       "shared": {
@@ -13423,17 +13380,6 @@
               "notifications": "notifications",
               "agents": "agents",
               "bots": "bots"
-            },
-            "worktreeFolders": {
-              "description": "File worktrees into named sidebar folders inside each project.",
-              "folder": "folder",
-              "folders": "folders",
-              "group": "group",
-              "organize": "organize",
-              "sidebar": "sidebar",
-              "title": "Worktree folders",
-              "worktree": "worktree",
-              "worktrees": "worktrees"
             },
             "browserMarkdownHandoff": {
               "title": "Browser markdown handoff",

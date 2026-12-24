@@ -60,7 +60,6 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
       branch: card.branch,
       identity: card.identityDisplay ?? null,
       isMain: worktree.isMainWorktree,
-      isDefaultCheckout: card.isDefaultCheckout,
       isSparse: worktree.isSparse === true,
       detachedHead: card.detachedHeadDisplay !== null,
       isPinned: worktree.isPinned,

@@ -123,7 +123,6 @@ function renderedSidebar(repos: Repo[], rows: Worktree[], parentOf: [Worktree, W
         case 'imported-worktrees-card':
         case 'new-external-worktrees-inbox':
         case 'pending-creation':
-        case 'worktree-folder':
         case 'project-window-marker':
           return []
       }

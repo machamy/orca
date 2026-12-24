@@ -284,8 +284,6 @@ export function ExperimentalPane({
           />
         ) : null}
 
-        {/* Worktree folders: built but held back this release — the toggle row is
-            deliberately not rendered so the feature is unreachable. */}
         {showAgentModelBadge ? (
           <AgentModelBadgeExperimentalSetting settings={settings} updateSettings={updateSettings} />
         ) : null}

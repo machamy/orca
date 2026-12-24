@@ -97,42 +97,22 @@ export function lineageChildRef(worktree: Worktree, repo: Repo | undefined): Lin
   return { id: worktree.id, hostId: getWorktreeExecutionHostId(worktree, repo) }
 }
 
-type AppendWorktreeRowsOptions = {
-  collapsedGroups: Set<string>
-  groupDepth: number
-  sectionKey: string
-  hostContextLabelByRepoId?: ReadonlyMap<string, string>
-  hostContextLabelByWorktreeIdentity?: ReadonlyMap<string, string>
-  /** Occurrences that are folder workspaces render as folder rows. */
-  folderPairByIdentity?: ReadonlyMap<string, RenderableFolderWorkspace>
-}
-
 export function appendWorktreeRows(
   result: Row[],
   repoOf: RepoOfWorktree,
   plan: WorktreeOccurrencePlan<Worktree>,
-  options: AppendWorktreeRowsOptions
+  options: {
+    collapsedGroups: Set<string>
+    groupDepth: number
+    sectionKey: string
+    hostContextLabelByRepoId?: ReadonlyMap<string, string>
+    hostContextLabelByWorktreeIdentity?: ReadonlyMap<string, string>
+    /** Occurrences that are folder workspaces render as folder rows. */
+    folderPairByIdentity?: ReadonlyMap<string, RenderableFolderWorkspace>
+  }
 ): void {
-  appendWorktreeOccurrenceRows(
-    result,
-    repoOf,
-    plan,
-    plan.bySection.get(options.sectionKey) ?? [],
-    options
-  )
-}
-
-/** Emits one section's planned occurrences (or a subtree-closed slice of them). */
-export function appendWorktreeOccurrenceRows(
-  result: Row[],
-  repoOf: RepoOfWorktree,
-  plan: WorktreeOccurrencePlan<Worktree>,
-  planned: readonly WorktreeOccurrence<Worktree>[],
-  // Fork: folder members nest on their own axis; absent outside folders.
-  options: AppendWorktreeRowsOptions & { worktreeFolderDepth?: number }
-): void {
-  const sectionOccurrences = planned
-  if (sectionOccurrences.length === 0) {
+  const sectionOccurrences = plan.bySection.get(options.sectionKey)
+  if (!sectionOccurrences || sectionOccurrences.length === 0) {
     return
   }
   let childIdsByParent: Map<string, LineageChildRef[]> | undefined
@@ -165,10 +145,6 @@ export function appendWorktreeOccurrenceRows(
   const needsHostIdentity = hasFolderPairs || hasWorktreeHostLabels
   const groupDepth = options.groupDepth
   const collapsedGroups = options.collapsedGroups
-  const folderDepth =
-    options.worktreeFolderDepth !== undefined
-      ? { worktreeFolderDepth: options.worktreeFolderDepth }
-      : {}
   for (let i = 0; i < occurrences.length; i += 1) {
     const occurrence = occurrences[i]
     const worktree = occurrence.row
@@ -210,7 +186,6 @@ export function appendWorktreeOccurrenceRows(
         lineageDescendantIdentities: lineageRanges?.get(occurrence.key),
         showProjectName: occurrence.showProjectName,
         hostContextLabel,
-        ...folderDepth,
         lineageGroupKey,
         lineageCollapsed: collapsedGroups.has(lineageGroupKey)
       })
@@ -229,8 +204,7 @@ export function appendWorktreeOccurrenceRows(
         lineageChildRefs: undefined,
         lineageDescendantIdentities: undefined,
         showProjectName: occurrence.showProjectName,
-        hostContextLabel,
-        ...folderDepth
+        hostContextLabel
       })
     }
   }

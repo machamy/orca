@@ -11,7 +11,7 @@ import {
 import { useUnityWorktreeOpenActions } from './unity-worktree-open-actions'
 import { useUnityWorktreeTintMenu } from './worktree-unity-tint-menu'
 import { isLocallyRunnableUnityWorkspace } from '../../../../shared/unity-repo-eligibility'
-import { isDefaultCheckoutWorkspace } from '../../../../shared/worktree/visibility/ownership'
+import { isProjectPathCheckout } from '../../../../shared/worktree/project-path-checkout'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
@@ -57,7 +57,7 @@ export function useUnityWorktreeMenu(args: {
   const markUnityProjectRepoDetected = appStoreActions.markUnityProjectRepoDetected
   const unityEligible = isLocallyRunnableUnityWorkspace(worktree, repo)
   const repoPath = repo?.path
-  const isDefaultWorktreePath = isDefaultCheckoutWorkspace(worktree, repo)
+  const isDefaultWorktreePath = isProjectPathCheckout(worktree, repo)
   const unityProbeTarget = repo ? `${worktree.path}\u0000${repo.path}` : null
   const unityStatus =
     probedUnityStatus && probedUnityStatus.target === unityProbeTarget

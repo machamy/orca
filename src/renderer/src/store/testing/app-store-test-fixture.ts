@@ -58,7 +58,6 @@ import { createWorkspaceAttentionSlice } from '../slices/workspace-attention/wor
 import { createEphemeralVmLifecycleSlice } from '../slices/ephemeral-vm/ephemeral-vm-lifecycle'
 import { createUnityProjectRepoProbeSlice } from '../slices/unity-project-repo-probe'
 import { createUnityTintSidebarPreviewSlice } from '../slices/unity-tint-sidebar-preview'
-import { createWorktreeFolderSlice } from '../slices/worktree-folders'
 import { createTeammateViewSlice } from '../slices/teammate-view/teammate-view-slice'
 import '@/i18n/i18n'
 import { withEditorBufferRecords } from '../slices/editor/buffers/editor-buffer-record-lifecycle'
@@ -133,7 +132,6 @@ export function createTestStore(
         ...createEphemeralVmLifecycleSlice(...a),
         ...createUnityProjectRepoProbeSlice(...a),
         ...createUnityTintSidebarPreviewSlice(...a),
-        ...createWorktreeFolderSlice(...a),
         ...createTeammateViewSlice(...a)
       }),
       true

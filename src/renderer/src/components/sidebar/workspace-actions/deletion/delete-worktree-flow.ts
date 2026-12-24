@@ -1,7 +1,7 @@
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useAppStore } from '@/store/index'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
-import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
+import { getDeleteTargetOnHost as getWorktreeOnHostFromState } from './project-folder-delete-target'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import {
   showNoDeletableWorkspacesToast,
@@ -21,7 +21,6 @@ import {
   type WorktreeDeleteOptions
 } from './worktree-delete-request'
 import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
-import { isProjectFolderRow } from '../../../../../../shared/worktree/visibility/ownership'
 import {
   openWslOfflineWorkspaceForget,
   wslOfflineWorkspaceDistro
@@ -43,19 +42,16 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
     }
     return
   }
-  const targetRepo = findRepoForHost(state.repos, target.repoId, {
-    hostId: target.hostId,
-    settings: state.settings
-  })
-  // Fork: isProjectFolderRow and not isMainWorktree — the row that must route to
-  // project removal is the repo-path checkout, and after an in-place default
-  // switch git's isMainWorktree follows the displaced checkout.
-  if (isProjectFolderRow(target, targetRepo)) {
+  if (target.isMainWorktree) {
+    const repo = findRepoForHost(state.repos, target.repoId, {
+      hostId: target.hostId,
+      settings: state.settings
+    })
     // Git cannot remove primary checkouts; offer project removal while retaining files on disk.
     state.openModal('confirm-remove-folder', {
       repoId: target.repoId,
-      displayName: targetRepo?.displayName ?? target.displayName,
-      hostId: getWorktreeExecutionHostId(target, targetRepo ?? undefined)
+      displayName: repo?.displayName ?? target.displayName,
+      hostId: getWorktreeExecutionHostId(target, repo ?? undefined)
     })
     return
   }
@@ -136,21 +132,13 @@ export function runWorktreeBatchDelete(
   options: WorktreeBatchDeleteOptions = {}
 ): boolean {
   const state = useAppStore.getState()
-  const resolvedTargets = resolveWorktreeBatchDeleteTargets(
-    requestedWorktrees,
-    (worktreeId, hostId) => getWorktreeOnHostFromState(state, worktreeId, hostId)
+  const targets = resolveWorktreeBatchDeleteTargets(requestedWorktrees, (worktreeId, hostId) =>
+    getWorktreeOnHostFromState(state, worktreeId, hostId)
   )
-  if (!resolvedTargets) {
+  if (!targets) {
     showWorkspaceListChangedToast()
     return false
   }
-  // Why filter here and not in the resolver: a project-folder row is a workspace
-  // the user opened, not a worktree this app created, so a batch delete must
-  // never take its directory with it.
-  const repoById = new Map(state.repos.map((repo) => [repo.id, repo]))
-  const targets = resolvedTargets.filter(
-    (worktree) => !isProjectFolderRow(worktree, repoById.get(worktree.repoId))
-  )
 
   if (targets.length === 0) {
     showNoDeletableWorkspacesToast()

@@ -37,8 +37,6 @@ export type WorkspaceCardFacts = {
     /** Branch, or the folder path where project groups show it; null when neither applies. */
     identity: string | null
     isMain: boolean
-    /** Fork: the checkout at the repo path; a default-worktree switch can move it off git's main worktree. */
-    isDefaultCheckout: boolean
     isSparse: boolean
     detachedHead: boolean
     isPinned: boolean

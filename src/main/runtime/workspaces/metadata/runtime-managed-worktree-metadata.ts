@@ -30,9 +30,7 @@ import type { CrossStoreParentRef } from '../../../../shared/worktree/lineage-ty
 import { LINEAGE_PARENT_CHANGED } from '../../../../shared/worktree/lineage-parent-changed'
 import type { ResolvedWorktree } from '../catalog/runtime-worktree-path-identity'
 
-type Updates = Omit<Partial<WorktreeMeta>, 'pushTarget' | 'worktreeFolderId'> & {
-  // Fork: null is the wire signal for "unfile" (JSON drops undefined).
-  worktreeFolderId?: string | null
+type Updates = Omit<Partial<WorktreeMeta>, 'pushTarget'> & {
   pushTarget?: GitPushTarget | null
   handedOverBotOwner?: WorkspaceBotOwner
   lineage?: {
@@ -96,10 +94,9 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   }
   const clearPushTarget =
     Object.hasOwn(metaUpdates, 'pushTarget') && metaUpdates.pushTarget === null
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the only non-meta shapes are pushTarget null (cleared above) and the fork's worktreeFolderId null, the stored "unfiled" marker every reader treats as absent.
-  const normalized = (
-    clearPushTarget ? { ...metaUpdates, pushTarget: undefined } : metaUpdates
-  ) as Partial<WorktreeMeta>
+  const normalized: Partial<WorktreeMeta> = clearPushTarget
+    ? { ...metaUpdates, pushTarget: undefined }
+    : (metaUpdates as Partial<WorktreeMeta>)
   const persisted: Partial<WorktreeMeta> = omitUndefinedProperties(
     normalized.displayName !== undefined
       ? {

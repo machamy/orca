@@ -11,10 +11,8 @@ import {
   pickUnityWorktreeTint
 } from '../../../../shared/unity-worktree-tint-palette'
 import { resolveUnitySidebarTintMode } from '../../../../shared/repository/repo-types'
-import {
-  areRuntimePathsEqual,
-  isDefaultCheckoutWorkspace
-} from '../../../../shared/worktree/visibility/ownership'
+import { isProjectPathCheckout } from '../../../../shared/worktree/project-path-checkout'
+import { areRuntimePathsEqual } from '../../../../shared/worktree/visibility/ownership'
 import type { Repo, UnitySidebarTintMode } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 
@@ -70,7 +68,7 @@ export function useWorktreeSidebarUnityTint(
     !isUnityTintOptOut(overrides?.[label]) &&
     isLocallyRunnableUnityRepo(repo) &&
     // The default checkout keeps Unity's own grey toolbar, so it has no colour.
-    !isDefaultCheckoutWorkspace(worktree, repo) &&
+    !isProjectPathCheckout(worktree, repo) &&
     (worktree.hostId ?? 'local') === 'local'
   const unityProbe = useAppStoreEntry('unityProjectRepoProbeByRepoId', repoId) ?? null
   const probeUnityProjectRepo = appStoreActions.probeUnityProjectRepo

@@ -12,8 +12,6 @@ const SECONDARY_GROUP_HEADER_TOP_MARGIN = 4
 const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36
 const PENDING_CREATION_ROW_HEIGHT = 56
 const FOLDER_WORKSPACE_ROW_HEIGHT = 64
-// Fork: chrome row (h-7), never the card-sized lineage-group estimate (C3).
-export const WORKTREE_FOLDER_ROW_HEIGHT = 28
 const PROJECT_WINDOW_MARKER_ROW_HEIGHT = 36
 
 export function shouldUseHeaderTopSpacing(args: {
@@ -72,7 +70,7 @@ export function estimateRenderRowSize(
   if (row?.type === 'project-window-marker') {
     return PROJECT_WINDOW_MARKER_ROW_HEIGHT
   }
-  return row?.type === 'worktree-folder' ? WORKTREE_FOLDER_ROW_HEIGHT : 116
+  return 116
 }
 
 export function getVirtualRowTransform(start: number): string {

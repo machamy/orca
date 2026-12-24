@@ -61,39 +61,6 @@ export function getWorktreeCardContentIndent(args: {
   return getWorktreeCardContentIndentDirect(args.isGrouped, args.groupDepth, args.lineageDepth)
 }
 
-// Fork: folder nesting is its own indent axis (C7/C10) — composed with, never
-// folded into, lineage depth. Applied only to non-nested rows: an inline lineage
-// child already inherits its parent card's offset.
-export function getWorktreeFolderMemberIndent(folderDepth: number): number {
-  return clampDepth(folderDepth) * SIDEBAR_TREE_INDENT
-}
-
-/** Fork: upstream's card indent plus the step in under the row's worktree folder. */
-export function getWorktreeRowContentIndent(
-  row: { groupDepth: number; depth: number; worktreeFolderDepth?: number },
-  isGrouped: boolean
-): number {
-  return (
-    getWorktreeCardContentIndentDirect(isGrouped, row.groupDepth, row.depth) +
-    getWorktreeFolderMemberIndent(row.worktreeFolderDepth ?? 0)
-  )
-}
-
-/** Fork: the folder row sits at the tree step of an item at its own folder depth. */
-export function getWorktreeFolderRowContentIndent(args: {
-  isGrouped: boolean
-  groupDepth: number
-  folderDepth: number
-}): number {
-  return (
-    getWorktreeCardContentIndent({
-      isGrouped: args.isGrouped,
-      groupDepth: args.groupDepth,
-      lineageDepth: 0
-    }) + getWorktreeFolderMemberIndent(args.folderDepth)
-  )
-}
-
 export function getFolderWorkspaceCardContentIndent(args: { groupDepth: number }): number {
   const parentGroupDepth = Math.max(0, clampDepth(args.groupDepth) - 1)
   // Why: folder workspaces are direct children of their folder group, so they align to its label.

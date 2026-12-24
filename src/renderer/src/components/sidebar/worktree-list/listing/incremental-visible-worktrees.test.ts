@@ -145,7 +145,6 @@ describe('advanceIncrementalVisibleWorktrees', () => {
       id: 'parent',
       repoId: 'r1',
       instanceId: 'inst-parent',
-      path: '/repos/r1',
       isMainWorktree: true,
       branch: 'refs/heads/main'
     })

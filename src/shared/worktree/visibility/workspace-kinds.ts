@@ -2,7 +2,6 @@ import { isFolderRepo } from '../../repository/repo-kind'
 import type { Repo } from '../../repository/repo-types'
 import type { RuntimeWorktreePsSummary } from '../catalog/runtime-worktree-contracts'
 import { getWorktreeGitIdentityDisplay } from '../row-display/git-identity-display'
-import { isDefaultCheckoutWorkspace } from './ownership'
 import type { Worktree } from '../types'
 
 /** Share kind predicates between sidebar filters and host phone pushes to prevent visibility drift. */
@@ -33,29 +32,6 @@ export function isDefaultBranchWorkspace(
     (worktree.branch.trim() !== '' || isDetachedHeadWorkspace(worktree)) &&
     (repo === undefined || !isFolderRepo(repo))
   )
-}
-
-/**
- * Fork: the desktop's default-branch test. A git repo's default row is the REPO-PATH checkout,
- * not git's isMainWorktree — after an in-place default-worktree switch the main flag follows the
- * displaced checkout. Without both paths it answers as {@link isDefaultBranchWorkspace}.
- */
-export function isDefaultBranchWorkspaceAtRepoPath(
-  worktree: Pick<
-    WorkspaceKindFields,
-    'isMainWorktree' | 'branch' | 'head' | 'ephemeralVmCheckoutMode'
-  > &
-    Partial<Pick<Worktree, 'path'>>,
-  repo: (Pick<Repo, 'kind'> & Partial<Pick<Repo, 'path'>>) | undefined
-): boolean {
-  if (!repo?.path || !worktree.path || isFolderRepo(repo)) {
-    return isDefaultBranchWorkspace(worktree, repo)
-  }
-  const anchored = isDefaultCheckoutWorkspace(
-    { path: worktree.path, isMainWorktree: worktree.isMainWorktree },
-    { path: repo.path, kind: repo.kind }
-  )
-  return isDefaultBranchWorkspace({ ...worktree, isMainWorktree: anchored }, repo)
 }
 
 export function isAutomationGeneratedWorkspace(

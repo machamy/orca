@@ -7,7 +7,6 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import './delete-worktree-flow'
 import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
-import { getDeleteDialogRowKind } from './delete-dialog-row-kind'
 import { resolveWorktreeDeleteDialogError } from './worktree-delete-error-display'
 import { getWorkspaceDeleteLineage } from './workspace-delete-lineage'
 import { DeleteWorktreeKeepChildren } from './DeleteWorktreeKeepChildren'
@@ -23,7 +22,8 @@ import {
   getDeleteWorktreeDialogCopy,
   getTaskDeletionReview,
   getDeleteWorktreeDialogTitle,
-  getDeleteWorktreeLineageDialogDescription
+  getDeleteWorktreeLineageDialogDescription,
+  isFolderWorkspaceDelete as getIsFolderWorkspaceDelete
 } from './delete-worktree-dialog-copy'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -101,8 +101,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
   })
   const repoMap = useMemo(() => new Map(repos.map((repo) => [repo.id, repo])), [repos])
   const isBatchDelete = worktreeIds.length > 1
-  const soleTarget = isBatchDelete ? null : worktree
-  const { isFolderWorkspaceDelete, isMainWorktree } = getDeleteDialogRowKind(repoMap, soleTarget)
+  const isFolderWorkspaceDelete = !isBatchDelete && getIsFolderWorkspaceDelete(repoMap, worktree)
   const deleteCopy = getDeleteWorktreeDialogCopy(
     {
       isBatchDelete,
@@ -126,6 +125,8 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
           },
     [allWorktrees, isBatchDelete, worktree, worktreeLineageById]
   )
+  // Git cannot remove the original clone with worktree remove; block it before the force-delete dead end.
+  const isMainWorktree = !isBatchDelete && (worktree?.isMainWorktree ?? false)
   const childWorkspaceCount = lineageDelete.descendants.length
   const {
     preserveChildrenSelected,

@@ -19,7 +19,6 @@ import {
   normalizeCustomWorktreeVisibilitySources,
   normalizeWorktreeVisibilitySourcePreferences
 } from '../../../shared/worktree/visibility/visibility-sources'
-import { normalizeWorktreeFolders } from '../../../shared/worktree-folder/types'
 
 /** Same paths on different hosts can have different git usernames and branch prefixes. */
 export function repoGitUsernameCacheKey(
@@ -43,7 +42,6 @@ export function hydrateRepo(repo: Repo, gitUsernameCache: ReadonlyMap<string, st
     defaultJiraProject: rawDefaultJiraProject,
     customWorktreeVisibilitySources: rawCustomWorktreeVisibilitySources,
     worktreeVisibilitySourcePreferences: rawWorktreeVisibilitySourcePreferences,
-    worktreeFolders: rawWorktreeFolders,
     orcadRetained: rawOrcadRetained,
     ...repoWithoutIcon
   } = repo
@@ -63,8 +61,6 @@ export function hydrateRepo(repo: Repo, gitUsernameCache: ReadonlyMap<string, st
   const worktreeVisibilitySourcePreferences = normalizeWorktreeVisibilitySourcePreferences(
     rawWorktreeVisibilitySourcePreferences
   )
-  // Why: corrupt persisted folders must degrade to flat, never crash the sidebar resolver.
-  const worktreeFolders = normalizeWorktreeFolders(rawWorktreeFolders)
   const orcadRetained = normalizeOrcadRetainedMarker(rawOrcadRetained)
   // Hydrate cached identity only; stuck git/gh probes froze Windows startup (#7225).
   const gitUsername = isFolderRepo(repo)
@@ -90,7 +86,6 @@ export function hydrateRepo(repo: Repo, gitUsernameCache: ReadonlyMap<string, st
     ...(worktreeVisibilitySourcePreferences !== undefined
       ? { worktreeVisibilitySourcePreferences }
       : {}),
-    ...(worktreeFolders !== undefined ? { worktreeFolders } : {}),
     ...(orcadRetained ? { orcadRetained } : {}),
     kind: isFolderRepo(repo) ? 'folder' : 'git',
     gitUsername,

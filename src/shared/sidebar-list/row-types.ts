@@ -3,7 +3,6 @@ import type { WorktreeOccurrence } from './lineage/worktree-occurrence-plan'
 import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
-import type { WorktreeFolder } from '../worktree-folder/types'
 import type { DetectedWorktree, WorkspaceStatus, Worktree } from '../worktree/types'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { PRGroupKey } from '../workspace-view/workspace-pr-groups'
@@ -75,27 +74,6 @@ export type WorktreeRow = {
   lineageDescendantIdentities?: WorktreeLineageSource
   hostContextLabel?: string
   showProjectName?: boolean
-  /** Fork: folder nesting rides its own axis (C7) — `depth` stays lineage-only.
-   *  Absent (not 0) outside folders so the no-folders row stream is byte-identical. */
-  worktreeFolderDepth?: number
-}
-
-/** Fork: chrome for a worktree folder — never a `Worktree`, never a card. */
-export type WorktreeFolderRow = {
-  type: 'worktree-folder'
-  /** `worktree-folder:<hostId>:<sectionKey>:<id>:<runIndex>` — host- and
-   *  section-qualified from day one so `'repeat-header'` never has to re-key. */
-  key: string
-  folder: WorktreeFolder
-  repo: Repo
-  hostId: ExecutionHostId
-  sectionKey: string
-  groupDepth: number
-  /** Folder nesting depth (0 = top level of its project). Separate axis from lineage `depth`. */
-  folderDepth: number
-  /** Direct effective members after lineage inheritance — descendant folders' members not counted. */
-  memberCount: number
-  collapsed: boolean
 }
 
 export type ImportedWorktreesCardCandidate = {
@@ -189,7 +167,6 @@ export type Row =
   | NewExternalWorktreesInboxRow
   | PendingCreationRow
   | FolderWorkspaceRow
-  | WorktreeFolderRow
   | ProjectWindowMarkerRow
 
 /** The registration a project header reorders by, or none for a repeated copy. */

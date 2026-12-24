@@ -35,9 +35,11 @@ import {
 } from './sections/project-group-sections'
 import { getSidebarLineageChildren } from './lineage/pinned-section-worktrees'
 import { emitPinnedGroup } from './sections/pinned-group-rows'
-import { buildPendingCreationRow, groupPendingCreationsByRepo } from './sections/row-builders'
-import type { SidebarWorktreeFolderModel } from './worktree-folder-rows'
-import { appendSectionWorktreeRows } from './section-worktree-rows'
+import {
+  appendWorktreeRows,
+  buildPendingCreationRow,
+  groupPendingCreationsByRepo
+} from './sections/row-builders'
 import { getRenderableFolderWorkspaces } from './folders/folder-workspace-lanes'
 import {
   getNaturalFolderOccurrences,
@@ -92,8 +94,6 @@ export type SidebarRowPlanInputs = {
   filterRepoIds: readonly string[]
   /** A hidden project's rows reach the plan only under a folder workspace; they never make its section. */
   hiddenProjects?: HiddenProjects
-  /** Fork: worktree folders, resolved by the window (needs host-correct repo records). */
-  worktreeFolderModel?: SidebarWorktreeFolderModel | null
 }
 
 const EMPTY_LINEAGE_CHILDREN = new Map<string, Worktree[]>()
@@ -124,8 +124,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     folderWorkspaces,
     hostLabelById,
     defaultHostId,
-    pinnedDisplayPolicy,
-    worktreeFolderModel = null
+    pinnedDisplayPolicy
   } = inputs
   const filterRepoIds = withoutHiddenFilterRepoIds(
     inputs.filterRepoIds,
@@ -242,25 +241,6 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     )
     const withImportedLines = (rows: Row[]): Row[] =>
       appendImportedWorktreeLines(rows, { importedWorktreesByRepo, defaultHostId, hostLabelById })
-    const sectionContext: SectionAppendContext = {
-      result,
-      groupBy,
-      collapsedGroups,
-      workspaceStatuses,
-      repoMap,
-      repoOf,
-      defaultHostId,
-      hostLabelById,
-      projectIndex,
-      importedWorktreesByRepo,
-      newExternalWorktreesInboxByRepo,
-      pendingByRepo,
-      mixedWorktreeHostContextLabels,
-      noticeHostContextLabelByRepoId,
-      occurrencePlan,
-      worktreeFolderModel,
-      folderPairByIdentity: folders.pairByIdentity
-    }
     if (groupBy === 'none') {
       const naturalWorktrees =
         orderedGroups.length === 1
@@ -284,10 +264,35 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
           worktreeIds: naturalWorktrees.map((worktree) => worktree.id)
         })
         if (!collapsedGroups.has(ALL_GROUP_KEY)) {
-          appendSectionWorktreeRows(sectionContext, { sectionKey: ALL_GROUP_KEY, groupDepth: 0 })
+          appendWorktreeRows(result, repoOf, occurrencePlan, {
+            collapsedGroups,
+            groupDepth: 0,
+            sectionKey: ALL_GROUP_KEY,
+            hostContextLabelByWorktreeIdentity: mixedWorktreeHostContextLabels,
+            folderPairByIdentity: folders.pairByIdentity
+          })
         }
       }
       return withImportedLines(result)
+    }
+
+    const sectionContext: SectionAppendContext = {
+      result,
+      groupBy,
+      collapsedGroups,
+      workspaceStatuses,
+      repoMap,
+      repoOf,
+      defaultHostId,
+      hostLabelById,
+      projectIndex,
+      importedWorktreesByRepo,
+      newExternalWorktreesInboxByRepo,
+      pendingByRepo,
+      mixedWorktreeHostContextLabels,
+      noticeHostContextLabelByRepoId,
+      occurrencePlan,
+      folderPairByIdentity: folders.pairByIdentity
     }
 
     if (groupBy !== 'repo' || projectGroups.length === 0) {

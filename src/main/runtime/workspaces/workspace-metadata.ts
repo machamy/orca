@@ -96,9 +96,7 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
   /** A teammate's write leaves the owner's unread mark (rule 6). */
   async updateManagedWorktreeMeta(
     worktreeSelector: string,
-    requested: Omit<Partial<WorktreeMeta>, 'pushTarget' | 'worktreeFolderId'> & {
-      // Fork: null is the wire signal for "unfile" (JSON drops undefined).
-      worktreeFolderId?: string | null
+    requested: Omit<Partial<WorktreeMeta>, 'pushTarget'> & {
       pushTarget?: GitPushTarget | null
       /** Paired Hand to bot owner stamp; verified against this store's installationId. */
       handedOverBotOwner?: WorkspaceBotOwner

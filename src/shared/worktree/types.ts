@@ -137,9 +137,6 @@ export type Worktree = {
   sortOrder: number
   /** User-authored sidebar ordering. Higher values render earlier in Manual sort. */
   manualOrder?: number
-  /** Fork: see {@link WorktreeMeta.worktreeFolderId}. Absent = unfiled; there is
-   *  no "unknown" state, so an older host that never sends it reads as unfiled. */
-  worktreeFolderId?: string
   /** Recent's key, stamped by the owning host on events (and still by the window). */
   lastActivityAt: number
   /** Smart's tier, stamped by the owning host on agent transitions; absent is Rest. */

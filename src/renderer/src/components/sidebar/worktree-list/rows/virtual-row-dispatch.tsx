@@ -37,9 +37,6 @@ import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
-import { renderWorktreeFolderVirtualRow } from './worktree-folder-row'
-import { getWorktreeFolderGroupKey } from '../grouping/worktree-folder-rows'
-import { WorktreeFolderRowMenu } from '../../WorktreeFolderRowMenu'
 import type { WorktreeRowDragState } from '../drag/row-state'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -194,23 +191,6 @@ export function renderWorktreeVirtualRow(
       vItem,
       measureVirtualRowElement: ctx.measureVirtualRowElement
     })
-  }
-
-  if (row.type === 'worktree-folder') {
-    return (
-      // Fork E3: the menu wrapper is `display: contents`, so the virtual row's
-      // absolute frame and measurement are untouched by the extra element.
-      <WorktreeFolderRowMenu key={vItem.key} row={row}>
-        {renderWorktreeFolderVirtualRow({
-          row,
-          vItem,
-          groupBy: ctx.groupBy,
-          measureVirtualRowElement: ctx.measureVirtualRowElement,
-          // Collapse rides the id-scoped key so every lane of the folder folds together.
-          onToggle: () => ctx.toggleGroupWithScrollAnchor(getWorktreeFolderGroupKey(row.folder.id))
-        })}
-      </WorktreeFolderRowMenu>
-    )
   }
 
   const frame = ctx.projection.frames[vItem.index]

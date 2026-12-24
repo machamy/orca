@@ -40,8 +40,7 @@ import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options
 function makeRepo(id: string, displayName: string, hostId?: ExecutionHostId): Repo {
   return {
     id,
-    // Fork: the main workspace is the checkout at the repo path, so both must share it.
-    path: `/wt/${id}::main`,
+    path: `/repos/${displayName}`,
     displayName,
     badgeColor: '#3b82f6',
     addedAt: 1,

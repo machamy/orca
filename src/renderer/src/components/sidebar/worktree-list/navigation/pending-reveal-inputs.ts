@@ -15,10 +15,7 @@ import type { ProjectGroup } from '../../../../../../shared/project/groups/proje
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
-import {
-  getWorktreeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { RenderRow } from '../listing/render-row'
 import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
 import type {
@@ -32,7 +29,6 @@ import {
   rowKeyMatchesRenderRow
 } from './render-row-lookup'
 import { getWorktreeRevealCollapsedGroupKeys } from './worktree-reveal-group-keys'
-import { getWorktreeFolderRevealGroupKeys } from './worktree-folder-reveal'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
@@ -60,7 +56,6 @@ export type PendingSidebarRevealArgs = {
   worktrees: Worktree[]
   folderWorkspaces: readonly FolderWorkspace[]
   repoMap: Map<string, Repo>
-  /** Fork: host-correct repo records for worktree-folder reveal expansion. */
   worktreeMap: Map<string, Worktree>
   worktreeLineageById: Record<string, WorktreeLineage>
   collapsedGroups: Set<string>
@@ -122,25 +117,6 @@ export function expandGroupsForWorktreeReveal(
     hostScopedGroups
   })) {
     args.toggleGroup(groupKey)
-  }
-  // Fork: a collapsed worktree folder hides member rows outright, so the target's
-  // folder ancestor chain must open too.
-  for (const groupKey of getWorktreeFolderRevealGroupKeys({
-    worktree: targetWorktree,
-    hostWorktreeMap: args.worktreeMap,
-    hostLineageById: args.worktreeLineageById,
-    repos: useAppStore.getState().repos,
-    settings: args.settings,
-    groupBy: args.groupBy,
-    hostId: getWorktreeExecutionHostId(
-      targetWorktree,
-      args.repoMap.get(targetWorktree.repoId),
-      args.defaultHostId
-    )
-  })) {
-    if (args.collapsedGroups.has(groupKey)) {
-      args.toggleGroup(groupKey)
-    }
   }
 }
 

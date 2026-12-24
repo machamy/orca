@@ -9,11 +9,10 @@ import type { WorkspaceRowFactReader } from '../../../../../../shared/workspace-
 import {
   isAutomationGeneratedWorkspace,
   isCliCreatedWorkspace,
-  isDefaultBranchWorkspaceAtRepoPath,
+  isDefaultBranchWorkspace,
   isDetachedHeadWorkspace
 } from '../../../../../../shared/worktree/visibility/workspace-kinds'
 import { isWorkspaceOwnedBySomeoneElse } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
-import { isRepoPathEntryPoint } from '../../../../../../shared/worktree/visibility/ownership'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import {
   hiddenProjectRowFacts,
@@ -71,14 +70,11 @@ export function buildDesktopWorkspaceRowFactReader(
     isOtherClient: (worktree) =>
       isWorkspaceOwnedBySomeoneElse(worktree, inputs.pairedDeviceIdsByEnvironment),
     isDefaultBranch: (worktree) =>
-      isDefaultBranchWorkspaceAtRepoPath(worktree, inputs.repoMap.get(worktree.repoId)),
+      isDefaultBranchWorkspace(worktree, inputs.repoMap.get(worktree.repoId)),
     isAutomationCreated: isAutomationGeneratedWorkspace,
     isCliCreated: isCliCreatedWorkspace,
     isDetachedHead: isDetachedHeadWorkspace,
-    // Fork: the repo-path checkout is the entry point; git's main flag follows a
-    // checkout displaced by an in-place default-worktree switch.
-    isMainWorktree: (worktree) =>
-      isRepoPathEntryPoint(worktree, inputs.repoMap.get(worktree.repoId)),
+    isMainWorktree: (worktree) => worktree.isMainWorktree,
     isSleeping: (worktree) => {
       if (
         checkOtherWindowOwner &&

@@ -132,15 +132,6 @@ export function serializeSidebarRow(
         field('hostLabel', row.hostContextLabel ? JSON.stringify(row.hostContextLabel) : undefined),
         field('hostId', row.hostContextHostId)
       ])
-    // Fork: worktree folder chrome.
-    case 'worktree-folder':
-      return line('WT_FOLDER', [
-        field('key', row.key),
-        field('folder', row.folder.id),
-        field('folderDepth', row.folderDepth),
-        field('members', row.memberCount),
-        field('collapsed', row.collapsed)
-      ])
     case 'folder-workspace':
       return line('FOLDER', [
         field('key', row.key),

@@ -5,9 +5,6 @@ export type ForkGlobalSettings = {
   /** Fork: embedded-browser markdown file URLs hand off to the editor (machamy.8). Off restores
    *  upstream's raw rendering for markdown only — notebooks predate the generalization and always hand off. */
   browserMarkdownEditorHandoff?: boolean
-  /** Fork, experimental: sidebar worktree folders. Gates rendering/entry points only —
-   *  never the persisted folder records or membership, so off→on round-trips losslessly. */
-  experimentalWorktreeFolders?: boolean
   /** Fork: pane-corner badge naming the agent's current model and reasoning effort.
    *  Absent means the default (on, bottom-right) — see resolveAgentModelBadgeSettings. */
   agentModelBadge?: AgentModelBadgeSettings

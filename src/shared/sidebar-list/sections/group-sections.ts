@@ -15,12 +15,11 @@ import type { OrderedGroupEntry, WorktreeGroupEntry } from './worktree-group-ent
 import type { RenderableFolderWorkspace } from '../folders/folder-workspace-lanes'
 import type { ProjectGroupingIndex } from './project-section-grouping'
 import {
+  appendWorktreeRows,
   buildImportedWorktreesCardRow,
   buildNewExternalWorktreesInboxRow,
   buildPendingCreationRow
 } from './row-builders'
-import type { SidebarWorktreeFolderModel } from '../worktree-folder-rows'
-import { appendSectionWorktreeRows } from '../section-worktree-rows'
 import type {
   ImportedWorktreesCardCandidate,
   NewExternalWorktreesInboxCandidate,
@@ -48,8 +47,6 @@ export type SectionAppendContext = {
   mixedWorktreeHostContextLabels: Map<string, string> | undefined
   noticeHostContextLabelByRepoId: Map<string, NoticeHostContext> | undefined
   occurrencePlan: WorktreeOccurrencePlan<Worktree>
-  /** Fork: worktree folders, resolved once per project per host; absent = none. */
-  worktreeFolderModel?: SidebarWorktreeFolderModel | null
   folderPairByIdentity?: ReadonlyMap<string, RenderableFolderWorkspace>
 }
 
@@ -117,7 +114,9 @@ export function appendOrderedGroups(
     projectIndex,
     importedWorktreesByRepo,
     newExternalWorktreesInboxByRepo,
-    pendingByRepo
+    pendingByRepo,
+    mixedWorktreeHostContextLabels,
+    occurrencePlan
   } = ctx
   const hasNoticesOrPending =
     importedWorktreesByRepo.size > 0 ||
@@ -217,10 +216,13 @@ export function appendOrderedGroups(
         groupBy === 'repo'
           ? getMixedHostContextLabels(group, repoMap, projectIndex, hostLabelById)
           : undefined
-      appendSectionWorktreeRows(ctx, {
-        sectionKey: key,
+      appendWorktreeRows(result, repoOf, occurrencePlan, {
+        collapsedGroups,
         groupDepth: projectGroupDepth,
-        hostContextLabelByRepoId
+        sectionKey: key,
+        hostContextLabelByRepoId,
+        hostContextLabelByWorktreeIdentity: mixedWorktreeHostContextLabels,
+        folderPairByIdentity: ctx.folderPairByIdentity
       })
     }
   }

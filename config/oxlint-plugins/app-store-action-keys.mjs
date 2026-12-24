@@ -260,9 +260,7 @@ const ACTION_KEY_LIST = [
   'updateWorktreeLineage updateWorktreeMeta updateWorktreeRemoteBranchConflict',
   'updateWorktreesMeta upsertTerminalQuickCommand',
   // Fork actions
-  'probeUnityProjectRepo markUnityProjectRepoDetected setUnityTintSidebarPreview',
-  'createWorktreeFolder renameWorktreeFolder deleteWorktreeFolder reorderWorktreeFolders',
-  'reparentWorktreeFolder setWorktreeFolderMembership'
+  'probeUnityProjectRepo markUnityProjectRepoDetected setUnityTintSidebarPreview'
 ]
   .join(' ')
   .split(' ')

@@ -10,7 +10,6 @@ import {
   normalizeWorktreeVisibilitySourcePreferences
 } from '../../worktree/visibility/visibility-sources'
 import { OptionalFiniteNumber, OptionalString } from '../rpc-param-primitives'
-import { normalizeWorktreeFolders } from '../../worktree-folder/types'
 import { editorFormatterSchema } from '../../editor/formatting/editor-formatter'
 import { normalizeDictationTerms } from '../../speech/dictation/dictation-dictionary'
 import { RepoWorkspaceCleanupPolicyParam } from '../workspace-cleanup/workspace-cleanup-policy-params'
@@ -108,13 +107,6 @@ export function createRepoUpdateSchema<T extends Readonly<Record<string, z.ZodTy
       browserProfileId: OptionalString.nullable().optional(),
       projectGroupOrder: OptionalFiniteNumber.nullable().optional(),
       sourceControlAi: RepoSourceControlAiOverrides,
-      // Fork: unlisted keys are stripped here, so folder state needs its own entry
-      // or a remote project silently keeps re-rendering flat after every edit.
-      worktreeFolders: z
-        .unknown()
-        .transform((value) => normalizeWorktreeFolders(value))
-        .optional(),
-      worktreeFolderStatusGrouping: z.enum(['hide', 'repeat-header']).optional(),
       workspaceCleanupPolicy: RepoWorkspaceCleanupPolicyParam.optional()
     })
   })

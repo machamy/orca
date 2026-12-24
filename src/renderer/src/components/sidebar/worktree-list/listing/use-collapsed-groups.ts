@@ -13,11 +13,7 @@ import type {
 import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
 import { getFolderWorkspaceRevealGroupKeys } from '../navigation/folder-reveal'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import {
-  getWorktreeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { getWorktreeFolderRevealGroupKeys } from '../navigation/worktree-folder-reveal'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 
 // While the agent send picker targets a workspace, force open every section that hides it.
 export function useEffectiveCollapsedGroups(args: {
@@ -39,9 +35,6 @@ export function useEffectiveCollapsedGroups(args: {
   projectGrouping: ProjectGroupingModel
   folderWorkspaces: readonly FolderWorkspace[]
   defaultHostId: ExecutionHostId
-  /** Fork: worktree folders need host-correct repo records and the toggle. */
-  repos?: readonly Repo[]
-  settings?: AppState['settings']
 }): Set<string> {
   const {
     occurrencePlan,
@@ -61,9 +54,7 @@ export function useEffectiveCollapsedGroups(args: {
     projectGroups,
     projectGrouping,
     folderWorkspaces,
-    defaultHostId,
-    repos,
-    settings
+    defaultHostId
   } = args
   return useMemo(() => {
     if (!agentSendTargetWorktreeId) {
@@ -108,25 +99,6 @@ export function useEffectiveCollapsedGroups(args: {
     })) {
       next.delete(groupKey)
     }
-    // Fork: a collapsed worktree folder removes member rows outright, so the
-    // target's folder ancestor chain must open too (mirrors pending-reveal).
-    if (repos) {
-      for (const groupKey of getWorktreeFolderRevealGroupKeys({
-        worktree: targetWorktree,
-        hostWorktreeMap: worktreeMap,
-        hostLineageById: worktreeLineageById,
-        repos,
-        settings,
-        groupBy,
-        hostId: getWorktreeExecutionHostId(
-          targetWorktree,
-          repoMap.get(targetWorktree.repoId),
-          defaultHostId
-        )
-      })) {
-        next.delete(groupKey)
-      }
-    }
     return next
   }, [
     agentSendTargetWorktreeId,
@@ -146,8 +118,6 @@ export function useEffectiveCollapsedGroups(args: {
     worktreeLineageById,
     worktreeMap,
     folderWorkspaces,
-    defaultHostId,
-    repos,
-    settings
+    defaultHostId
   ])
 }

@@ -13,9 +13,9 @@ import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-a
 import { getWorktreeVisitTimestamp } from '@/lib/workspace/activation/worktree-visit-recency'
 import { getDeleteStateForWorktreeHost } from '@/components/sidebar/workspace-actions/deletion/worktree-delete-state-host-match'
 import { createWorkspaceAsleepCheck } from '@/components/sidebar/worktree-list/listing/sleeping-sweep-visibility'
-import { isRepoPathSleepingSweepExempt } from '@/components/sidebar/worktree-list/listing/sleeping-sweep-repo-path-visibility'
 import { getSidebarSleepingSweepRetainedIds } from '@/components/sidebar/worktree-list/listing/use-sleeping-sweep-retention'
 import { hasWorktreeSleepIntent } from '@/lib/workspace/sleep/worktree-sleep-intent'
+import { isSleepingSweepExempt } from '../../../../../shared/workspace-view/workspace-row-filters'
 import {
   isRuntimeOwnedSshTargetId,
   parseExecutionHostId,
@@ -85,7 +85,7 @@ export function pickActiveWorktreeSuccessor(
     isAsleep(worktree) &&
     (hasWorktreeSleepIntent(worktree.id) ||
       (hidesSleeping &&
-        !isRepoPathSleepingSweepExempt(state, worktree, repoById.get(worktree.repoId))))
+        !isSleepingSweepExempt(worktree.isMainWorktree, state.alwaysShowDefaultBranchWorkspace)))
   const siblings = (selectWorktreesByRepo(state)[removed.repoId] ?? []).filter(
     (worktree) =>
       !getDeleteStateForWorktreeHost(worktree, state.deleteStateByWorktreeId)?.isDeleting &&

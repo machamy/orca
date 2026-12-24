@@ -1,7 +1,4 @@
-/**
- * Count folder workspaces too; active filters must not replace surviving rows with an empty state.
- * Fork: worktree-folder rows are chrome, not content — they must not suppress the Clear Filters state.
- */
+/** Count folder workspaces too; active filters must not replace surviving rows with an empty state. */
 export function shouldFiltersHideAllRows(counts: {
   hasFilters: boolean
   visibleWorktreeCount: number

@@ -10,7 +10,7 @@ import { isPinnedWorktreeRow, workspaceRowIdentity } from './renderable-rows'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import {
   getFolderWorkspaceRowGeometry,
-  getWorktreeRowContentIndent,
+  getWorktreeCardContentIndentDirect,
   getWorktreeCardSurfaceInsetDirect,
   FLUSH_CARD_CONTENT_PULLBACK,
   NEW_CARD_STYLE_STATUS_LANE_EXTRA_PULLBACK,
@@ -130,7 +130,10 @@ export function buildLineageRowProjection(
       } else {
         const surfaceInset = getWorktreeCardSurfaceInsetDirect(isGrouped, row.groupDepth)
         left = surfaceInset
-        contentIndent = Math.max(0, getWorktreeRowContentIndent(row, isGrouped) - surfaceInset)
+        contentIndent = Math.max(
+          0,
+          getWorktreeCardContentIndentDirect(isGrouped, row.groupDepth, row.depth) - surfaceInset
+        )
       }
     }
     frames.push({

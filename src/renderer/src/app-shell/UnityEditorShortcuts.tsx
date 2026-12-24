@@ -16,7 +16,7 @@ import { useAppStore } from '../store'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isLocallyRunnableUnityWorkspace } from '../../../shared/unity-repo-eligibility'
-import { isDefaultCheckoutWorkspace } from '../../../shared/worktree/visibility/ownership'
+import { isProjectPathCheckout } from '../../../shared/worktree/project-path-checkout'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { Worktree } from '../../../shared/worktree/types'
 import { getKeybindingContext } from '../lib/app-commands/app-command-handlers'
@@ -61,7 +61,7 @@ function ActiveWorktreeUnityShortcuts(props: {
   const isDeleting = useAppStoreKey('deleteStateByWorktreeId', (deleteStates) =>
     Boolean(getDeleteStateForWorktreeHost(worktree, deleteStates)?.isDeleting)
   )
-  const isDefaultWorktreePath = isDefaultCheckoutWorkspace(worktree, repo)
+  const isDefaultWorktreePath = isProjectPathCheckout(worktree, repo)
   const repoPath = repo.path
   const unityTintSiblingLabels = useMemo(
     () =>

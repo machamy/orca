@@ -18,7 +18,7 @@ import type { WorktreeOccurrenceSection } from '../lineage/worktree-occurrence-p
 import { ALL_GROUP_KEY, PINNED_GROUP_KEY } from './group-keys'
 import type { getProjectGroupOccurrencePaths } from './project-group-sections'
 import type { ProjectGroupingIndex } from './project-section-grouping'
-import { orderDefaultCheckoutFirst } from './section-order'
+import { orderMainWorktreeFirst } from './section-order'
 import type { OrderedGroupEntry, WorktreeGroupEntry } from './worktree-group-entry'
 import { buildOrderedGroups } from './worktree-grouping'
 
@@ -106,8 +106,7 @@ export function buildSidebarOccurrenceSections(args: {
         : undefined
     const orderedItems =
       groupBy === 'repo' && key !== PINNED_GROUP_KEY
-        ? // Fork: the repo-path checkout leads, not git's main worktree.
-          orderDefaultCheckoutFirst(group.items, repoMap, sortBy)
+        ? orderMainWorktreeFirst(group.items, sortBy)
         : group.items
     const items =
       boundSet && key !== PINNED_GROUP_KEY

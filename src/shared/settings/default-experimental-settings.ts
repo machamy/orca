@@ -25,6 +25,5 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   experimentalSlackQuestionCards: false,
   // Fork
   browserMarkdownEditorHandoff: true,
-  agentModelBadge: { ...DEFAULT_AGENT_MODEL_BADGE },
-  experimentalWorktreeFolders: false
+  agentModelBadge: { ...DEFAULT_AGENT_MODEL_BADGE }
 } satisfies Partial<GlobalSettings>
