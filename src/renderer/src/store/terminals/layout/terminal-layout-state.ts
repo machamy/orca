@@ -13,7 +13,7 @@ import {
   uniquePtyIds,
   withTerminalTabPtyIds
 } from '../pty/terminal-pty-identities'
-import { transferNormalizedTerminalLayoutPtyOwnership } from './terminal-layout-duplicate-pty-breadcrumb'
+import { transferNormalizedTerminalLayoutPtyOwnership } from '../hydration/workspace-terminal-hydration-patch'
 import { recordChatPaneInLayoutOwner } from './terminal-chat-pane-layout-owner'
 
 export function createTerminalLayoutActions(
