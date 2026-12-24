@@ -14,10 +14,10 @@ vi.mock('../unity/unity-project-worktree', () => ({
   autoSeedUnityCacheAfterWorktreeCreate: (args: unknown) => seed(args),
   readUnityEditorVersion: (path: string) => readUnityEditorVersion(path)
 }))
-const listRepoWorktreeGraph = vi.fn()
-vi.mock('../workspaces/catalog/repo-worktrees', async (importOriginal) => ({
+const listWorktreeGraph = vi.fn()
+vi.mock('../git/worktrees/catalog/worktree-scan-cache', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  listRepoWorktreeGraph: (repo: unknown) => listRepoWorktreeGraph(repo)
+  listWorktreeGraph: (repoPath: string) => listWorktreeGraph(repoPath)
 }))
 
 import {
@@ -58,7 +58,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   seed.mockResolvedValue(undefined)
   readUnityEditorVersion.mockResolvedValue('6000.1.1f1')
-  listRepoWorktreeGraph.mockResolvedValue([
+  listWorktreeGraph.mockResolvedValue([
     { path: '/repos/game' },
     { path: '/wt/game/feature-a' },
     { path: '/wt/game/feature-b' }
@@ -150,14 +150,14 @@ describe('worktrees created through the shared runtime', () => {
     async (_name, event, row, age) => {
       await announce(event, row, Date.now() - age)
       expect(seed).not.toHaveBeenCalled()
-      expect(listRepoWorktreeGraph).not.toHaveBeenCalled()
+      expect(listWorktreeGraph).not.toHaveBeenCalled()
     }
   )
 
   it('never lists worktrees of a project without Unity', async () => {
     readUnityEditorVersion.mockResolvedValue(null)
     await announce(created, repo)
-    expect(listRepoWorktreeGraph).not.toHaveBeenCalled()
+    expect(listWorktreeGraph).not.toHaveBeenCalled()
     expect(seed).not.toHaveBeenCalled()
   })
 

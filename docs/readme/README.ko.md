@@ -38,12 +38,13 @@
 > - **변경 이력**: [`FORK_CHANGELOG.md`](../../FORK_CHANGELOG.md)(한국어 원본) ·
 >   [`FORK_CHANGELOG.en.md`](../../FORK_CHANGELOG.en.md)(영어 번역). 단계별 상세와 커밋
 >   해시는 이 README가 아니라 변경 이력에만 둡니다.
-> - **버전 표기**: `<원본 버전>.machamy.<N>.local.<타임스탬프>.<커밋12자리>` — 예:
->   `1.4.178-rc.2.machamy.7.local.…`. `N`은 루트 [`FORK_VERSION`](../../FORK_VERSION)
->   값이고 포크 기능 마일스톤마다 오릅니다.
+> - **버전 표기**: `<원본 릴리스>-machamy.<N>.local.<타임스탬프>.<커밋12자리>` — 예:
+>   `1.4.321-machamy.40.local.…`. 원본 릴리스는
+>   [`FORK_UPSTREAM_RELEASE`](../../FORK_UPSTREAM_RELEASE), `N`은
+>   [`FORK_VERSION`](../../FORK_VERSION) 값이고 포크 기능 마일스톤마다 오릅니다.
 > - **배포 불가 — 각자 직접 빌드하세요.** 로컬 빌드는 자체 서명(`Orca Local Signing`)이라
 >   Apple Developer ID도 공증도 없습니다. 빌드본을 남에게 전달하면 받는 쪽 Gatekeeper가
->   거부합니다(`spctl` rejected). → [설치](#설치)
+>   거부합니다(`spctl` rejected). → [이 포크 빌드하기](#이-포크-빌드하기)
 > - 이 포크의 문서는 **한국어가 원본**이고 영어판은 번역입니다.
 
 ## 이 포크가 더한 것
@@ -131,11 +132,36 @@ Library 복사는 **켜져 있는 에디터의 Library를 절대 복사하지 �
 > - 툴바 색은 유니티 6000.3 이상에서 메인 툴바를 칠하고, 그 이전 에디터에서는 씬 뷰 상단
 >   막대로 대체됩니다. 어느 쪽도 실패하면 조용히 기본 색으로 남습니다.
 
+## 이 포크 빌드하기
+
+[설치](#설치)에 있는 배포 채널은 **전부 원본(stablyai/orca)** 이라 이 포크의 변경이 하나도
+없습니다. [이 포크가 더한 것](#이-포크가-더한-것)을 쓰려면 Mac에서 직접 빌드하세요.
+
+```bash
+git clone https://github.com/machamy/orca.git
+cd orca
+pnpm install
+pnpm build:mac
+```
+
+빌드된 앱은 `dist/mac-arm64/Orca.app`(Intel은 `dist/mac`)에 나옵니다. 자기 머신에서 빌드한
+앱에는 격리 속성이 붙지 않으므로 Gatekeeper를 건드릴 일이 없습니다.
+
+- **요구사항**: [`package.json`](../../package.json)에 적힌 버전의 Node와 pnpm, 그리고 Rust.
+- **Windows·Linux**: `pnpm build:win`과 `pnpm build:linux`에도 포크 코드는 들어가지만,
+  패키징과 버전 번호는 원본 것을 씁니다.
+- **`build:mac` 실행 중에는 저장소 파일을 건드리지 마세요.** x64와 arm64를 한 번의 파일
+  스캔으로 패키징해서, 도중에 파일 크기가 바뀌면 `app.asar` 오프셋이 어긋나 arm64 앱이
+  **로그 한 줄 없이** 종료됩니다. x64는 멀쩡해 보여서 오진하기 쉽습니다. 빌드 확인은
+  패키징된 바이너리를 직접 실행해 보세요
+  (`dist/mac-arm64/Orca.app/Contents/MacOS/Orca`): 출력 없이 exit 1이면 asar가 어긋난
+  것이니, 저장소에 아무것도 쓰지 않은 상태로 다시 빌드하면 됩니다.
+
 ---
 
-## 기능
-
 아래부터는 **원본 Orca**의 기능입니다 — 이 포크에서도 전부 그대로 동작합니다.
+
+## 기능
 
 <table>
 <tr>
@@ -340,30 +366,7 @@ diff의 어느 줄에든 코멘트를 남기고 에이전트에게 바로 보내
 
 ## 설치
 
-### 이 포크를 쓰려면 — 소스에서 직접 빌드
-
-아래 배포 채널은 **전부 원본(stablyai/orca)** 이라 이 포크의 변경이 하나도 없습니다.
-[이 포크가 더한 것](#이-포크가-더한-것)을 쓰려면 직접 빌드하세요.
-
-```bash
-git clone https://github.com/machamy/orca.git
-cd orca
-pnpm install
-pnpm build:mac        # Linux는 build:linux, Windows는 build:win
-```
-
-빌드된 앱은 `dist/mac-arm64/Orca.app`(Intel은 `dist/mac`)에 나옵니다. 자기 머신에서 빌드한
-앱에는 격리 속성이 붙지 않으므로 Gatekeeper를 건드릴 일이 없습니다.
-
-- **요구사항**: Node 24, pnpm 10.24.0.
-- **`build:mac` 실행 중에는 저장소 파일을 건드리지 마세요.** x64와 arm64를 한 번의 파일
-  스캔으로 패키징해서, 도중에 파일 크기가 바뀌면 `app.asar` 오프셋이 어긋나 arm64 앱이
-  **로그 한 줄 없이** 종료됩니다. x64는 멀쩡해 보여서 오진하기 쉽습니다. 빌드 확인은
-  패키징된 바이너리를 직접 실행해 보세요
-  (`dist/mac-arm64/Orca.app/Contents/MacOS/Orca`): 출력 없이 exit 1이면 asar가 어긋난
-  것이니, 저장소에 아무것도 쓰지 않은 상태로 다시 빌드하면 됩니다.
-
-### 데스크톱 — macOS, Windows, Linux (원본 배포본, 포크 변경 없음)
+### 데스크톱 — macOS, Windows, Linux
 
 - **[orca.dev에서 다운로드](https://orca.dev/download)**
 - 또는 빌드를 직접 받기: [macOS Apple Silicon](https://github.com/stablyai/orca/releases/latest/download/orca-macos-arm64.dmg) · [macOS Intel](https://github.com/stablyai/orca/releases/latest/download/orca-macos-x64.dmg) · [Windows (.exe)](https://github.com/stablyai/orca/releases/latest/download/orca-windows-setup.exe) · [Linux AppImage](https://github.com/stablyai/orca/releases/latest/download/orca-linux.AppImage) · [전체 빌드](https://github.com/stablyai/orca/releases/latest)

@@ -1,4 +1,4 @@
-import { findRepoForHost } from '@/store/repos/repo-host-identity'
+import { repoOwnsWorktreeHost } from '@/store/repos/repo-host-identity'
 import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
 import type { AppState } from '@/store/types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -15,9 +15,8 @@ export function getDeleteTargetOnHost(
   if (!worktree || worktree.isMainWorktree) {
     return worktree
   }
-  const repo = findRepoForHost(state.repos, worktree.repoId, {
-    hostId: worktree.hostId,
-    settings: state.settings
-  })
+  const repo = state.repos.find(
+    (candidate) => candidate.id === worktree.repoId && repoOwnsWorktreeHost(candidate, worktree)
+  )
   return isProjectPathCheckout(worktree, repo) ? { ...worktree, isMainWorktree: true } : worktree
 }

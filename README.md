@@ -38,13 +38,14 @@
 > - **Changelog**: [`FORK_CHANGELOG.md`](FORK_CHANGELOG.md) (Korean, canonical) ·
 >   [`FORK_CHANGELOG.en.md`](FORK_CHANGELOG.en.md) (English translation). Per-step
 >   detail and commit hashes live there, not in this README.
-> - **Version scheme**: `<upstream version>.machamy.<N>.local.<timestamp>.<commit12>` —
->   e.g. `1.4.178-rc.2.machamy.7.local.…`. `N` is the value in the root
->   [`FORK_VERSION`](FORK_VERSION) file and goes up on each fork milestone.
+> - **Version scheme**: `<upstream release>-machamy.<N>.local.<timestamp>.<commit12>` —
+>   e.g. `1.4.321-machamy.40.local.…`. The upstream release is in
+>   [`FORK_UPSTREAM_RELEASE`](FORK_UPSTREAM_RELEASE) and `N` in
+>   [`FORK_VERSION`](FORK_VERSION), which goes up on each fork milestone.
 > - **Not distributable — build it yourself.** Local builds are self-signed
 >   (`Orca Local Signing`), with no Apple Developer ID and no notarization, so a
 >   build handed to someone else is refused by their Gatekeeper (`spctl`
->   rejected). → [Install](#install)
+>   rejected). → [Build this fork](#build-this-fork)
 > - This fork's docs are written in **Korean first**; the English is a translation.
 
 ## What this fork adds
@@ -140,11 +141,40 @@ mid-copy can never leave half a Library behind.
 >   back to a Scene view bar on older editors. If either fails, the toolbar is
 >   silently left at its default colour.
 
+## Build this fork
+
+Every download under [Install](#install) is **upstream (stablyai/orca)** and carries
+none of this fork's changes. To get [what this fork adds](#what-this-fork-adds), build
+it yourself on a Mac.
+
+```bash
+git clone https://github.com/machamy/orca.git
+cd orca
+pnpm install
+pnpm build:mac
+```
+
+The app lands in `dist/mac-arm64/Orca.app` (`dist/mac` for Intel). An app you
+built on your own machine carries no quarantine attribute, so Gatekeeper never
+gets in the way.
+
+- **Requires** the Node and pnpm versions named in [`package.json`](package.json), and
+  Rust.
+- **Windows and Linux**: `pnpm build:win` and `pnpm build:linux` hold the fork's code
+  too, but they use upstream's packaging and version number.
+- **Do not touch repo files while `build:mac` runs.** It packages x64 and arm64
+  from one file scan, so a file that changes size in between shifts every
+  `app.asar` offset and the arm64 app then dies at launch with **no log output at
+  all**. The x64 build looks fine, which makes this easy to misdiagnose. To check
+  a build, run the packed binary directly
+  (`dist/mac-arm64/Orca.app/Contents/MacOS/Orca`): a silent exit 1 with zero
+  output means a displaced asar — rebuild without writing to the repo.
+
 ---
 
-## Features
-
 Everything below is **upstream Orca** — all of it works in this fork too.
+
+## Features
 
 <table>
 <tr>
@@ -395,33 +425,7 @@ Works with **any CLI agent** — if it runs in a terminal, it runs in Orca.
 
 ## Install
 
-### To use this fork — build from source
-
-Every download channel below is **upstream (stablyai/orca)** and carries none of
-this fork's changes. To get [what this fork adds](#what-this-fork-adds), build it
-yourself.
-
-```bash
-git clone https://github.com/machamy/orca.git
-cd orca
-pnpm install
-pnpm build:mac        # build:linux on Linux, build:win on Windows
-```
-
-The app lands in `dist/mac-arm64/Orca.app` (`dist/mac` for Intel). An app you
-built on your own machine carries no quarantine attribute, so Gatekeeper never
-gets in the way.
-
-- **Requires** Node 24 and pnpm 10.24.0.
-- **Do not touch repo files while `build:mac` runs.** It packages x64 and arm64
-  from one file scan, so a file that changes size in between shifts every
-  `app.asar` offset and the arm64 app then dies at launch with **no log output at
-  all**. The x64 build looks fine, which makes this easy to misdiagnose. To check
-  a build, run the packed binary directly
-  (`dist/mac-arm64/Orca.app/Contents/MacOS/Orca`): a silent exit 1 with zero
-  output means a displaced asar — rebuild without writing to the repo.
-
-### Desktop — macOS, Windows, Linux (upstream builds, without this fork's changes)
+### Desktop — macOS, Windows, Linux
 
 - **[Download from orca.dev](https://orca.dev/download)**
 - Or grab a build directly: [macOS Apple Silicon](https://github.com/stablyai/orca/releases/latest/download/orca-macos-arm64.dmg) · [macOS Intel](https://github.com/stablyai/orca/releases/latest/download/orca-macos-x64.dmg) · [Windows (.exe)](https://github.com/stablyai/orca/releases/latest/download/orca-windows-setup.exe) · [Linux AppImage](https://github.com/stablyai/orca/releases/latest/download/orca-linux.AppImage) · [All builds](https://github.com/stablyai/orca/releases/latest)

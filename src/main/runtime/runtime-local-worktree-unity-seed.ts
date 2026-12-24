@@ -2,11 +2,11 @@ import { basename } from 'node:path'
 import { isLocallyRunnableUnityRepo } from '../../shared/unity-repo-eligibility'
 import type { UnityRepo } from '../../shared/unity-repo-settings'
 import { getRepoIdFromWorktreeId } from '../../shared/worktree/id'
+import { listWorktreeGraph } from '../git/worktrees/catalog/worktree-scan-cache'
 import {
   autoSeedUnityCacheAfterWorktreeCreate,
   readUnityEditorVersion
 } from '../unity/unity-project-worktree'
-import { listRepoWorktreeGraph } from '../workspaces/catalog/repo-worktrees'
 import type { RuntimeStore } from './construction/runtime-store-contract'
 import type { OrcaRuntimeService } from './orca-runtime'
 import type { RuntimeWorktreeLifecycleEvent } from './workspaces/lifecycle/worktree-lifecycle-event'
@@ -65,7 +65,7 @@ async function seedCreatedWorktree(
   if (repo.unityAutoSeedCache === false || (await readUnityEditorVersion(worktreePath)) === null) {
     return
   }
-  const worktrees = await listRepoWorktreeGraph(repo)
+  const worktrees = await listWorktreeGraph(repo.path)
   autoSeedUnityAfterLocalWorktreeCreate({
     repo,
     worktreePath,

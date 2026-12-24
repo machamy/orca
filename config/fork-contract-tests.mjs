@@ -78,16 +78,16 @@ export const FORK_ADDED_TESTS = [
   'src/shared/unity-worktree-tint-palette.test.ts',
   'src/shared/constants.fork.test.ts',
   'src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.fork.test.ts',
-  'src/shared/git/compatibility/git-worktree-binary-compatibility.fork.test.ts',
   'src/renderer/src/components/sidebar/worktree-list/rows/repo-header-project-actions.test.tsx',
   'src/renderer/src/components/sidebar/workspace-actions/deletion/project-folder-delete-target.fork.test.ts'
 ]
 
 /** Upstream test files carrying fork-added cases or fork-adjusted expectations. */
 export const FORK_CARRYING_TESTS = [
-  'src/main/browser/browser-guest-context-menu.test.ts',
-  'src/renderer/src/components/worktree-jump-palette-sleeping-filter.test.ts',
-  'src/shared/file-access/cross-platform-path.test.ts'
+  'src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-unsent-codex.test.ts',
+  'src/main/native-chat/checkpoints/rewind-checkpoint-concurrency.test.ts',
+  'src/main/rate-limits/providers/grok/grok-fetcher.test.ts',
+  'src/main/runtime/rpc/layout-write-reply-contract.test.ts'
 ]
 
 export const FORK_CONTRACT_TESTS = [...FORK_ADDED_TESTS, ...FORK_CARRYING_TESTS]

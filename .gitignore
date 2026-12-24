@@ -11,8 +11,6 @@ src/**/*.d.ts
 !src/renderer/src/env.d.ts
 !src/renderer/src/mermaid.d.ts
 !src/types/build-constants.d.ts
-# Why: psl@1.15.0's exports map hides its bundled types from TS bundler resolution.
-!src/types/psl.d.ts
 
 node_modules/
 # Match symlinked installs too; the trailing-slash pattern only matches directories.
@@ -112,8 +110,6 @@ docs/**
 !docs/agents-md-refs/
 !docs/agents-md-refs/**
 !docs/mobile-terminal-shortcut-bar.md
-# Fork-only reference docs (upstream trimmed its own list)
-!docs/reference/local-mac-build-asar-integrity.md
 !docs/connectors/
 !docs/connectors/**
 

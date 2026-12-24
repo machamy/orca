@@ -4,7 +4,6 @@ import {
   isPathInsideOrEqual,
   normalizeRuntimePathForComparison,
   relativePathInsideRoot,
-  rebasePathInsideRoot,
   resolveRuntimePath
 } from './cross-platform-path'
 import { isWslUncPathForCallerLinuxPath, isWslUncPathForLinuxMountedPath } from './wsl-path-aliases'
@@ -127,16 +126,6 @@ describe('cross-platform path containment', () => {
         '\\\\wsl.localhost\\ubuntu\\home\\Alice\\repo\\line\nbreak'
       )
     ).toBe('line\nbreak')
-  })
-
-  it('remaps a path from inside one worktree root to another', () => {
-    expect(rebasePathInsideRoot('/sel/packages/app', '/sel', '/repo')).toBe('/repo/packages/app')
-    expect(rebasePathInsideRoot('/sel', '/sel', '/repo')).toBe('/repo')
-    expect(rebasePathInsideRoot('/elsewhere/file', '/sel', '/repo')).toBeNull()
-    expect(rebasePathInsideRoot('/selfish/file', '/sel', '/repo')).toBeNull()
-    expect(rebasePathInsideRoot('C:\\wt\\sel\\src\\a.ts', 'C:\\wt\\sel', 'C:\\wt\\repo')).toBe(
-      'C:\\wt\\repo\\src\\a.ts'
-    )
   })
 })
 
