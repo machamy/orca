@@ -19,13 +19,13 @@ Because no JS ever executes, none of the app's own exit paths are involved. For 
 
 `build:mac` runs `electron-builder --mac`, which packages **x64 first, then arm64, from a single file-metadata scan**. Sizes and integrity hashes are computed once at the start of the run; each arch pack re-reads the files from disk.
 
-If a repo file is rewritten between the two packs, the arm64 header still carries the *old* size while the *new* bytes get streamed in. Every entry after that file is displaced by the size delta. Electron then reads `package.json` at an offset that lands in the middle of the previous file, gets garbage, and gives up before producing any output.
+If a repo file is rewritten between the two packs, the arm64 header still carries the _old_ size while the _new_ bytes get streamed in. Every entry after that file is displaced by the size delta. Electron then reads `package.json` at an offset that lands in the middle of the previous file, gets garbage, and gives up before producing any output.
 
 Observed instance (2026-08-06): an agent wrote `FORK_CHANGELOG.md` while packaging was in flight. The file grew 466 bytes, so 1964 of 1969 arm64 asar entries were displaced by exactly +466. The x64 asar from the same run verified clean.
 
 Near miss (2026-08-22): `.claude/` was not excluded, so `.claude/worktrees/` — whole repo checkouts that subagents work in — was packed into `app.asar`, adding ~76MB to the app (18383 hashed entries instead of 1825). Both arches happened to verify clean because no agent wrote there during that run, but a worktree with a live agent in it is churn by definition. `.claude/tmp/` has the same shape: it is where the codex cross-verify tooling writes its output, so a review running alongside a build lands bytes under the repo root.
 
-The trap in that one: `.claude/` is hidden from `git status` by `.git/info/exclude`, so it looks like it is not part of the repo. **electron-builder does not read git's ignore rules** — it packs everything under the project root that its own `files` globs do not exclude. Git-invisible is not build-invisible.
+The trap in that one: `.claude/` is hidden from `git status` by `.git/info/exclude`, so it looks like it is not part of the repo. **electron-builder does not read git's ignore rules** — it packs everything under the project root that its own `files` globs do not exclude. The fork's config adds the plain top-level names from `.git/info/exclude` to those globs. Git-invisible is not build-invisible.
 
 Note that ASAR integrity validation would have caught this at launch with a clear message, but the `EnableEmbeddedAsarIntegrityValidation` fuse is **disabled** in these builds, so the mismatch surfaces only as a silent exit.
 
@@ -34,7 +34,7 @@ Ad-hoc signing (`config/scripts/sign-local-mac-app.cjs`) is **not** implicated �
 ## Prevention
 
 1. Make every edit before starting the build; write nothing under the repo root until it exits. This is the actual fix — the exclusions below only narrow the blast radius.
-2. `config/electron-builder.config.cjs` excludes the fork-local churn most likely to move mid-build: `FORK_CHANGELOG*.md`, `projects/`, `workspaces/`, `.claude/`. Anything else at the repo root that is not in the exclude list is still packed into `app.asar` and still dangerous — including paths git has been told to ignore.
+2. `config/electron-builder-fork.config.cjs` leaves out what most often changes during a build: `FORK_CHANGELOG*.md`, `mockups/`, `briefs/`, `test-results/`, `projects/`, `workspaces/`, and every plain top-level name in this checkout's own exclude file (`.git/info/exclude`; entries with `*` or a subfolder are not read). `config/electron-builder.config.cjs` leaves out `.claude/`. Anything else at the repo root is still packed into `app.asar` and still dangerous, including paths that only a `.gitignore` names.
 3. Before starting a build, stop anything that writes under the repo root: background agents in `.claude/worktrees/`, and cross-verify tooling writing to `.claude/tmp/`. The exclusions cover today's known offenders, not tomorrow's.
 
 ## Verifying a build
@@ -51,12 +51,20 @@ const base = 8 + head.readUInt32LE(4)
 const json = Buffer.alloc(head.readUInt32LE(12))
 fs.readSync(fd, json, 0, json.length, 16)
 
-let bad = 0, total = 0, unpacked = 0
+let bad = 0,
+  total = 0,
+  unpacked = 0
 ;(function walk(node) {
   for (const entry of Object.values(node.files ?? {})) {
-    if (entry.files) { walk(entry); continue }
+    if (entry.files) {
+      walk(entry)
+      continue
+    }
     // Unpacked entries live in app.asar.unpacked, so the archive holds no bytes to hash.
-    if (entry.unpacked) { unpacked++; continue }
+    if (entry.unpacked) {
+      unpacked++
+      continue
+    }
     if (!entry.integrity) continue
     const buf = Buffer.alloc(entry.size)
     fs.readSync(fd, buf, 0, entry.size, base + Number(entry.offset))
@@ -64,7 +72,9 @@ let bad = 0, total = 0, unpacked = 0
     if (crypto.createHash('sha256').update(buf).digest('hex') !== entry.integrity.hash) bad++
   }
 })(JSON.parse(json.toString('utf8')))
-console.log(bad === 0 ? `ok (${total} entries, ${unpacked} unpacked)` : `CORRUPT: ${bad}/${total} mismatched`)
+console.log(
+  bad === 0 ? `ok (${total} entries, ${unpacked} unpacked)` : `CORRUPT: ${bad}/${total} mismatched`
+)
 fs.closeSync(fd)
 ```
 
@@ -79,7 +89,7 @@ Anything other than `ok` means rebuild; do not install it.
 
 ## After a build: check `git status`
 
-A build can leave the working tree's `package.json` in its *packaged* shape — `version` stamped with the local build string (`1.4.178-rc.2.machamy.7.local.<ts>.<commit>`) and the whole `scripts` block gone. That is `extraMetadata` content that belongs inside `app.asar`, not in the repo.
+A build can leave the working tree's `package.json` in its _packaged_ shape — `version` stamped with the local build string (`1.4.178-rc.2.machamy.7.local.<ts>.<commit>`) and the whole `scripts` block gone. That is `extraMetadata` content that belongs inside `app.asar`, not in the repo.
 
 It is easy to miss and expensive to commit: `git add -A` right after a build sweeps it in, and the result is a repo where every `pnpm run …` is gone and the version is a one-off build id. Restore it before committing:
 

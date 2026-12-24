@@ -32,8 +32,8 @@
 > ### This is a fork — [machamy/orca](https://github.com/machamy/orca)
 >
 > A personal fork of [stablyai/orca](https://github.com/stablyai/orca).
-> **Everything upstream still works**; only [What this fork
-> adds](#what-this-fork-adds), immediately below, is not in upstream.
+> **Upstream's features still work.** [What this fork adds](#what-this-fork-adds),
+> immediately below, holds the main additions; the changelog has the rest.
 >
 > - **Changelog**: [`FORK_CHANGELOG.md`](FORK_CHANGELOG.md) (Korean, canonical) ·
 >   [`FORK_CHANGELOG.en.md`](FORK_CHANGELOG.en.md) (English translation). Per-step
@@ -64,7 +64,7 @@ generated editor script tints **the toolbar holding the play controls** in that
 worktree's colour and **prefixes the worktree name to the window title**. Colours
 are handed out from 20 (10 primary + 10 fallback) so siblings never collide, and
 you can also pick one by hand — right-click a worktree → **Unity Toolbar Color**
-for ten presets or a colour picker (a colour another worktree already picked is
+for twenty presets or a colour picker (a colour another worktree already picked is
 locked out). The **default worktree stays uncoloured**, so "has a colour" reads
 as "is a side worktree".
 
@@ -122,8 +122,21 @@ mid-copy can never leave half a Library behind.
   list lives in
   [`config/fork-contract-tests.mjs`](config/fork-contract-tests.mjs), and a merge
   that deletes one of its files fails a meta test immediately.
-- **Markdown GitHub-style view** — .md files with raw HTML that the preview blocks
-  can be rendered GitHub-flavored via a button on the notice banner.
+- **Claude accounts from a key or token** — Settings → AI Accounts also takes an
+  Anthropic API key or a `claude setup-token` token. Orca never moves a chat onto
+  such an account by itself, because an API key is billed by use.
+- **`!command` in an agent chat** — runs the command in the chat's folder, from the
+  desktop or the phone, and the agent answers on its output.
+- **Model badge** — the agent's current model and reasoning effort in a corner of
+  its pane.
+- **Markdown** — files open in Preview, which looks like GitHub and lets you drag
+  table columns wider. For .md files with raw HTML that the preview blocks, a button
+  on the notice shows them as GitHub does. A local .md file opened in Orca's browser
+  goes to the editor instead.
+- **Changed files by extension** — type `.cs .json` in Source Control's file filter.
+- **Kept off** — the background check for official Orca releases, because installing
+  one replaces the fork (Settings → General → Updates turns it on), and the
+  `~/.orca/settings.json` file that official Orca would share.
 - **First-open Unity crash avoided** — the Firebase plugin regenerates
   `google-services-desktop.json` on every editor load, and that colliding with the
   first import storm after a seed killed Unity (the "have to open it twice"
