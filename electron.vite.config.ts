@@ -1,5 +1,4 @@
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
-import { internalUpdateFeedDefine } from './config/build-plugins/internal-update-feed-define'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { defineConfig, type UserConfig } from 'electron-vite'
@@ -59,8 +58,8 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
 
 const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } = createRequire(
   import.meta.url
-)('./config/dark-build-switches.cjs')
-const DARK_BUILD_DEFINES = { ...darkBuildDefines(), ...internalUpdateFeedDefine }
+)('./config/fork-build-defines.cjs')
+const DARK_BUILD_DEFINES = darkBuildDefines()
 
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.
 const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(resolveBuildSourceCommit())

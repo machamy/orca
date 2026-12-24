@@ -43,7 +43,7 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/components/editor/markdown/render-mode/markdown-rich-mode.fork.test.ts',
   'config/scripts/local-git-exclude-packaging.test.mjs',
   'config/scripts/sign-local-mac-app.test.mjs',
-  'config/scripts/desktop-distribution/macos/build-mac-local.fork.test.mjs',
+  'config/scripts/build-mac-fork.fork.test.mjs',
   'src/main/browser/guest-lifecycle/input/shortcuts/browser-guest-shortcut-forwarding.fork.test.ts',
   'src/renderer/src/components/editor/view-mode/markdown-preview-controls.test.ts',
   'src/renderer/src/components/browser-pane/describe-page/editor-rendered-browser-url.fork.test.ts',

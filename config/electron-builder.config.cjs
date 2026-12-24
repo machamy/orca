@@ -55,7 +55,6 @@ const {
 const {
   verifyLinuxGlibcFloor
 } = require('./scripts/native-build/linux/verify-linux-glibc-floor.cjs')
-const { localGitExcludePackagingPatterns } = require('./scripts/local-git-exclude-packaging.cjs')
 const {
   verifyPackagedWindowsAgentHook
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-windows-agent-hook.cjs')
@@ -138,7 +137,6 @@ const {
 const {
   signWindowsUninstallerViaSignPath
 } = require('./scripts/desktop-distribution/windows/windows-uninstaller-signing.cjs')
-const { signLocalMacApp } = require('./scripts/sign-local-mac-app.cjs')
 const {
   buildElectronBuilderExtraMetadata,
   isWindowsElectronBuilderTarget
@@ -407,29 +405,6 @@ module.exports = {
     '!examples{,/**/*}',
     // Exclude gitignored local screenshot evidence defensively so packaging cannot pick up stray captures.
     '!pr-evidence{,/**/*}',
-    // Why: agent-session output parked at the repo root (design mockups and the like).
-    // Never a runtime input, and written while sessions run — the mid-build churn
-    // that displaces every arm64 asar offset after it. Observed 2026-09-10: 21 files
-    // rode into app.asar because nothing excluded them.
-    '!mockups{,/**/*}',
-    '!briefs{,/**/*}',
-    // Why: E2E screenshots and traces; gitignored, but electron-builder ignores that.
-    '!test-results{,/**/*}',
-    // Why: anything hidden from git locally (see local-git-exclude-packaging.cjs).
-    ...localGitExcludePackagingPatterns(resolve(__dirname, '..')),
-    // Why: fork-local churn at the repo root. electron-builder scans file metadata once
-    // and reuses it for both mac archs, so a file rewritten between the x64 and arm64
-    // packs shifts every asar offset after it and the arm64 app silently fails to boot.
-    '!FORK_CHANGELOG*.md',
-    // Why: Orca's own local workspace/worktree roots — runtime state, never build input.
-    '!projects{,/**/*}',
-    '!workspaces{,/**/*}',
-    // Why: Claude Code's local state. `.claude/worktrees/` holds whole repo checkouts
-    // agents work in (hundreds of MB) and `.claude/tmp/` holds tool output — both are
-    // written WHILE a build runs, which is the exact churn that displaces every arm64
-    // asar offset after them. Observed 2026-08-22: a subagent worktree added ~76MB to
-    // the packaged app.
-    '!.claude{,/**/*}',
     // Local build logs and rollback copies are never application resources.
     '!notes{,/**/*}',
     // Local tooling directories are not runtime inputs and may contain symlink loops.
@@ -954,9 +929,6 @@ module.exports = {
         context.packager
       )
       await packageMacTerminalHost(join(resourcesDir, '..', '..'), context)
-      if (!isMacRelease) {
-        signLocalMacApp(join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`))
-      }
     }
     verifyPackagedRustTerminalHostBoots(resourcesDir, {
       platform: context.electronPlatformName,
@@ -1075,18 +1047,9 @@ module.exports = {
     ],
     extendInfo: macUsageDescriptions,
     // Local macOS builds need no release credentials; hardening/notarization stay on explicit release paths.
-    // ORCA_LOCAL_HARDENED lets a local build turn the runtime on without the notary round trip.
-    hardenedRuntime: isMacRelease || process.env.ORCA_LOCAL_HARDENED === '1',
+    hardenedRuntime: isMacRelease,
     // Dev notarization preserves TCC identifier/team identity across cdhash changes; unticketed hourly updates otherwise lose folder grants with EPERM and no prompt.
     notarize: isMacRelease,
-    // Why: electron-builder's signing pass passes `--timestamp` per file, which asks
-    // Apple's TSA for every one of hundreds of files. On the local path that is the
-    // build's only network dependency, and it buys nothing — timestamps extend an
-    // Apple-issued certificate's validity past expiry, and "Orca Local Signing" is
-    // self-signed. Two consecutive builds died mid-arm64 on TSA errors
-    // (2026-09-11: "service is not available", then "timestamps differ by 472
-    // seconds") while the clock was correct. `none` is codesign's own opt-out.
-    timestamp: isMacRelease ? undefined : 'none',
     extraResources: [
       ...commonExtraResources,
       browserRelayResource,
@@ -1368,14 +1331,10 @@ async function packageMacTerminalHost(appPath, context) {
       signMacStandaloneHelper(path, 'terminal host', context.packager, entitlements, identifier)
   })
   // Only a local build may skip a slice this host cannot run; a shipped slice must serve a PTY.
-  const bootRequired = isMacRelease || process.env.CI === 'true'
-  // Fork: a local x64 slice under Rosetta needs ~30s to hand out its token, past the boot
-  // deadline, so local builds verify only the native slice (release and CI still check both).
-  if (!bootRequired && arch !== process.arch) {
-    console.log(`[verify-packaged-daemon-entry] skipped ${arch} terminal host boot on local build`)
-  } else {
-    await verifyPackagedMacTerminalHostBoots(appPath, { arch, required: bootRequired })
-  }
+  await verifyPackagedMacTerminalHostBoots(appPath, {
+    arch,
+    required: isMacRelease || process.env.CI === 'true'
+  })
   await verifyMacTerminalHost({
     appPath,
     arch,
