@@ -9,11 +9,9 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { GeneralRemoteServerUpdates } from './GeneralRemoteServerUpdates'
-import { ReleaseChannelSection } from './ReleaseChannelSection'
-import { OfficialUpdateChecksSetting } from './official-update-checks-setting'
-import { IS_INTERNAL_BUILD } from '../../../../../shared/internal-build'
+import { AutomaticUpdatesSetting, ReleaseChannelSection } from './fork-gated-update-settings'
 import { UpdateDelaySetting } from './UpdateDelaySetting'
-import { AutomaticUpdatesSetting } from './AutomaticUpdatesSetting'
+import { OfficialUpdateChecksSetting } from './official-update-checks-setting'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useNow } from '@/lib/window-activity/use-now'
 import {
@@ -181,11 +179,11 @@ export function GeneralUpdateSettingsSection({
         />
       </SearchableSetting>
       <OfficialUpdateChecksSetting />
-      {isWebClientLocation() || !IS_INTERNAL_BUILD ? null : (
+      {isWebClientLocation() ? null : (
         <AutomaticUpdatesSetting appVersion={appVersion} forceVisible={showAllRows} />
       )}
       {showUpdateDelay ? <UpdateDelaySetting forceVisible={showAllRows} /> : null}
-      {channelSwitcherRevealed && !IS_INTERNAL_BUILD ? <ReleaseChannelSection /> : null}
+      {channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
       <GeneralRemoteServerUpdates forceVisible={showAllRows} />
     </SettingsGroup>
   )

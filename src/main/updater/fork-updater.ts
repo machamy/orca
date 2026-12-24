@@ -1,55 +1,66 @@
 import { app, systemPreferences, type BrowserWindow } from 'electron'
-import type { ReleaseBuild, ReleaseChannel } from '../../shared/updater/release-channel'
-import type { UpdateCheckOptions } from '../../shared/updater/update-status-types'
-import type { ForkUpdaterOptions } from './lifecycle/fork-updater-options'
+import { INTERNAL_UPDATE_FEED_URL } from '../../shared/internal-build'
+import type { RemoteServerUpdaterSnapshot } from '../../shared/remote-runtime/host-catalog/remote-server-update'
+import type { AutomaticUpdateMode } from '../../shared/updater/automatic-update-mode'
+import {
+  normalizeTagToVersion,
+  type ReleaseBuild,
+  type ReleaseChannel
+} from '../../shared/updater/release-channel'
+import type { UpdateCheckOptions, UpdateStatus } from '../../shared/updater/update-status-types'
+import { mainProcessState } from '../startup/main-process-state'
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
 import type { UpdateCheckVariant } from './lifecycle/updater-types'
 import type { ReleaseBuildListOptions } from './releases/updater-release-build-cache'
 import { getGenericUpdateFeedOptions } from './updater-generic-feed-options'
 
-/** Everything the fork changes about updates, layered over upstream's updater. */
-export class ForkUpdater extends UpdaterSetup {
-  private isAutomaticUpdateCheckEnabled: () => boolean = () => true
-  private internalUpdateFeedUrl: string | null = null
+const REFUSED: UpdateStatus = { state: 'not-available', userInitiated: true }
 
-  override setupAutoUpdater(
-    mainWindow: BrowserWindow | null,
-    opts?: UpdaterSetupOptions & ForkUpdaterOptions
-  ): void {
-    this.isAutomaticUpdateCheckEnabled = opts?.isAutomaticUpdateCheckEnabled ?? (() => true)
-    this.internalUpdateFeedUrl = opts?.internalUpdateFeedUrl ?? null
+// A fork build reads as older than the same official release, so an unasked check would offer that.
+function mayCheckUnasked(): boolean {
+  return (
+    INTERNAL_UPDATE_FEED_URL !== null ||
+    mainProcessState.nativeSettings?.getSettings().officialUpdateChecks === true
+  )
+}
+
+/** Internal builds update only from their build-time folder; other fork builds, only when asked. */
+export class ForkUpdater extends UpdaterSetup {
+  override setupAutoUpdater(mainWindow: BrowserWindow | null, opts?: UpdaterSetupOptions): void {
     super.setupAutoUpdater(mainWindow, opts)
-    if (!this.internalUpdateFeedUrl || !app.isPackaged) {
+    if (!INTERNAL_UPDATE_FEED_URL || !app.isPackaged) {
       return
     }
+    this.pinInternalFeed()
     if (process.platform === 'darwin') {
       // ShipIt reads this default; replacing the .app folder can detach its Dock pin.
       systemPreferences.setUserDefault('SquirrelMacEnableDirectContentsWrite', 'boolean', true)
     }
-    if (this.activeUpdateSource === 'release') {
-      this.pinInternalUpdateFeed(this.internalUpdateFeedUrl)
+  }
+
+  // Upstream looks a bare tag up on GitHub; naming a channel sends it to the refusal below.
+  override checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
+    super.checkForUpdatesFromMenu(
+      INTERNAL_UPDATE_FEED_URL && options?.targetTag?.trim()
+        ? { ...options, channel: options.channel ?? 'stable' }
+        : options
+    )
+  }
+
+  // Refused in the reply only: publishing it would replace this computer's own update status.
+  override checkForRemoteServerUpdate(
+    runtimeId: string,
+    options?: UpdateCheckOptions
+  ): RemoteServerUpdaterSnapshot {
+    const targetTag = options?.targetTag?.trim()
+    if (!INTERNAL_UPDATE_FEED_URL || !targetTag) {
+      return super.checkForRemoteServerUpdate(runtimeId, options)
     }
-  }
-
-  // Even a forced background check would pull official Orca while these checks are off.
-  protected override areBackgroundUpdateChecksEnabled(): boolean {
-    return this.isAutomaticUpdateCheckEnabled() && super.areBackgroundUpdateChecksEnabled()
-  }
-
-  protected override async pinDefaultReleaseFeed(
-    variant?: UpdateCheckVariant
-  ): Promise<'ready' | 'not-available'> {
-    if (!this.internalUpdateFeedUrl) {
-      return super.pinDefaultReleaseFeed(variant)
-    }
-    this.pinInternalUpdateFeed(this.internalUpdateFeedUrl)
-    return 'ready'
-  }
-
-  // Campaigns announce official releases.
-  protected override async checkForUpdateNudge(): Promise<void> {
-    if (!this.internalUpdateFeedUrl && this.isAutomaticUpdateCheckEnabled()) {
-      await super.checkForUpdateNudge()
+    this.assertRemoteServerUpdateAvailable()
+    return {
+      ...this.getRemoteServerUpdaterSnapshot(runtimeId),
+      status: REFUSED,
+      pinnedVersion: normalizeTagToVersion(targetTag)
     }
   }
 
@@ -57,30 +68,52 @@ export class ForkUpdater extends UpdaterSetup {
     channel: ReleaseChannel,
     options?: ReleaseBuildListOptions
   ): Promise<ReleaseBuild[]> {
-    return this.internalUpdateFeedUrl ? [] : super.listAvailableReleaseBuilds(channel, options)
+    return INTERNAL_UPDATE_FEED_URL ? [] : super.listAvailableReleaseBuilds(channel, options)
   }
 
-  // A paired client names an official release by its tag alone, which would skip the refusal below.
-  override checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
-    super.checkForUpdatesFromMenu(
-      this.internalUpdateFeedUrl && options?.targetTag
-        ? { ...options, channel: options.channel ?? 'stable' }
-        : options
-    )
+  // An unattended install would put official Orca over the fork.
+  protected override getEffectiveAutomaticUpdateMode(): AutomaticUpdateMode {
+    const mode = super.getEffectiveAutomaticUpdateMode()
+    return mode === 'auto' && !INTERNAL_UPDATE_FEED_URL ? 'notify' : mode
+  }
+
+  protected override areBackgroundUpdateChecksEnabled(): boolean {
+    return mayCheckUnasked() && super.areBackgroundUpdateChecksEnabled()
+  }
+
+  // Campaigns announce official releases.
+  protected override async checkForUpdateNudge(): Promise<void> {
+    if (!INTERNAL_UPDATE_FEED_URL && mayCheckUnasked()) {
+      await super.checkForUpdateNudge()
+    }
+  }
+
+  protected override async pinDefaultReleaseFeed(
+    variant: UpdateCheckVariant = 'default'
+  ): Promise<'ready' | 'not-available'> {
+    return INTERNAL_UPDATE_FEED_URL ? 'ready' : super.pinDefaultReleaseFeed(variant)
   }
 
   protected override async checkForPinnedBuild(
     channel: ReleaseChannel,
     tag: string
   ): Promise<void> {
-    if (this.internalUpdateFeedUrl) {
-      this.sendStatus({ state: 'not-available', userInitiated: true })
+    if (INTERNAL_UPDATE_FEED_URL) {
+      this.sendStatus(REFUSED)
       return
     }
     await super.checkForPinnedBuild(channel, tag)
   }
 
-  private pinInternalUpdateFeed(url: string): void {
-    this.getAutoUpdater().setFeedURL(getGenericUpdateFeedOptions(url))
+  // Every check passes here last, so one that slips past a refusal still reads the internal folder.
+  protected override launchUpdateCheck(attemptId: number): Promise<unknown> {
+    this.pinInternalFeed()
+    return super.launchUpdateCheck(attemptId)
+  }
+
+  private pinInternalFeed(): void {
+    if (INTERNAL_UPDATE_FEED_URL && this.activeUpdateSource !== 'local') {
+      this.getAutoUpdater().setFeedURL(getGenericUpdateFeedOptions(INTERNAL_UPDATE_FEED_URL))
+    }
   }
 }

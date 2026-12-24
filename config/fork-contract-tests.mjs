@@ -50,8 +50,7 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/components/right-sidebar/source-control/listing/file-filter-by-extension.fork.test.ts',
   'src/renderer/src/components/right-sidebar/source-control/panel/SourceControlFilterPreset.test.tsx',
   'src/main/runtime/runtime-local-worktree-unity-seed.fork.test.ts',
-  'src/main/updater/updater.fork-official-checks-gate.test.ts',
-  'src/main/updater/updater.fork-internal-feed.test.ts',
+  'src/main/updater/fork-updater.fork.test.ts',
   'src/main/native-chat/agent-session-wire/structured-agent-session-shell-command-ride-along.test.ts',
   'src/main/native-chat/agent-session-wire/operations/structured-agent-session-shell-command-turn.fork.test.ts',
   'src/main/startup/inherited-pane-env.test.ts',
@@ -89,7 +88,6 @@ export const FORK_ADDED_TESTS = [
 /** Upstream test files carrying fork-added cases or fork-adjusted expectations. */
 export const FORK_CARRYING_TESTS = [
   'src/main/browser/browser-guest-context-menu.test.ts',
-  'src/main/updater/lifecycle/fork-updater-options.fork.test.ts',
   'src/renderer/src/components/worktree-jump-palette-sleeping-filter.test.ts',
   'src/shared/file-access/cross-platform-path.test.ts'
 ]

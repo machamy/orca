@@ -21,7 +21,6 @@ import {
 import { memoizeSuccessfulLoad } from '../../../shared/concurrency/memoize-successful-load'
 import type { PreQuitCleanupFailureMode, UpdateInstallMode } from './updater-state'
 import type { UpdaterSetupOptions } from './updater-setup'
-import { forkUpdaterOptions } from './fork-updater-options'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { hasWorkingUpdateAgents } from './update-agent-activity'
 import type {
@@ -143,8 +142,7 @@ function buildUpdaterSetupOptions(
     getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),
     getAutomaticUpdates: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()) === 'auto',
     onBeforeQuitFailure: options?.onBeforeUpdateQuitFailure,
-    installMode: options?.updateInstallMode,
-    ...forkUpdaterOptions(nativeSettings)
+    installMode: options?.updateInstallMode
   }
 }
 

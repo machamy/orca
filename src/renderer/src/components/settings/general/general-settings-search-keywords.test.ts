@@ -39,8 +39,6 @@ import {
 } from './general-search'
 import { GENERAL_SETTING_ANCHORS } from './general-setting-anchors'
 
-vi.mock('../../../../../shared/internal-build', () => ({ IS_INTERNAL_BUILD: true }))
-
 describe('Remaining settings search keywords and gates across locales', () => {
   afterAll(async () => {
     await setRendererUiLanguage('en')
