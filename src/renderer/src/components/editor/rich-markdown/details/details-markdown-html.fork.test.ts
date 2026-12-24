@@ -38,14 +38,20 @@ describe('details markdown html code masking', () => {
     it('keeps a tag inside a span that crosses a line break as code', () => {
       // Data-loss class: per-line ranges let this span's </details> close the
       // block mid-code, and saving rewrote the literal code as toggle markup.
-      const content = detailsAround('Span `starts here\n</details> still code` ends.')
+      const content = detailsAround('Span `starts here\nthen </details> still code` ends.')
       const block = matchDetailsHtmlBlock(content, 0)
       expect(block?.raw).toBe(content)
       expect(block?.inner).toContain('still code')
     })
 
+    it('reads a closing tag that starts a line as structure, since it ends the paragraph', () => {
+      const content = detailsAround('Span `starts here\n</details> not code` ends.')
+      const block = matchDetailsHtmlBlock(content, 0)
+      expect(block?.raw).toBe(content.slice(0, content.indexOf(' not code')))
+    })
+
     it('honors exact-length matching across lines too', () => {
-      const content = detailsAround('Span `` has ` inside\n</details> more `` done.')
+      const content = detailsAround('Span `` has ` inside\nthen </details> more `` done.')
       const block = matchDetailsHtmlBlock(content, 0)
       expect(block?.raw).toBe(content)
       expect(block?.inner).toContain('more')
@@ -141,7 +147,7 @@ describe('details markdown html code masking', () => {
         '',
         'Span `starts',
         '#hashtag',
-        '</details> still code` ends.',
+        'then </details> still code` ends.',
         '',
         '</details>'
       ].join('\n')

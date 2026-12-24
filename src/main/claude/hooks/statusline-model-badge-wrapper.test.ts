@@ -12,10 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  CLAUDE_STATUSLINE_MODEL_PATHNAME,
-  parseClaudeStatusLineModelBody
-} from '../../../shared/claude-statusline-model-badge'
+import { parseClaudeStatusLineModelBody } from '../../../shared/claude-statusline-model-badge'
 import {
   getModelBadgeWrapperCommand,
   getModelBadgeWrapperScript,
@@ -127,7 +124,7 @@ posixOnly('model badge statusline wrapper script', () => {
     writeFileSync(paths().inner, 'cat >/dev/null\n')
     await runWrapper(PAYLOAD, orcaEnv())
     await waitForPosts(1)
-    expect(posts[0].path).toBe(CLAUDE_STATUSLINE_MODEL_PATHNAME)
+    expect(posts[0].path).toBe('/statusline/claude')
     expect(posts[0].token).toBe('secret-token')
     expect(parseClaudeStatusLineModelBody(posts[0].body)).toEqual({
       paneKey: 'tab-1:leaf-1',

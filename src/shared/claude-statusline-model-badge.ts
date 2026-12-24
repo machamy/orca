@@ -8,7 +8,6 @@
  * limits: it is presentation for one badge, not a claim about the agent's state.
  */
 
-export const CLAUDE_STATUSLINE_MODEL_PATHNAME = '/statusline/claude-model'
 export const AGENT_MODEL_BADGE_STATUSLINE_CHANNEL = 'agentModelBadge:statusLine'
 export const AGENT_MODEL_BADGE_SNAPSHOT_CHANNEL = 'agentModelBadge:snapshot'
 

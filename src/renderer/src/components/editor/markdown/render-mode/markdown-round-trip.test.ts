@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
+import { commitRichMarkdownSerialization } from '../../rich-markdown/document/rich-markdown-serialization-commit'
 import { encodeRawMarkdownHtmlForRichEditor } from '../../rich-markdown/raw-source/raw-markdown-html'
 import { createRichMarkdownExtensions } from '../../rich-markdown/schema/rich-markdown-extensions'
 import { createRichMarkdownEditorCodec } from '../../rich-markdown/document/rich-markdown-source-transport'
@@ -83,12 +84,6 @@ function markdownAfterTypingBesideImage(content: string, typed: string): string 
 }
 
 describe('rich markdown round trip', () => {
-  it('preserves editable details blocks with their source opening tag', () => {
-    expect(roundTripMarkdown('<details><summary>Toggle</summary><p>Body</p></details>\n')).toBe(
-      '<details>\n<summary>Toggle</summary>\n\nBody\n\n</details>'
-    )
-  })
-
   it.each([
     ['./Setup Guide.md', './Setup%20Guide.md'],
     ['./Setup Guide).md', './Setup%20Guide\\).md'],
@@ -122,165 +117,19 @@ describe('rich markdown round trip', () => {
     ).toBe('<details>\n<summary>Switch ![i](x.png)</summary>\n\nBody\n\n</details>')
   })
 
-  it('preserves heading-styled details blocks', () => {
-    expect(
-      roundTripMarkdown(
-        '<details data-orca-toggle="heading-1"><summary>Toggle</summary><p>Body</p></details>\n'
-      )
-    ).toBe(
-      '<details data-orca-toggle="heading-1">\n<summary>Toggle</summary>\n\nBody\n\n</details>'
+  it('writes the Orca class on a toggle only when its source has it', () => {
+    const toggle = (tag: string, body: string): string =>
+      `${tag}\n<summary>Logs</summary>\n\n${body}\n\n</details>`
+    const styled = '<details class="orca-details" data-orca-toggle="heading-2" open>'
+    const source = toggle(
+      '<details>',
+      `${toggle(styled, 'Body')}\n\n${toggle('<details open>', 'More')}`
     )
-  })
 
-  it.each(['heading-2', 'heading-3', 'heading-4', 'heading-5'])(
-    'preserves %s-styled details blocks',
-    (variant) => {
-      expect(
-        roundTripMarkdown(
-          `<details data-orca-toggle="${variant}"><summary>Toggle</summary><p>Body</p></details>\n`
-        )
-      ).toBe(
-        `<details data-orca-toggle="${variant}">\n<summary>Toggle</summary>\n\nBody\n\n</details>`
-      )
-    }
-  )
-
-  it('preserves a heading toggle attribute byte-for-byte, HTML whitespace included', () => {
-    expect(
-      roundTripMarkdown(
-        '<details data-orca-toggle = "heading-4"><summary>Toggle</summary><p>Body</p></details>\n'
-      )
-    ).toBe(
-      '<details data-orca-toggle = "heading-4">\n<summary>Toggle</summary>\n\nBody\n\n</details>'
+    expect(getMarkdownRichModeUnsupportedReason(source)).toBeNull()
+    expect(markdownAfterTextReplace(source, 'Body', 'Edited')).toBe(
+      source.replace('Body', 'Edited')
     )
-  })
-
-  it('round-trips a details block in the generated explain-doc shape byte-for-byte', () => {
-    const input = [
-      '<details>',
-      '<summary>정답 보기</summary>',
-      '',
-      '- first point',
-      '- second point',
-      '',
-      '```ts',
-      'const answer = 1',
-      '```',
-      '',
-      '</details>',
-      ''
-    ].join('\n')
-    expect(roundTripMarkdown(input)).toBe(input.trimEnd())
-  })
-
-  it('round-trips adjacent details blocks byte-for-byte, open attribute included', () => {
-    const input = [
-      '<details>',
-      '<summary>First</summary>',
-      '',
-      '- item',
-      '',
-      '</details>',
-      '',
-      '<details open>',
-      '<summary>Second</summary>',
-      '',
-      'Body text.',
-      '',
-      '</details>',
-      ''
-    ].join('\n')
-    expect(roundTripMarkdown(input)).toBe(input.trimEnd())
-  })
-
-  it('keeps a stamped class attribute already present in the source', () => {
-    const input = [
-      '<details class="orca-details" open>',
-      '<summary>Toggle</summary>',
-      '',
-      'Body',
-      '',
-      '</details>',
-      ''
-    ].join('\n')
-    expect(roundTripMarkdown(input)).toBe(input.trimEnd())
-  })
-
-  it('keeps the source opening tag when only the body text was edited', () => {
-    const input = '<details open>\n<summary>Toggle</summary>\n\nBody here\n\n</details>\n'
-    expect(markdownAfterTextReplace(input, 'here', 'edited')).toBe(
-      '<details open>\n<summary>Toggle</summary>\n\nBody edited\n\n</details>'
-    )
-  })
-
-  it('preserves literal p/br tags inside fenced code in an editable details body', () => {
-    const input = [
-      '<details>',
-      '<summary>Toggle</summary>',
-      '',
-      '```',
-      '<p>hello</p>',
-      '<br>',
-      '```',
-      '',
-      '</details>',
-      ''
-    ].join('\n')
-    expect(roundTripMarkdown(input)).toBe(input.trimEnd())
-  })
-
-  it('reopens nested toggles as editable details blocks', () => {
-    expect(
-      roundTripMarkdown(
-        '<details><summary>Outer</summary><details><summary>Inner</summary><p>Body</p></details></details>\n'
-      )
-    ).toBe(
-      // Why bare `<details>` and not the stamped class: the source opening tag is
-      // reproduced verbatim at both levels; nesting is what this case pins.
-      [
-        '<details>',
-        '<summary>Outer</summary>',
-        '',
-        '<details>',
-        '<summary>Inner</summary>',
-        '',
-        'Body',
-        '',
-        '</details>',
-        '',
-        '</details>'
-      ].join('\n')
-    )
-  })
-
-  it('does not close a details block at a closing tag inside inline code', () => {
-    const input = [
-      '<details>',
-      '<summary>Toggle</summary>',
-      '',
-      'Inline `</details>` stays code, and more text follows.',
-      '',
-      'Another paragraph.',
-      '',
-      '</details>',
-      ''
-    ].join('\n')
-    expect(roundTripMarkdown(input)).toBe(input.trimEnd())
-  })
-
-  it('does not close a details block inside a double-backtick code span', () => {
-    // CommonMark: `` … `` closes only on a run of exactly two backticks, so the
-    // single backticks and the tag between them are all span content.
-    const input = [
-      '<details>',
-      '<summary>Toggle</summary>',
-      '',
-      'Inline `` `</details>` `` stays code, and more text follows.',
-      '',
-      '</details>',
-      ''
-    ].join('\n')
-    expect(roundTripMarkdown(input)).toBe(input.trimEnd())
   })
 
   it('keeps nested toggle bodies editable rather than inert raw html', () => {
@@ -577,6 +426,41 @@ describe('rich markdown ordered list start numbers', () => {
     expect(roundTripMarkdown(once)).toBe(expected)
   })
 
+  it.each([
+    [' 9. Run tests\n10. Publish\n11. Verify', '9. Run tests\n10. Publish\n11. Verify'],
+    [
+      '1. Release\n\n    9. Run tests\n   10. Publish\n   11. Verify\n2. Done',
+      '1. Release\n   9. Run tests\n   10. Publish\n   11. Verify\n2. Done'
+    ],
+    ['  1. a\n1. b\n2. c', '1. a\n2. b\n3. c'],
+    [' 1. a\n2. b\n 3. c', '1. a\n2. b\n3. c']
+  ])('keeps every ordered item in %j through a round trip', (markdown, expected) => {
+    const saved = roundTripMarkdown(markdown)
+    expect(saved).toBe(expected)
+    expect(roundTripMarkdown(saved)).toBe(expected)
+  })
+
+  it.each([
+    ['LF', '\n'],
+    ['CRLF', '\r\n']
+  ])('keeps every step when converting and saving a right-aligned %s list', (_, eol) => {
+    const source = [' 9. Run tests', '10. Publish', '11. Verify'].join(eol)
+    const editor = createTestEditor(source)
+    try {
+      const refs = {
+        originalSourceRef: { current: source },
+        baseCanonicalRef: { current: editor.getMarkdown() },
+        lastCommittedMarkdownRef: { current: source }
+      }
+      editor.commands.toggleBulletList()
+      const { markdown } = commitRichMarkdownSerialization(editor, refs, roundTripMarkdown)
+      expect(markdown).toBe([' - Run tests', '- Publish', '- Verify'].join(eol))
+      expect(roundTripMarkdown(markdown)).toBe('- Run tests\n- Publish\n- Verify')
+    } finally {
+      editor.destroy()
+    }
+  })
+
   it('falls back to 1 when the start is not a number', () => {
     // An HTML paste of <ol start="x"> parses its start as NaN.
     const editor = new Editor({
@@ -739,5 +623,44 @@ describe('rich markdown table cell pipes', () => {
     const once = roundTripMarkdown(table('x \\| y'))
     expect(once.split('\n').at(-1)).toBe('| x   | x \\| y |')
     expect(roundTripMarkdown(once)).toBe(once)
+  })
+})
+
+describe('rich markdown linked images', () => {
+  it.each([
+    [
+      '[![CI](b.svg)](https://a.b/ci) [![npm](n.svg)](<https://a.b/my pkg> "Say \\"hi\\"")',
+      '[![CI](b.svg)](https://a.b/ci) [![npm](n.svg)](https://a.b/my%20pkg "Say \\"hi\\"")'
+    ],
+    [
+      '[![a](i.png)x](https://a.b "Say \\"hi\\"")',
+      '[![a](i.png)](https://a.b "Say \\"hi\\"")[x](https://a.b "Say \\"hi\\"")'
+    ],
+    [
+      '[text ![a](i.png)](https://a.b) plain',
+      '[text](https://a.b) [![a](i.png)](https://a.b) plain'
+    ]
+  ])('keeps the target of %j without linking its neighbours', (source, expected) => {
+    expect(roundTripMarkdown(source)).toBe(expected)
+    expect(roundTripMarkdown(expected)).toBe(expected)
+  })
+})
+
+describe('rich markdown entity references', () => {
+  it.each([
+    ['a&nbsp;b &mdash; &copy; &#123; &#x41;', 'a\u00a0b — © { A'],
+    ['&#60;b&#62; &#38;copy; &copycat; a&#10;b', '&lt;b&gt; &amp;copy; &amp;copycat; a&amp;#10;b'],
+    ['&#36;x&#36; a&#64;b.co www&#46;b.co', '&amp;#36;x&amp;#36; a&amp;#64;b.co www&amp;#46;b.co'],
+    ['C&#43;&#43; and C&#43;&#43;', 'C&amp;#43;&amp;#43; and C&amp;#43;&amp;#43;'],
+    ['&nbsp;&nbsp;', '&#160;&#160;'],
+    ['x\n\n&nbsp;&nbsp;', 'x\n\n&#160;&#160;'],
+    ['&emsp;x **a**&nbsp;b', '\u2003x **a**\u00a0b'],
+    ['# &nbsp;x&nbsp;', '# &#160;x&#160;'],
+    ['1. &nbsp;x\n2. y&nbsp;', '1. &#160;x\n2. y&#160;'],
+    ['a **&nbsp;b&nbsp;** c', 'a **&#160;b&#160;** c'],
+    ['`&copy;` [&nbsp;](https://a.b)', '`&copy;` [&#160;](https://a.b)']
+  ])('reads the references in %j as their characters', (source, expected) => {
+    expect(roundTripMarkdown(source)).toBe(expected)
+    expect(roundTripMarkdown(expected)).toBe(expected)
   })
 })

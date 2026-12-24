@@ -1,7 +1,9 @@
 import type { MarkdownToken } from '@tiptap/core'
 import {
-  isInsideRange,
-  markdownCodeRanges
+  getMarkdownFenceRanges,
+  isInsideMarkdownFenceRange,
+  paragraphTagsToMarkdown,
+  type MarkdownFenceRanges
 } from '../../markdown/source-scanning/markdown-code-ranges'
 
 // Match the slash menu and toolbar’s heading scales.
@@ -39,10 +41,6 @@ export type DetailsHtmlBlock = {
   inner: string
 }
 
-// Code ranges (fences + inline spans) depend only on the scanned string, so callers
-// scanning one body repeatedly compute them once and share them across sibling matches.
-export type MarkdownFenceRanges = [number, number][]
-
 export type DetailsSummaryHtml = {
   attributes: string
   content: string
@@ -64,6 +62,7 @@ export function parseDetailsAttributes(rawAttributes: string): Record<string, un
   )
   return {
     open: /\sopen(?:\s|=|$)/i.test(rawAttributes),
+    plain: !/\sclass\s*=/i.test(rawAttributes),
     variant: parseToggleHeadingVariant(
       (variantMatch?.[1] ?? variantMatch?.[2] ?? variantMatch?.[3])?.toLowerCase()
     )
@@ -71,40 +70,12 @@ export function parseDetailsAttributes(rawAttributes: string): Record<string, un
 }
 
 export function detailsBodyHtmlToMarkdown(body: string): string {
-  // Why: p/br tags inside fenced or inline code are literal text, not markup.
-  const codeRanges = markdownCodeRanges(body)
-  return body
-    .replace(/<p\b[^>]*>|<\/p>|<br\s*\/?>/gi, (tag, offset: number) => {
-      if (isInsideRange(offset, codeRanges)) {
-        return tag
-      }
-      if (/^<\/p/i.test(tag)) {
-        return '\n\n'
-      }
-      return /^<br/i.test(tag) ? '\n' : ''
-    })
-    .trim()
+  return paragraphTagsToMarkdown(body).trim()
 }
 
 export function renderDetailsOpeningTag(attrs: Record<string, unknown> | undefined): string {
-  // Why: the rich-mode gate demands the source opening tag byte-for-byte, so a
-  // block parsed from markdown keeps its raw attribute text until the user
-  // actually changes open/variant in the editor.
-  const source = typeof attrs?.sourceAttributes === 'string' ? attrs.sourceAttributes : null
-  if (source !== null) {
-    const parsed = parseDetailsAttributes(source)
-    if (
-      parsed.open === (attrs?.open === true) &&
-      parsed.variant === parseToggleHeadingVariant(attrs?.variant)
-    ) {
-      return `<details${source}>`
-    }
-  }
-  return `<details ${renderDetailsAttributes(attrs)}>`
-}
-
-function renderDetailsAttributes(attrs: Record<string, unknown> | undefined): string {
-  const attributes = ['class="orca-details"']
+  // Linear and GitHub text must not gain Orca's class just because it was edited here.
+  const attributes = attrs?.plain === true ? ['<details'] : ['<details class="orca-details"']
 
   const variant = parseToggleHeadingVariant(attrs?.variant)
   if (variant) {
@@ -115,14 +86,14 @@ function renderDetailsAttributes(attrs: Record<string, unknown> | undefined): st
     attributes.push('open')
   }
 
-  return attributes.join(' ')
+  return `${attributes.join(' ')}>`
 }
 
 export function createDetailsMatcher(content: string): (start: number) => DetailsHtmlBlock | null {
-  let codeRanges: MarkdownFenceRanges | undefined
+  let fenceRanges: MarkdownFenceRanges | undefined
   return (start) =>
     /^<details\b[^>]*>/i.test(content.slice(start))
-      ? matchDetailsHtmlBlock(content, start, (codeRanges ??= markdownCodeRanges(content)))
+      ? matchDetailsHtmlBlock(content, start, (fenceRanges ??= getMarkdownFenceRanges(content)))
       : null
 }
 
@@ -138,8 +109,7 @@ export function matchDetailsHtmlBlock(
 
   const detailsTagPattern = /<\/?details\b[^>]*>/gi
   detailsTagPattern.lastIndex = start
-  // Why: a details tag inside fenced or inline code is literal text, not structure.
-  const codeRanges = precomputedFenceRanges ?? markdownCodeRanges(content)
+  const fenceRanges = precomputedFenceRanges ?? getMarkdownFenceRanges(content)
 
   let depth = 0
 
@@ -150,7 +120,7 @@ export function matchDetailsHtmlBlock(
     }
 
     const tag = tagMatch[0]
-    if (tagMatch.index !== start && isInsideRange(tagMatch.index, codeRanges)) {
+    if (tagMatch.index !== start && isInsideMarkdownFenceRange(tagMatch.index, fenceRanges)) {
       continue
     }
 
@@ -195,7 +165,7 @@ export function normalizeDetailsOpeningTag(fragment: string): string {
   if (!match || !hasOnlySupportedDetailsAttributes(attributes)) {
     return fragment
   }
-  return `<details ${renderDetailsAttributes(parseDetailsAttributes(attributes))}>`
+  return renderDetailsOpeningTag(parseDetailsAttributes(attributes))
 }
 
 function hasOnlyPlainParagraphAndBreakTags(content: string): boolean {
@@ -292,7 +262,7 @@ function stripEditableNestedDetails(bodyHtml: string, nestingLevel: number): str
       return null
     }
 
-    fenceRanges ??= markdownCodeRanges(bodyHtml)
+    fenceRanges ??= getMarkdownFenceRanges(bodyHtml)
     const nested = matchDetailsHtmlBlock(bodyHtml, nestedStart, fenceRanges)
     if (!nested || !isEditableDetailsHtmlBlock(nested, nestingLevel + 1)) {
       return null

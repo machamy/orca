@@ -55,6 +55,8 @@ describe('markdown preview reading layout', () => {
   it('keeps the react-markdown node object off inline code and links', () => {
     const components = read('markdown-preview/render-tree/use-markdown-preview-components.tsx')
     expect(components).toContain('code: ({ node: _node, className, children, ...props }) =>')
-    expect(components).toContain('a: ({ node: _node, href, children, className, ...props }) =>')
+    expect(components).toContain(
+      'a: function MarkdownPreviewAnchor({ node: _node, href, children, className, ...props })'
+    )
   })
 })

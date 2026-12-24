@@ -4,8 +4,10 @@ import React, { type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type * as I18nModule from '@/i18n/i18n'
 
-vi.mock('@/i18n/i18n', () => ({
+vi.mock('@/i18n/i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof I18nModule>()),
   translate: (_key: string, fallback: string) => fallback
 }))
 const { updateRepo, setUnityTintSidebarPreview } = vi.hoisted(() => ({

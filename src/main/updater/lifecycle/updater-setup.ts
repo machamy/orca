@@ -27,6 +27,7 @@ import { createUpdaterDiagnosticLogger } from '../linux-package/linux-package-in
 import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
+import { reportUpdateBlockedMarker } from '../update-blocked-marker'
 import { UpdaterDownloadInstall } from './updater-download-install'
 import type { TeamRestartOptions } from './updater-required-restart'
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
@@ -62,11 +63,6 @@ export type UpdaterSetupOptions = {
 } & ForkUpdaterOptions
 
 export class UpdaterSetup extends UpdaterDownloadInstall {
-  // Fork: with automatic checks off (open-source builds by default), even a forced check would pull official Orca.
-  protected override areBackgroundUpdateChecksEnabled(): boolean {
-    return this.isAutomaticUpdateCheckEnabled() && super.areBackgroundUpdateChecksEnabled()
-  }
-
   checkForUpdates(): void {
     this.checkForUpdatesInBackground()
   }
@@ -242,6 +238,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       return
     }
     this.autoUpdaterInitialized = true
+    if (process.platform === 'win32') {
+      void reportUpdateBlockedMarker()
+    }
     autoUpdater.on('login', handleElectronUpdaterProxyLogin)
 
     let previousPolicy = this.getTeamUpdatePolicy?.()

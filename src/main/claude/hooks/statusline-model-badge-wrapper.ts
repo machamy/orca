@@ -9,7 +9,7 @@
  * POSIX only: Windows keeps upstream's behavior (no wrapper, badge falls back to hooks).
  */
 
-import { CLAUDE_STATUSLINE_MODEL_PATHNAME } from '../../../shared/claude-statusline-model-badge'
+import { CLAUDE_STATUSLINE_PATHNAME } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { CLAUDE_HOOK_SETTINGS, getStatusLineScriptBaseName } from './hook-settings'
@@ -129,7 +129,7 @@ export function getModelBadgeWrapperScript(innerPath: string): string {
     '      fi',
     '      if [ "$orca_badge_sig" != "$orca_badge_last" ]; then',
     '        printf \'%s\\n\' "$orca_badge_sig" >"$orca_badge_stamp" 2>/dev/null || :',
-    `        ( curl -sS -X POST "http://127.0.0.1:\${ORCA_AGENT_HOOK_PORT}${CLAUDE_STATUSLINE_MODEL_PATHNAME}" \\`,
+    `        ( curl -sS -X POST "http://127.0.0.1:\${ORCA_AGENT_HOOK_PORT}${CLAUDE_STATUSLINE_PATHNAME}" \\`,
     '          --connect-timeout 0.5 --max-time 1.5 \\',
     '          -H "Content-Type: application/x-www-form-urlencoded" \\',
     '          -H "X-Orca-Agent-Hook-Token: ${ORCA_AGENT_HOOK_TOKEN}" \\',

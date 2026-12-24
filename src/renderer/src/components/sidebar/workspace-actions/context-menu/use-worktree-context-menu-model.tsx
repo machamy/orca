@@ -28,6 +28,7 @@ import {
 import { useWorktreeContextMenuSecondaryActions } from './use-worktree-context-menu-secondary-actions'
 import { useUnityWorktreeMenu } from '../../worktree-unity-menu'
 import { useWorktreeContextMenuLifecycleComplete } from '../../use-worktree-context-menu-lifecycle-complete'
+import type { MenuAnchorPoint } from '@/components/ui/dropdown-menu-point-anchor'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { getWorktreeContextMenuBatchLabels } from './workspace-batch-action-labels'
 import { useTranslate } from '@/i18n/use-translate'
@@ -42,6 +43,8 @@ export type WorktreeContextMenuProps = {
   onAssignWorkspaceStatus?: (worktreeIds: readonly string[], status: string) => void
   onOpenChange?: (open: boolean) => void
   onLifecycleComplete?: () => void
+  /** The row stands for a workspace open in another window: alone, its menu only shows it or brings it back. */
+  windowMarker?: boolean
 }
 
 export function useWorktreeContextMenuModel({
@@ -75,7 +78,7 @@ export function useWorktreeContextMenuModel({
   const menuOpen = openedDeleteTarget !== null
   // Capture Option/Alt at menu open so Developer visibility cannot move items under the pointer.
   const [developerMenuRevealed, setDeveloperMenuRevealed] = useState(false)
-  const [menuPoint, setMenuPoint] = useState({ x: 0, y: 0 })
+  const [menuPoint, setMenuPoint] = useState<MenuAnchorPoint>({ x: 0, y: 0 })
   const [contextWorktrees, setContextWorktrees] = useState<readonly Worktree[]>(
     effectiveSelectedWorktrees
   )

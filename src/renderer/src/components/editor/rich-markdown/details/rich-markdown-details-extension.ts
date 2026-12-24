@@ -18,6 +18,7 @@ import {
   type ToggleHeadingVariant
 } from './details-markdown-html'
 import { wrapOrcaDetailsNodeView } from './rich-markdown-details-node-view'
+import { encodeEdgeSpaces } from '../schema/rich-markdown-prose-entities'
 
 const TOGGLE_HEADING_PLACEHOLDERS: Record<ToggleHeadingVariant, readonly [string, string]> = {
   'heading-1': ['auto.components.editor.rich.markdown.slash.commands.e66e7f04c6', 'Heading 1'],
@@ -211,12 +212,6 @@ const OrcaDetails = Details.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
-      // Why: raw opening-tag attribute text from the source file; lets an
-      // unedited block serialize back byte-identical (rich-mode gate).
-      sourceAttributes: {
-        default: null,
-        rendered: false
-      },
       variant: {
         default: null,
         parseHTML: (element) => parseToggleHeadingVariant(element.getAttribute('data-orca-toggle')),
@@ -224,6 +219,12 @@ const OrcaDetails = Details.extend({
           const parsed = parseToggleHeadingVariant(variant)
           return parsed ? { 'data-orca-toggle': parsed } : {}
         }
+      },
+      // The source tag had no Orca class; the HTML attribute carries that through copy and paste.
+      plain: {
+        default: false,
+        parseHTML: (element) => element.hasAttribute('data-orca-plain'),
+        renderHTML: ({ plain }) => (plain ? { 'data-orca-plain': '' } : {})
       }
     }
   },
@@ -263,18 +264,14 @@ const OrcaDetails = Details.extend({
       const summary = decodeHtmlEntities(summaryHtml.content.trim())
       const body = detailsBlock.inner.slice(summaryHtml.rawLength)
 
-      const token: DetailsHtmlToken = {
+      return {
         type: 'details',
         raw: detailsBlock.raw,
         block: true,
-        attributes: {
-          ...parseDetailsAttributes(detailsBlock.openingAttributes),
-          sourceAttributes: detailsBlock.openingAttributes
-        },
+        attributes: parseDetailsAttributes(detailsBlock.openingAttributes),
         summaryTokens: lexer.inlineTokens(summary),
         bodyTokens: lexer.blockTokens(detailsBodyHtmlToMarkdown(body))
-      }
-      return token
+      } as DetailsHtmlToken
     }
   },
   parseMarkdown: (token, helpers) => {
@@ -300,10 +297,10 @@ const OrcaDetails = Details.extend({
   renderMarkdown: (node, helpers) => {
     const summary = node.content?.find((child) => child.type === 'detailsSummary')
     const content = node.content?.find((child) => child.type === 'detailsContent')
-    const summaryText = escapeDetailsHtml(
-      decodeHtmlEntities(helpers.renderChildren(summary?.content ?? [], ''))
+    const summaryText = encodeEdgeSpaces(
+      escapeDetailsHtml(decodeHtmlEntities(helpers.renderChildren(summary?.content ?? [], '')))
     )
-    const body = helpers.renderChildren(content?.content ?? [], '\n\n').trim()
+    const body = encodeEdgeSpaces(helpers.renderChildren(content?.content ?? [], '\n\n')).trim()
 
     return `${renderDetailsOpeningTag(node.attrs)}\n<summary>${summaryText}</summary>\n\n${body}\n\n</details>`
   }

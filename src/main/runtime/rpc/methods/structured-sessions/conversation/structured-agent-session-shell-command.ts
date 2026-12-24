@@ -2,6 +2,7 @@
 // the output as an Orca row; fork: then starts a turn on it unless the host's setting is off. Older hosts lack the method; clients say so.
 
 import { defineMethod } from '../../../core'
+import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import {
   ensureStructuredHostInstalled,
   requireStructuredCapability,
@@ -21,10 +22,12 @@ export const STRUCTURED_AGENT_SESSION_SHELL_COMMAND_METHODS = [
       requireStructuredCapability(ctx)
       await ensureStructuredHostInstalled(ctx)
       const host = requireStructuredSessionHost(ctx, params.sessionId)
-      const startsTurn =
-        ctx.runtime.requireStore().getSettings().nativeChatShellCommandStartsTurn !== false
+      // The store contract names upstream's settings only; the fork's are in the same object.
+      const settings: Partial<
+        Pick<GlobalSettings, 'uiLanguage' | 'nativeChatShellCommandStartsTurn'>
+      > = ctx.runtime.requireStore().getSettings()
       return runStructuredAgentSessionShellCommand(
-        { host, startsTurn },
+        { host, startsTurn: settings.nativeChatShellCommandStartsTurn !== false },
         params.sessionId,
         params.command.trim()
       )
