@@ -1,5 +1,4 @@
-import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
-import { SourceControlFilterPreset } from './SourceControlFilterPreset'
+import { SourceControlFilterInput as ImeInput } from './SourceControlFilterInput'
 import React, { useCallback, useEffect, useRef } from 'react'
 import { Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -130,22 +129,16 @@ export function SourceControlFilterRow({
         type="text"
         value={filterQuery}
         onChange={(event) => onFilterQueryChange(event.target.value)}
+        onFilterQueryChange={onFilterQueryChange}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
             collapse()
           }
         }}
-        placeholder={t(
-          'auto.components.right.sidebar.SourceControl.fork.filterPlaceholder',
-          'Filter files… (.cs .json for extensions)'
-        )}
+        placeholder={placeholder}
         className={EXPLORER_QUERY_INPUT_CLASS}
         aria-label={placeholder}
-      />
-      <SourceControlFilterPreset
-        filterQuery={filterQuery}
-        onFilterQueryChange={onFilterQueryChange}
       />
       <Button
         type="button"

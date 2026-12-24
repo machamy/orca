@@ -178,10 +178,10 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
         'source'
       ),
       ...translateSearchKeyword('auto.components.settings.general.search.markdownRichKw', 'rich'),
-      ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
-      ...translateSearchKeyword('auto.components.editor.IpynbViewer.3e4cbf15ea', 'Raw'),
       ...translateSearchKeyword('auto.components.editor.EditorViewToggle.0d193dc03c', 'Preview'),
-      ...translateSearchKeyword('auto.components.settings.general.search.06ea5a69a6', 'github')
+      ...translateSearchKeyword('auto.components.settings.general.search.06ea5a69a6', 'github'),
+      ...translateSearchKeyword('auto.components.settings.general.search.e1ee631696', 'editor'),
+      ...translateSearchKeyword('auto.components.editor.IpynbViewer.3e4cbf15ea', 'Raw')
     ]
   }),
   generalSetting(GENERAL_SETTING_ANCHORS.spellcheck, {

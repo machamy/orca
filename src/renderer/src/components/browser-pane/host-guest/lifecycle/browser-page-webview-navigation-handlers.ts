@@ -7,7 +7,6 @@ import {
 } from '../../../../../../shared/browser/navigation/browser-url'
 import type { BrowserLoadError } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
 import { BROWSER_GUEST_RECOVERY_ERROR_CODE } from '../recovery/browser-page-guest-recovery'
-import { invalidateBrowserGuestUrlProbe } from '../../navigate/load-browser-guest-url'
 import { rememberLiveBrowserUrl } from '../../describe-page/live-browser-url-registry'
 import {
   INITIAL_BROWSER_OVERLAY_VIEWPORT,
@@ -108,8 +107,6 @@ export function createBrowserPageWebviewNavigationHandlers({
     // Same-URL reloads replace the document too; in-place updates are judged once they commit.
     invalidateBrowserAnnotationDocumentRef.current(true)
     setBrowserOverlayViewport(INITIAL_BROWSER_OVERLAY_VIEWPORT)
-    // Why: the guest is already leaving the page; a pending editor handoff is stale.
-    invalidateBrowserGuestUrlProbe(browserTabId)
     const pendingRecoveryNavigation = recoveryNavigationValidationRef.current
     const browserStartedUrl = redactKagiSessionToken(event.url)
     const startedUrl = normalizeBrowserNavigationUrl(browserStartedUrl) ?? browserStartedUrl
@@ -169,10 +166,6 @@ export function createBrowserPageWebviewNavigationHandlers({
   }
 
   const handleFullDidNavigate = (event: { url?: string; isMainFrame?: boolean }): void => {
-    if (event.isMainFrame !== false) {
-      // Why: also fence here — a navigation can commit without a matching start event.
-      invalidateBrowserGuestUrlProbe(browserTabId)
-    }
     if (event.isMainFrame !== false && isChromeExtensionPageUrl(event.url)) {
       showExtensionPageFavicon()
     }
@@ -190,11 +183,6 @@ export function createBrowserPageWebviewNavigationHandlers({
   }
 
   const handleDidNavigateInPage = (event: { url?: string; isMainFrame?: boolean }): void => {
-    if (event.isMainFrame !== false) {
-      // Why: a pushState is still the guest leaving the probed context — the
-      // start/commit fences above never fire for it, so fence here too.
-      invalidateBrowserGuestUrlProbe(browserTabId)
-    }
     const preserveRecoveryError =
       activeLoadFailureRef.current?.code === BROWSER_GUEST_RECOVERY_ERROR_CODE
     if (handleDidNavigate(event, !preserveRecoveryError)) {

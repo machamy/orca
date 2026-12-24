@@ -2,8 +2,8 @@ import type { MarkdownToken } from '@tiptap/core'
 import {
   getMarkdownFenceRanges,
   isInsideMarkdownFenceRange,
-  paragraphTagsToMarkdown,
-  type MarkdownFenceRanges
+  type MarkdownFenceRanges,
+  paragraphTagsToMarkdown
 } from '../../markdown/source-scanning/markdown-code-ranges'
 
 // Match the slash menu and toolbar’s heading scales.

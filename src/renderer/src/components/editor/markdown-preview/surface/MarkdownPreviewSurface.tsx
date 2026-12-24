@@ -1,7 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import 'katex/dist/katex.min.css'
 import '@/assets/markdown-preview.css'
-import '@/assets/markdown-preview-github.css'
 import { useCallback, useMemo, useState, type RefObject } from 'react'
 import { Collapse, HorizontalCollapse } from '@/components/ui/collapse'
 import { parseMarkdownDocLinkHref } from '../../markdown/documents/markdown-doc-links'
@@ -23,10 +22,6 @@ import type { Components } from 'react-markdown'
 import { useTranslate } from '@/i18n/use-translate'
 import { MarkdownTableOfContentsPanel } from '../../markdown/navigation/MarkdownTableOfContentsPanel'
 import { MarkdownPreviewBody } from '../render-tree/MarkdownPreviewBody'
-import { MarkdownPreviewGithubHtmlOffer } from '../../MarkdownPreviewGithubHtmlOffer'
-import type { MarkdownPreviewHtmlMode } from '../../markdown-preview-github-html'
-import { detectLimitedMarkdownHtml } from '../../markdown-limited-html-detection'
-import { useMarkdownPreviewTableColumnResize } from '../../use-markdown-preview-table-column-resize'
 import { MarkdownPreviewReviewToolbar } from '../review/MarkdownPreviewReviewToolbar'
 import { MarkdownPreviewSearchBar } from '../search/MarkdownPreviewSearchBar'
 import type { MarkdownPreviewFoundation } from './use-markdown-preview-foundation'
@@ -117,22 +112,6 @@ export function MarkdownPreviewSurface({
     documentState.status === 'ready' ? documentState.content : renderedContent
   const frontMatter = useMemo(() => extractFrontMatter(displayedContent), [displayedContent])
   const frontMatterInner = useMemo(() => markdownFrontMatterInner(frontMatter), [frontMatter])
-  // Fork: column widths the user dragged, remembered per file.
-  useMarkdownPreviewTableColumnResize(bodyRef, filePath, displayedContent)
-  // Fork: GitHub-flavored HTML opt-in. Small previews only — the large-preview worker
-  // renders with the default schema.
-  const [htmlMode, setHtmlMode] = useState<MarkdownPreviewHtmlMode>('default')
-  const [htmlModeFilePath, setHtmlModeFilePath] = useState(filePath)
-  // Opening another file must not inherit the previous one's opt-in.
-  if (htmlModeFilePath !== filePath) {
-    setHtmlModeFilePath(filePath)
-    setHtmlMode('default')
-  }
-  const limitedHtml = useMemo(
-    () =>
-      largePreview ? { limited: false, tags: [] } : detectLimitedMarkdownHtml(renderedContent),
-    [largePreview, renderedContent]
-  )
 
   const { navigateToTableOfContentsItem, setRootRef } = viewport
 
@@ -258,20 +237,7 @@ export function MarkdownPreviewSurface({
               )}
             </>
           ) : (
-            <>
-              {limitedHtml.limited ? (
-                <MarkdownPreviewGithubHtmlOffer
-                  tags={limitedHtml.tags}
-                  htmlMode={htmlMode}
-                  onChange={setHtmlMode}
-                />
-              ) : null}
-              <MarkdownPreviewBody
-                content={renderedContent}
-                components={components}
-                htmlMode={htmlMode}
-              />
-            </>
+            <MarkdownPreviewBody content={renderedContent} components={components} />
           )}
         </div>
       </div>

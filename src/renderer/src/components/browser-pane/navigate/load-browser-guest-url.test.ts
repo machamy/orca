@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  browserGuestUrlProbeFenceCount,
+  browserGuestUrlProbeFenceCountForTests,
   invalidateBrowserGuestUrlProbe,
   loadBrowserGuestUrl
 } from './load-browser-guest-url'
@@ -572,10 +572,10 @@ describe('loadBrowserGuestUrl', () => {
   it('does not grow the fence registry from navigation events on unprobed pages', () => {
     // Every guest navigation calls the invalidator; a page that never ran a
     // probe has nothing to fence, so no entry may be born here.
-    const before = browserGuestUrlProbeFenceCount()
+    const before = browserGuestUrlProbeFenceCountForTests()
     invalidateBrowserGuestUrlProbe('page-that-never-probed-1')
     invalidateBrowserGuestUrlProbe('page-that-never-probed-2')
-    expect(browserGuestUrlProbeFenceCount()).toBe(before)
+    expect(browserGuestUrlProbeFenceCountForTests()).toBe(before)
   })
 
   it('drops fence entries for pages that no longer exist', async () => {
@@ -597,7 +597,7 @@ describe('loadBrowserGuestUrl', () => {
       browserPageId: 'page-2',
       loadInGuest: () => {}
     })
-    expect(browserGuestUrlProbeFenceCount()).toBeGreaterThanOrEqual(2)
+    expect(browserGuestUrlProbeFenceCountForTests()).toBeGreaterThanOrEqual(2)
 
     // page-1 closes; the next load must not keep its fence forever.
     browserPagesByWorkspace = { 'workspace-1': [page('https://example.com/b', 'page-2')] }
@@ -607,7 +607,7 @@ describe('loadBrowserGuestUrl', () => {
       browserPageId: 'page-2',
       loadInGuest: () => {}
     })
-    expect(browserGuestUrlProbeFenceCount()).toBe(1)
+    expect(browserGuestUrlProbeFenceCountForTests()).toBe(1)
   })
 
   it('does nothing when the page was closed while the probe ran', async () => {
@@ -630,50 +630,59 @@ describe('loadBrowserGuestUrl', () => {
 
 // Why: the guard only holds while every guest navigation keeps funnelling through this module.
 describe('browser pane guest navigation entry points', () => {
-  it('assigns webview.src only from modules that route through loadBrowserGuestUrl', () => {
-    const paneRoot = join(import.meta.dirname, '..')
-    const sources: string[] = []
-    const walk = (dir: string): void => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name)
-        // Extension side panels load their own panel URL, never a page the person navigated to.
-        if (entry.isDirectory() && entry.name !== 'extension-side-panel') {
-          walk(full)
-        } else if (
-          !entry.isDirectory() &&
-          /\.tsx?$/.test(entry.name) &&
-          !entry.name.includes('.test.')
-        ) {
-          sources.push(full)
-        }
-      }
-    }
-    walk(paneRoot)
+  const paneRoot = join(import.meta.dirname, '..')
+  const sources = readdirSync(paneRoot, { recursive: true, encoding: 'utf8' })
+    // Extension side panels load their own panel URL, never a page the person navigated to.
+    .filter((file) => !/(?:^|[\\/])extension-side-panel[\\/]|\.test\./.test(file))
+    .filter((file) => /\.tsx?$/.test(file))
+    .map((file) => ({ name: basename(file), text: readFileSync(join(paneRoot, file), 'utf8') }))
+  const namesMatching = (pattern: RegExp): string[] =>
+    sources
+      .filter(({ text }) => pattern.test(text))
+      .map(({ name }) => name)
+      .sort()
 
-    const assigners = sources.filter((file) =>
-      /\bwebview\.src\s*=/.test(readFileSync(file, 'utf8'))
-    )
-    expect(assigners.map((file) => basename(file)).sort()).toEqual([
+  it('assigns webview.src only where the editor was offered the address first', () => {
+    // Upstream's own two loaders; the wrapper beside each makes the offer.
+    const offeredBy: Record<string, string> = {
+      'browser-page-deferred-attach.ts': 'browser-page-initial-handoff.ts',
+      'browser-page-url-display.ts': 'retry-browser-page-load.ts'
+    }
+    const assigners = namesMatching(/\bwebview\.src\s*=/)
+    expect(assigners).toEqual([
       'browser-page-deferred-attach.ts',
+      'browser-page-url-display.ts',
       'navigate-browser-page-url.ts',
-      'retry-browser-page-load.ts',
+      'offer-synced-url-to-editor.ts',
       'use-browser-page-webview-url-sync.ts'
     ])
-    // A deferred attach starts only from the handoff step, with an address it routed through the loader.
-    const starters = sources.filter((file) =>
-      /\bstartBrowserPageDeferredAttach\(/.test(readFileSync(file, 'utf8'))
+    const offering = namesMatching(
+      /\b(?:offerBrowserUrlToEditor|offerSyncedUrlToEditor|loadBrowserGuestUrl)\(/
     )
-    expect(starters.map((file) => basename(file)).sort()).toEqual([
-      'browser-page-deferred-attach.ts',
-      'browser-page-initial-handoff.ts'
-    ])
-    const routedBy: Record<string, string> = {
-      'browser-page-deferred-attach.ts': 'browser-page-initial-handoff.ts'
-    }
     for (const file of assigners) {
-      const owner = routedBy[basename(file)]
-      const routed = owner ? sources.find((source) => basename(source) === owner) : file
-      expect(routed && readFileSync(routed, 'utf8')).toContain('loadBrowserGuestUrl')
+      expect(offering).toContain(offeredBy[file] ?? file)
     }
+  })
+
+  // A merge that takes upstream's import line back would skip the wrapper without an error.
+  it.each([
+    {
+      name: 'startBrowserPageDeferredAttach',
+      upstream: 'browser-page-deferred-attach',
+      wrapper: 'browser-page-initial-handoff.ts'
+    },
+    {
+      name: 'retryBrowserTabLoad',
+      upstream: 'browser-page-url-display',
+      wrapper: 'retry-browser-page-load.ts'
+    },
+    {
+      name: 'createBrowserPageWebviewNavigationHandlers',
+      upstream: 'browser-page-webview-navigation-handlers',
+      wrapper: 'browser-page-handoff-navigation-handlers.ts'
+    }
+  ])('reaches $name of $upstream only through $wrapper', ({ name, upstream, wrapper }) => {
+    const imports = new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from '[^']*/${upstream}'`)
+    expect(namesMatching(imports)).toEqual([wrapper])
   })
 })

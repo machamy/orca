@@ -86,7 +86,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   editorRemoteJsonSchemas?: boolean
   /** Persisted opt-out for browser spellcheck noise in rich Markdown editing surfaces. */
   richMarkdownSpellcheckEnabled?: boolean
-  // markdownDefaultViewMode is declared in ForkGlobalSettings, which adds the 'preview' mode.
+  /** View newly opened Markdown files start in (see markdown-default-view-mode.ts); absent = Preview. */
+  markdownDefaultViewMode?: 'source' | 'rich' | 'preview'
   /** Whether local markdown review note controls and the review panel are shown. */
   markdownReviewToolsEnabled: boolean
   /** Selection paste preserves the normal clipboard; defaults on for Linux/macOS, off for Windows. */

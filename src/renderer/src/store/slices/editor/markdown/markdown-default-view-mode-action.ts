@@ -3,9 +3,9 @@ import type { AppState } from '../../../types'
 import type { MarkdownViewMode } from '../types/open-file'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import {
-  normalizeForkMarkdownDefaultViewMode,
-  type ForkMarkdownDefaultViewMode
-} from '../../../../../../shared/fork-markdown-default-view-mode'
+  normalizeMarkdownDefaultViewMode,
+  type MarkdownDefaultViewMode
+} from '../../../../../../shared/editor/markdown/markdown-default-view-mode'
 
 type MarkdownDefaultViewModeState = Pick<AppState, 'openFiles' | 'markdownViewMode'> & {
   settings: Pick<GlobalSettings, 'markdownDefaultViewMode'> | null
@@ -17,11 +17,9 @@ type MarkdownDefaultViewModeState = Pick<AppState, 'openFiles' | 'markdownViewMo
  */
 export function markdownViewModesForNewDefault(
   state: MarkdownDefaultViewModeState,
-  nextDefault: ForkMarkdownDefaultViewMode
+  nextDefault: MarkdownDefaultViewMode
 ): Record<string, MarkdownViewMode> {
-  const previousDefault = normalizeForkMarkdownDefaultViewMode(
-    state.settings?.markdownDefaultViewMode
-  )
+  const previousDefault = normalizeMarkdownDefaultViewMode(state.settings?.markdownDefaultViewMode)
   const next = { ...state.markdownViewMode }
   if (previousDefault !== nextDefault) {
     for (const file of state.openFiles) {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadBrowserGuestUrl } from './load-browser-guest-url'
-import { createBrowserPageWebviewNavigationHandlers } from '../host-guest/lifecycle/browser-page-webview-navigation-handlers'
+import { createBrowserPageWebviewNavigationHandlers } from '../host-guest/lifecycle/browser-page-handoff-navigation-handlers'
 import { browserPageFixture } from './browser-page.test-fixture'
 import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 

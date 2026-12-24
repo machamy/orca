@@ -5,27 +5,16 @@ import type { KeybindingOverrides } from '../../../../../shared/keybindings/type
 import type { EditorToggleValue } from './EditorViewToggle'
 import { isSvgFilePath } from '../../../../../shared/file-preview/svg-document'
 import {
-  normalizeForkMarkdownDefaultViewMode,
-  type ForkMarkdownDefaultViewMode
-} from '../../../../../shared/fork-markdown-default-view-mode'
+  normalizeMarkdownDefaultViewMode,
+  type MarkdownDefaultViewMode
+} from '../../../../../shared/editor/markdown/markdown-default-view-mode'
 
 type MarkdownPreviewTarget = Pick<OpenFile, 'mode' | 'diffSource'> & {
   language: string
 }
 
-// Fork: 'preview' is back in the toggle. Upstream moved it to a separate tab (#849) but
-// kept the in-pane render path; reading a doc the rich editor refuses (HTML, generics
-// like `List<T>`, >50k chars) should not take a second tab.
-const MARKDOWN_EDIT_VIEW_MODES = [
-  'source',
-  'rich',
-  'preview'
-] as const satisfies readonly MarkdownViewMode[]
-const MARKDOWN_DIFF_VIEW_MODES = [
-  'source',
-  'rich',
-  'preview'
-] as const satisfies readonly MarkdownViewMode[]
+const MARKDOWN_EDIT_VIEW_MODES: readonly MarkdownViewMode[] = ['source', 'rich', 'preview']
+const MARKDOWN_DIFF_VIEW_MODES: readonly MarkdownViewMode[] = ['source', 'rich', 'preview']
 const MERMAID_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const SVG_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const CSV_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
@@ -93,14 +82,14 @@ export function getEditorViewLanguage(filePath: string, language: string): strin
 /** The view a tab shows before its own toggle is used; only Markdown edit tabs honor the user preference. */
 export function getDefaultMarkdownViewMode(
   target: MarkdownPreviewTarget,
-  markdownDefaultViewMode?: ForkMarkdownDefaultViewMode
+  markdownDefaultViewMode?: MarkdownDefaultViewMode
 ): MarkdownViewMode {
   if (target.language === 'markdown' && target.mode === 'diff') {
     return 'source'
   }
   // Why: Mermaid/SVG/CSV/notebook "rich" slots are viewers unrelated to how the user reads Markdown.
   if (target.language === 'markdown' && target.mode === 'edit') {
-    return normalizeForkMarkdownDefaultViewMode(markdownDefaultViewMode)
+    return normalizeMarkdownDefaultViewMode(markdownDefaultViewMode)
   }
   const modes = getMarkdownViewModes(target)
   return modes.includes('rich') ? 'rich' : 'source'

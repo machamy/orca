@@ -6,7 +6,7 @@ import {
   SOURCE_CONTROL_REVIEW_FILTER_PRESET,
   SourceControlFilterPreset
 } from './SourceControlFilterPreset'
-import { getSourceControlFileFilterState } from '../listing/file-filter'
+import { parseSourceControlExtensionFilter } from '../listing/file-filter-by-extension'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -56,7 +56,10 @@ describe('SourceControlFilterPreset', () => {
 
   it('sets a query the filter parses as extensions, not as a substring', () => {
     // The chip's whole point: `.cs` must not drag in `.cs.meta` and `.csproj`.
-    const state = getSourceControlFileFilterState(SOURCE_CONTROL_REVIEW_FILTER_PRESET)
-    expect(state.extensionSuffixes).toEqual(['.cs', '.json', '.md'])
+    expect(parseSourceControlExtensionFilter(SOURCE_CONTROL_REVIEW_FILTER_PRESET)).toEqual([
+      '.cs',
+      '.json',
+      '.md'
+    ])
   })
 })

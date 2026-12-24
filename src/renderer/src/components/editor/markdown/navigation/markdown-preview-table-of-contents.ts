@@ -2,7 +2,7 @@ import type { Element, Nodes } from 'hast'
 import type { Heading, Nodes as MarkdownNodes } from 'mdast'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
-import { MARKDOWN_REMARK_PLUGINS } from '../../markdown-preview/render-tree/markdown-preview-plugins'
+import { MARKDOWN_REMARK_PLUGINS } from '../../markdown-preview-github-plugins'
 import {
   isMarkdownRoot,
   normalizeMarkdownPreviewTree

@@ -3,9 +3,9 @@ import { getGeneralEditorSettingKeywords } from './general-editor-search'
 import type React from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
-  normalizeForkMarkdownDefaultViewMode,
-  type ForkMarkdownDefaultViewMode
-} from '../../../../../shared/fork-markdown-default-view-mode'
+  normalizeMarkdownDefaultViewMode,
+  type MarkdownDefaultViewMode
+} from '../../../../../shared/editor/markdown/markdown-default-view-mode'
 import { useTranslate } from '@/i18n/use-translate'
 import { Label } from '../../ui/label'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -43,9 +43,9 @@ export function MarkdownDefaultViewSetting({
         <Label>{title}</Label>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
-      <SettingsSegmentedControl<ForkMarkdownDefaultViewMode>
+      <SettingsSegmentedControl<MarkdownDefaultViewMode>
         ariaLabel={title}
-        value={normalizeForkMarkdownDefaultViewMode(settings.markdownDefaultViewMode)}
+        value={normalizeMarkdownDefaultViewMode(settings.markdownDefaultViewMode)}
         onChange={(mode) => setMarkdownDefaultViewMode(mode)}
         options={[
           {

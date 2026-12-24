@@ -10,15 +10,14 @@ import {
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import {
-  FORK_MARKDOWN_DEFAULT_VIEW_MODES,
-  normalizeForkMarkdownDefaultViewMode,
-  type ForkMarkdownDefaultViewMode
-} from '../../../../../shared/fork-markdown-default-view-mode'
+  normalizeMarkdownDefaultViewMode,
+  type MarkdownDefaultViewMode
+} from '../../../../../shared/editor/markdown/markdown-default-view-mode'
 import { appStoreActions } from '@/store/actions'
 
 type MarkdownDefaultViewContextMenuProps = {
   /** Switches the right-clicked tab through the normal toggle path (leaves Changes/plugin editors). */
-  onSelectView: (mode: ForkMarkdownDefaultViewMode) => void
+  onSelectView: (mode: MarkdownDefaultViewMode) => void
   children: React.ReactNode
 }
 
@@ -29,7 +28,7 @@ export function MarkdownDefaultViewContextMenu({
 }: MarkdownDefaultViewContextMenuProps): React.JSX.Element {
   const t = useTranslate()
   const defaultViewMode = useAppStoreKey('settings', (settings) =>
-    normalizeForkMarkdownDefaultViewMode(settings?.markdownDefaultViewMode)
+    normalizeMarkdownDefaultViewMode(settings?.markdownDefaultViewMode)
   )
   const setMarkdownDefaultViewMode = appStoreActions.setMarkdownDefaultViewMode
 
@@ -50,20 +49,23 @@ export function MarkdownDefaultViewContextMenu({
         <ContextMenuRadioGroup
           value={defaultViewMode}
           onValueChange={(value) => {
-            const mode = normalizeForkMarkdownDefaultViewMode(value)
+            const mode = normalizeMarkdownDefaultViewMode(value)
             setMarkdownDefaultViewMode(mode)
             onSelectView(mode)
           }}
         >
-          {FORK_MARKDOWN_DEFAULT_VIEW_MODES.map((mode) => (
-            <ContextMenuRadioItem key={mode} value={mode}>
-              {mode === 'preview'
-                ? t('auto.components.editor.EditorViewToggle.0d193dc03c', 'Preview')
-                : mode === 'source'
+          <ContextMenuRadioItem value="preview">
+            {t('auto.components.editor.EditorViewToggle.0d193dc03c', 'Preview')}
+          </ContextMenuRadioItem>
+          {(['rich', 'source'] as const satisfies readonly MarkdownDefaultViewMode[]).map(
+            (mode) => (
+              <ContextMenuRadioItem key={mode} value={mode}>
+                {mode === 'source'
                   ? t('auto.components.editor.EditorViewToggle.4d6ccb7ba6', 'Source')
                   : t('auto.components.editor.EditorViewToggle.aff15f94f5', 'Rich Editor')}
-            </ContextMenuRadioItem>
-          ))}
+              </ContextMenuRadioItem>
+            )
+          )}
         </ContextMenuRadioGroup>
       </ContextMenuContent>
     </ContextMenu>

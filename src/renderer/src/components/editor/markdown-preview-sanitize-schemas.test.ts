@@ -1,12 +1,28 @@
 import type { Nodes, Root } from 'hast'
 import { describe, expect, it } from 'vitest'
 import rehypeRaw from 'rehype-raw'
-import rehypeSanitize from 'rehype-sanitize'
+import rehypeSanitize, { type Options as SanitizeSchema } from 'rehype-sanitize'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
-import { markdownGithubSanitizeSchema } from './markdown-preview-github-html'
-import { markdownPreviewSanitizeSchema } from './markdown-preview/render-tree/markdown-preview-plugins'
+import {
+  githubRehypePlugins,
+  type MarkdownPreviewHtmlMode
+} from './markdown-preview-github-plugins'
+import { MARKDOWN_REHYPE_NORMALIZATION_PLUGINS } from './markdown-preview/render-tree/markdown-preview-plugins'
+
+/** The schema the preview really sanitizes with, read back out of the plugin list. */
+function schemaFor(htmlMode: MarkdownPreviewHtmlMode): SanitizeSchema {
+  for (const plugin of githubRehypePlugins(MARKDOWN_REHYPE_NORMALIZATION_PLUGINS, htmlMode)) {
+    if (Array.isArray(plugin) && plugin[0] === rehypeSanitize) {
+      return plugin[1]
+    }
+  }
+  throw new Error('The preview no longer runs rehype-sanitize')
+}
+
+const markdownPreviewSanitizeSchema = schemaFor('default')
+const markdownGithubSanitizeSchema = schemaFor('github')
 
 /** The real pipeline, so these assert what the preview actually renders. */
 function sanitize(markdown: string, schema: object): Root {
@@ -56,6 +72,18 @@ function text(tree: Root): string {
   })
   return out
 }
+
+describe('default schema', () => {
+  it('lets one div keep a language class next to an alert class', () => {
+    const markdown = '<div class="language-ts markdown-alert markdown-alert-note other">x</div>'
+
+    expect(propsOf(sanitize(markdown, markdownPreviewSanitizeSchema), 'div').className).toEqual([
+      'language-ts',
+      'markdown-alert',
+      'markdown-alert-note'
+    ])
+  })
+})
 
 describe('GitHub-flavored schema', () => {
   it('renders the tags the default schema drops', () => {

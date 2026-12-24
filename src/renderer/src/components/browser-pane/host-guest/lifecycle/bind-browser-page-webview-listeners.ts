@@ -8,7 +8,6 @@ import { publishNativeChatVisualGuestTheme } from '@/components/native-chat/medi
 import { normalizeBrowserGuestSrc } from '../../../../../../shared/browser/extensions/browser-extension-url'
 import '../../../../../../shared/orca-profiles/constants'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
-import { startInitialBrowserPageAttach } from './browser-page-initial-handoff'
 import { parkBrowserPageViewport } from '../viewport/browser-page-viewport'
 import { subscribeBrowserSystemResume } from '../recovery/browser-system-resume'
 import {
@@ -22,10 +21,11 @@ import { createBrowserPageWebviewGuestSession } from './browser-page-webview-gue
 import {
   bindBrowserPageDeferredAttachHandlers,
   failedBrowserPageAttachments,
-  resumeMountedBrowserPageAttach
-} from './browser-page-deferred-attach'
+  resumeMountedBrowserPageAttach,
+  startBrowserPageDeferredAttach
+} from './browser-page-initial-handoff'
 import { createBrowserPageWebviewLoadingHandlers } from './browser-page-webview-loading-handlers'
-import { createBrowserPageWebviewNavigationHandlers } from './browser-page-webview-navigation-handlers'
+import { createBrowserPageWebviewNavigationHandlers } from './browser-page-handoff-navigation-handlers'
 
 export function bindBrowserPageWebviewListeners({
   container,
@@ -252,7 +252,8 @@ export function bindBrowserPageWebviewListeners({
     const initialUrl =
       normalizeBrowserGuestSrc(initialBrowserUrlRef.current) ?? ORCA_BROWSER_BLANK_URL
     const requestedUrl = retry && failure.requestedUrl === initialUrl ? initialUrl : undefined
-    startInitialBrowserPageAttach(worktreeId, {
+    lastKnownWebviewUrlRef.current = initialUrl
+    startBrowserPageDeferredAttach({
       webview,
       browserTabId,
       initialUrl,

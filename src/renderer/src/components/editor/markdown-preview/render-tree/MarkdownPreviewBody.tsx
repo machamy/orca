@@ -1,13 +1,8 @@
 import { memo, useSyncExternalStore } from 'react'
 import 'katex/dist/katex.min.css'
 import '@/assets/markdown-preview.css'
-import '@/assets/markdown-preview-github.css'
-import Markdown, { type Components } from 'react-markdown'
+import Markdown, { type Components } from '../../GithubPreviewMarkdown'
 import { MARKDOWN_REMARK_PLUGINS, MARKDOWN_REHYPE_PLUGINS } from './markdown-preview-plugins'
-import {
-  MARKDOWN_GITHUB_REHYPE_PLUGINS,
-  type MarkdownPreviewHtmlMode
-} from '../../markdown-preview-github-html'
 import { markdownPreviewUrlTransform } from '../links/markdown-preview-url-transform'
 import {
   isPierreHighlightsReady,
@@ -15,10 +10,7 @@ import {
 } from '@/lib/syntax-highlighting/pierre-highlights-loader'
 
 // Why: React Compiler memoizes <Markdown> on props; swapping plugin ref invalidates it on ready.
-const REHYPE_PLUGINS_BY_HTML_MODE = {
-  default: { pending: MARKDOWN_REHYPE_PLUGINS, ready: [...MARKDOWN_REHYPE_PLUGINS] },
-  github: { pending: MARKDOWN_GITHUB_REHYPE_PLUGINS, ready: [...MARKDOWN_GITHUB_REHYPE_PLUGINS] }
-} satisfies Record<MarkdownPreviewHtmlMode, unknown>
+const READY_MARKDOWN_REHYPE_PLUGINS = [...MARKDOWN_REHYPE_PLUGINS]
 const NOOP_SUBSCRIBE = (): (() => void) => () => {}
 const ALWAYS_READY = (): boolean => true
 // Conservative pre-scan: matches fenced blocks with an info string or raw HTML <pre>.
@@ -27,13 +19,10 @@ const MAY_HAVE_HIGHLIGHTABLE_CODE = /(?:`{3}|~{3})[ \t]*[^\s`~]|<pre\b/i
 // Why: find-state renders must not rebuild the full remark/rehype pipeline.
 export const MarkdownPreviewBody = memo(function MarkdownPreviewBody({
   content,
-  components,
-  htmlMode = 'default'
+  components
 }: {
   content: string
   components: Components
-  /** Fork: 'github' widens the sanitizer to the HTML GitHub renders. */
-  htmlMode?: MarkdownPreviewHtmlMode
 }) {
   const waitForHighlights = !isPierreHighlightsReady() && MAY_HAVE_HIGHLIGHTABLE_CODE.test(content)
   const highlightsReady = useSyncExternalStore(
@@ -41,13 +30,12 @@ export const MarkdownPreviewBody = memo(function MarkdownPreviewBody({
     waitForHighlights ? isPierreHighlightsReady : ALWAYS_READY,
     waitForHighlights ? isPierreHighlightsReady : ALWAYS_READY
   )
-  const plugins = REHYPE_PLUGINS_BY_HTML_MODE[htmlMode]
   return (
     <Markdown
       components={components}
       urlTransform={markdownPreviewUrlTransform}
       remarkPlugins={MARKDOWN_REMARK_PLUGINS}
-      rehypePlugins={highlightsReady ? plugins.ready : plugins.pending}
+      rehypePlugins={highlightsReady ? READY_MARKDOWN_REHYPE_PLUGINS : MARKDOWN_REHYPE_PLUGINS}
     >
       {content}
     </Markdown>

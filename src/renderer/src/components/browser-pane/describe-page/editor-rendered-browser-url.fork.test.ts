@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   getEditorRenderedPathFromBrowserUrl,
   isBrowserMarkdownEditorHandoffEnabled
-} from './browser-page-url-display'
+} from './editor-rendered-browser-url'
 
 describe('browser file URL editor handoff', () => {
   it('extracts editor-rendered paths only from notebook and markdown file URLs', () => {

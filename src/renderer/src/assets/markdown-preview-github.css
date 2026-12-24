@@ -375,3 +375,13 @@
   cursor: col-resize;
   user-select: none;
 }
+
+/* Reserve the note rail only where a note or composer lives; otherwise every block wraps at ~60% width. */
+.markdown-annotation-block:not(.has-review-notes):not(
+    :has(> .markdown-annotation-controls .markdown-annotation-composer)
+  ),
+.markdown-annotation-list-block:not(.has-review-notes):not(
+    :has(> .markdown-annotation-controls .markdown-annotation-composer)
+  ) {
+  grid-template-columns: minmax(0, 1fr) 0;
+}

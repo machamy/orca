@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { MarkdownPreviewGithubHtmlContext } from './GithubPreviewMarkdown'
 import { MarkdownPreviewBody } from './markdown-preview/render-tree/MarkdownPreviewBody'
 import { parseMarkdownPreviewDocument } from './markdown-preview/document-worker/markdown-preview-document-tree'
 
 // Fork contract: the preview renders a .md file the way GitHub's file view does.
 const render = (content: string): string =>
   renderToStaticMarkup(<MarkdownPreviewBody content={content} components={{}} />)
+const GITHUB_HTML = { htmlMode: 'github', offer: null } as const
 
 describe('MarkdownPreviewBody GitHub parity', () => {
   it('joins soft line breaks like a GitHub file view, not a comment', () => {
@@ -65,7 +67,9 @@ describe('MarkdownPreviewBody GitHub parity', () => {
     expect(render(markdown)).not.toContain('<center>')
     expect(
       renderToStaticMarkup(
-        <MarkdownPreviewBody content={markdown} components={{}} htmlMode="github" />
+        <MarkdownPreviewGithubHtmlContext value={GITHUB_HTML}>
+          <MarkdownPreviewBody content={markdown} components={{}} />
+        </MarkdownPreviewGithubHtmlContext>
       )
     ).toContain('<center>middle</center>')
   })

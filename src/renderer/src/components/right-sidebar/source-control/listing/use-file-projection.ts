@@ -7,7 +7,7 @@ import {
   filterSourceControlPathEntries,
   getSourceControlFileFilterState,
   type SourceControlFileFilterState
-} from './file-filter'
+} from './file-filter-by-extension'
 import {
   applyGitStatusEntryAreasToSourceControlTree,
   buildGitStatusSourceControlTree,

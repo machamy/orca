@@ -217,8 +217,6 @@ export function openFileInBrowserTab(
     hash?: string
     linkContext?: BrowserLinkOpenContext
     onLinkOutcome?: (outcome: BrowserOpenOutcome) => void
-    /** Fork: the editor-handoff fallback opens the browser tab itself. */
-    skipEditorHandoff?: boolean
   }
 ): WorkspaceFilePreviewPlan {
   const state = useAppStore.getState()
@@ -235,8 +233,7 @@ export function openFileInBrowserTab(
     params.onLinkOutcome?.({ status: 'unsupported' })
     return plan
   }
-  const reopen = () => openFileInBrowserTab({ ...params, skipEditorHandoff: true })
-  if (handFilePreviewToEditor(plan, params, state.settings, reopen)) {
+  if (handFilePreviewToEditor(plan, params, state.settings, openFileInBrowserTab)) {
     return plan
   }
   if (params.linkContext) {

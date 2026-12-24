@@ -2,7 +2,7 @@ import { detectLanguage } from '../../../../../shared/editor-language/editor-lan
 import { canPreviewLanguage } from '@/lib/browser/documents/file-preview'
 import type { useAppStore } from '@/store/index'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
-import type { ForkMarkdownDefaultViewMode } from '../../../../../shared/fork-markdown-default-view-mode'
+import type { MarkdownDefaultViewMode } from '../../../../../shared/editor/markdown/markdown-default-view-mode'
 import {
   canOpenMarkdownPreview,
   getDefaultMarkdownViewMode,
@@ -40,7 +40,7 @@ type EditorPanelRenderModelParams = {
   gitStatusEntries: StoreState['gitStatusByWorktree'][string] | undefined
   gitBranchEntries: StoreState['gitBranchChangesByWorktree'][string] | undefined
   markdownViewMode: StoreState['markdownViewMode']
-  markdownDefaultViewMode?: ForkMarkdownDefaultViewMode
+  markdownDefaultViewMode?: MarkdownDefaultViewMode
   markdownRichModeSizeOverridden: boolean
   isChangesMode: boolean
   hasGitBaseline: boolean

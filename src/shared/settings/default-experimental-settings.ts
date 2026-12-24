@@ -1,7 +1,8 @@
-import { DEFAULT_AGENT_MODEL_BADGE } from '../agent-model-badge-settings'
+import { FORK_DEFAULT_SETTINGS } from '../fork-default-settings'
 import type { GlobalSettings } from './global-settings-types'
 
 export const DEFAULT_EXPERIMENTAL_SETTINGS = {
+  ...FORK_DEFAULT_SETTINGS,
   // Why: off keeps the cosmetic overlay unmounted for users who never opt in.
   experimentalPet: false,
   experimentalActivity: false,
@@ -21,8 +22,5 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   experimentalWslHostsDefaultedOn: true,
   wslDriveLegacyGitRepoIds: [],
   experimentalOrchestrationPanel: false,
-  experimentalSlackQuestionCards: false,
-  // Fork
-  browserMarkdownEditorHandoff: true,
-  agentModelBadge: { ...DEFAULT_AGENT_MODEL_BADGE }
+  experimentalSlackQuestionCards: false
 } satisfies Partial<GlobalSettings>

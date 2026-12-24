@@ -1,17 +1,27 @@
-import { loadBrowserGuestUrl } from '../../navigate/load-browser-guest-url'
-import { startBrowserPageDeferredAttach } from './browser-page-deferred-attach'
+import { useAppStore } from '@/store'
+import { findBrowserPage, loadBrowserGuestUrl } from '../../navigate/load-browser-guest-url'
+import { startBrowserPageDeferredAttach as attachGuest } from './browser-page-deferred-attach'
 
-type DeferredAttach = Parameters<typeof startBrowserPageDeferredAttach>[0]
+export {
+  bindBrowserPageDeferredAttachHandlers,
+  failedBrowserPageAttachments,
+  resumeMountedBrowserPageAttach
+} from './browser-page-deferred-attach'
 
-/** Fork: a markdown or notebook address opens in the editor instead of attaching the guest to it. */
-export function startInitialBrowserPageAttach(worktreeId: string, attach: DeferredAttach): void {
+/** A markdown or notebook address opens in the editor instead of attaching the guest to it. */
+export function startBrowserPageDeferredAttach(attach: Parameters<typeof attachGuest>[0]): void {
+  const page = findBrowserPage(useAppStore.getState(), attach.browserTabId)
+  if (!page) {
+    attachGuest(attach)
+    return
+  }
   loadBrowserGuestUrl({
     url: attach.initialUrl,
-    worktreeId,
-    browserPageId: attach.browserTabId,
+    worktreeId: page.worktreeId,
+    browserPageId: page.id,
     loadInGuest: (targetUrl) => {
       attach.lastKnownWebviewUrlRef.current = targetUrl
-      startBrowserPageDeferredAttach({
+      attachGuest({
         ...attach,
         initialUrl: targetUrl,
         requestedUrl: targetUrl === attach.initialUrl ? attach.requestedUrl : undefined

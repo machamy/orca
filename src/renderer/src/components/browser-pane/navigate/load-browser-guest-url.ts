@@ -12,13 +12,14 @@ import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { requireRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-runtime-target'
 import { normalizeBrowserNavigationUrl } from '../../../../../shared/browser/navigation/browser-url'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import { getBrowserPageRuntimeEnvironmentId } from '../../../../../shared/browser/browser-page-runtime-owner'
 import {
   getEditorRenderedPathFromBrowserUrl,
   isBrowserMarkdownEditorHandoffEnabled
-} from '../describe-page/browser-page-url-display'
+} from '../describe-page/editor-rendered-browser-url'
 
 export type LoadBrowserGuestUrlArgs = {
   url: string
@@ -45,7 +46,7 @@ export function invalidateBrowserGuestUrlProbe(browserPageId: string): void {
 }
 
 /** Test seam: the fence registry must stay bounded by the live pages. */
-export function browserGuestUrlProbeFenceCount(): number {
+export function browserGuestUrlProbeFenceCountForTests(): number {
   return requestSequenceByPage.size
 }
 
@@ -74,10 +75,10 @@ function pruneClosedPageFences(store: AppStoreState, keepPageId: string): void {
   }
 }
 
-function findBrowserPage(
+export function findBrowserPage(
   store: AppStoreState,
   browserPageId: string
-): { id: string; url: string; browserRuntimeEnvironmentId?: string | null } | undefined {
+): BrowserPage | undefined {
   return Object.values(store.browserPagesByWorkspace ?? {})
     .flat()
     .find((entry) => entry.id === browserPageId)
@@ -96,15 +97,18 @@ function getWorkspaceRootPath(store: AppStoreState, worktreeId: string): string 
   return store.allWorktrees().find((worktree) => worktree.id === worktreeId)?.path ?? null
 }
 
-// Why: the single gate in front of every `webview.src` assignment — new-tab load, address bar, store
-// URL sync and retry all pass through here, so no entry point can leak a document Chromium would
-// paint as raw source.
-export function loadBrowserGuestUrl({
-  url,
-  worktreeId,
-  browserPageId,
-  loadInGuest
-}: LoadBrowserGuestUrlArgs): void {
+/**
+ * The single gate in front of every `webview.src` assignment: new-tab load, address bar, store URL
+ * sync and retry all ask here first, so no entry point can leak a document Chromium would paint as
+ * raw source. True when the editor may take the document; `loadInGuest` then runs later, with the
+ * URL the editor declined or with the blank page the tab is parked on.
+ */
+export function offerBrowserUrlToEditor(
+  url: string,
+  worktreeId: string,
+  browserPageId: string,
+  loadInGuest: (url: string) => void
+): boolean {
   // Every call supersedes the page's in-flight probe, sync loads included.
   const storeAtLoad = useAppStore.getState()
   pruneClosedPageFences(storeAtLoad, browserPageId)
@@ -115,8 +119,7 @@ export function loadBrowserGuestUrl({
     markdownHandoff: isBrowserMarkdownEditorHandoffEnabled(storeAtLoad.settings)
   })
   if (!editorRenderedPath) {
-    loadInGuest(url)
-    return
+    return false
   }
 
   void (async () => {
@@ -172,6 +175,18 @@ export function loadBrowserGuestUrl({
     commitHandoff()
     parkHandedOffBrowserPage(browserPageId, url, loadInGuest)
   })()
+  return true
+}
+
+export function loadBrowserGuestUrl({
+  url,
+  worktreeId,
+  browserPageId,
+  loadInGuest
+}: LoadBrowserGuestUrlArgs): void {
+  if (!offerBrowserUrlToEditor(url, worktreeId, browserPageId, loadInGuest)) {
+    loadInGuest(url)
+  }
 }
 
 /**

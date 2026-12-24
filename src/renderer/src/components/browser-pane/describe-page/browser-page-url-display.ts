@@ -1,15 +1,17 @@
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { issueBrowserGuestNavigation } from '../host-guest/metadata/browser-guest-metadata-cache'
+import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import '../../../../../shared/orca-profiles/constants'
 import {
+  normalizeBrowserNavigationUrl,
   normalizeExternalBrowserUrl,
   redactKagiSessionToken,
   resolveRemoteFailureExternalUrl
 } from '../../../../../shared/browser/navigation/browser-url'
-import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { isBlankBrowserUrl } from '@/lib/browser/palette/browser-palette-search'
 import { forwardedUrlForRemoteUrl } from '@/lib/workspace-ports/workspace-port-urls'
 import type { PortForwardEntry } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import { browserFileUrlToAbsolutePath } from './browser-artifact-upload'
+import type { BrowserTabPageState } from './browser-page-types'
 
 /** A blank tab shows an empty bar, so typing never merges into placeholder text. */
 export function toDisplayUrl(url: string): string {
@@ -22,30 +24,9 @@ export function isChromiumErrorPage(url: string): boolean {
   return url.startsWith('chrome-error://')
 }
 
-// Why: Chromium shows these file:// documents as raw source; the editor has a rendered view for each.
-const EDITOR_RENDERED_LANGUAGES = new Set(['notebook', 'markdown'])
-
-// Why: off restores upstream's raw browser rendering for MARKDOWN only —
-// notebooks handed off before the fork's markdown generalization and keep doing so.
-export function isBrowserMarkdownEditorHandoffEnabled(
-  settings: Pick<GlobalSettings, 'browserMarkdownEditorHandoff'> | null | undefined
-): boolean {
-  return settings?.browserMarkdownEditorHandoff !== false
-}
-
-export function getEditorRenderedPathFromBrowserUrl(
-  url: string,
-  options?: { markdownHandoff?: boolean }
-): string | null {
+export function getNotebookPathFromBrowserUrl(url: string): string | null {
   const filePath = browserFileUrlToAbsolutePath(url)
-  if (!filePath) {
-    return null
-  }
-  const language = detectLanguage(filePath)
-  if (!EDITOR_RENDERED_LANGUAGES.has(language)) {
-    return null
-  }
-  return language === 'markdown' && options?.markdownHandoff === false ? null : filePath
+  return filePath?.toLowerCase().endsWith('.ipynb') ? filePath : null
 }
 
 export function getOpenableExternalUrl(currentUrl: string): string | null {
@@ -88,4 +69,30 @@ export function createBrowserPageExternalOpeners(
     return resolved ? () => openExternalUrl(resolved) : null
   }
   return { sshRoutedExternalUrl, resolveOpenExternal }
+}
+
+export function retryBrowserTabLoad(
+  webview: Electron.WebviewTag | null,
+  browserTab: BrowserPageState,
+  onUpdatePageState: (tabId: string, updates: BrowserTabPageState) => void
+): void {
+  if (!webview) {
+    return
+  }
+
+  const retryUrl = normalizeBrowserNavigationUrl(
+    browserTab.loadError?.validatedUrl ?? browserTab.url
+  )
+  if (!retryUrl) {
+    return
+  }
+
+  // Why: after chrome-error://, reload() only refreshes the error page — force navigation back to the attempted URL; keep the failure visible until success.
+  onUpdatePageState(browserTab.id, {
+    loading: true,
+    title: retryUrl
+  })
+  issueBrowserGuestNavigation(webview, () => {
+    webview.src = retryUrl
+  })
 }

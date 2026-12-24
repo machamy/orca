@@ -1,7 +1,7 @@
 import type { Options as ReactMarkdownOptions } from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import rehypeRaw from 'rehype-raw'
-import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from 'rehype-sanitize'
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly'
 import remarkFrontmatter from 'remark-frontmatter'
@@ -11,10 +11,9 @@ import type { Root } from 'hast'
 import { visitParents } from 'unist-util-visit-parents'
 import { remarkMarkdownDocLinks } from '../../markdown/documents/markdown-doc-links'
 import { MARKDOWN_FRONT_MATTER_FORMATS } from '../../markdown/source-scanning/markdown-frontmatter'
-// Fork: alerts render as GitHub's own `markdown-alert` markup (remarkGithubAlerts), not
-// upstream's blockquote callouts; the attribute stays allowed so other renderers sanitize alike.
 import { GITHUB_CALLOUT_SANITIZE_ATTRIBUTE } from '../../../../../../shared/github/markdown/github-callouts'
-import { remarkGithubAlerts } from '../../markdown-github-alerts'
+import { remarkGitHubCallouts } from '../../../../../../shared/markdown/remark-github-callouts'
+import { remarkLineBreaks } from '../../../../../../shared/markdown/remark-line-breaks'
 import { remarkSkipImpossibleGfm } from '../../../../../../shared/markdown/remark-gfm-probes'
 import { remarkGfmTagFilter } from '../../../../../../shared/markdown/remark-gfm-tag-filter'
 import { remarkAutolinkLiteralProseBoundary } from '@/lib/markdown/remark-autolink-literal-prose-boundary'
@@ -109,8 +108,7 @@ function rehypeNamedAnchorIds() {
 // Authored ids are prefixed by the sanitizer; heading slugs are not.
 export const MARKDOWN_PREVIEW_HTML_ID_PREFIX = 'user-content-'
 
-// Fork: exported so the GitHub HTML view extends the same schema.
-export const markdownPreviewSanitizeSchema: SanitizeSchema = {
+const markdownPreviewSanitizeSchema = {
   ...defaultSchema,
   clobberPrefix: MARKDOWN_PREVIEW_HTML_ID_PREFIX,
   tagNames: [...(defaultSchema.tagNames ?? []), 'details', 'summary', 'kbd', 'sub', 'sup', 'ins'],
@@ -133,17 +131,7 @@ export const markdownPreviewSanitizeSchema: SanitizeSchema = {
       ...(defaultSchema.attributes?.code ?? []),
       ['className', /^language-[\w-]+$/, 'math-inline', 'math-display']
     ],
-    div: [
-      ...(defaultSchema.attributes?.div ?? []),
-      // Fork: `markdown-alert*` is what remarkGithubAlerts emits for `> [!NOTE]` blocks.
-      [
-        'className',
-        /^language-[\w-]+$/,
-        /^markdown-alert(?:-(?:note|tip|important|warning|caution))?$/
-      ],
-      'align'
-    ],
-    p: [...(defaultSchema.attributes?.p ?? []), ['className', 'markdown-alert-title']],
+    div: [...(defaultSchema.attributes?.div ?? []), ['className', /^language-[\w-]+$/], 'align'],
     details: [
       ...(defaultSchema.attributes?.details ?? []),
       'open',
@@ -165,22 +153,21 @@ export const markdownPreviewSanitizeSchema: SanitizeSchema = {
   }
 }
 
-export type MarkdownPluginList = NonNullable<ReactMarkdownOptions['remarkPlugins']>
-// Fork: no remark-breaks. A GitHub file view joins soft line breaks (only comments keep
-// them), so hard-wrapped docs must reflow here to read like GitHub.
+type MarkdownPluginList = NonNullable<ReactMarkdownOptions['remarkPlugins']>
 export const MARKDOWN_REMARK_PLUGINS: MarkdownPluginList = [
   remarkGfm,
   remarkSkipImpossibleGfm,
   remarkAutolinkLiteralProseBoundary,
   remarkCjkFriendly,
+  remarkGitHubCallouts,
+  remarkLineBreaks,
   remarkGfmTagFilter,
   [remarkFrontmatter, MARKDOWN_FRONT_MATTER_FORMATS],
   // Single dollars follow chat's rule so prices stay prose; remark-math keeps `$$`.
   [remarkMath, { singleDollarTextMath: false }],
   remarkSingleDollarMath,
   remarkLocalFileLinks,
-  remarkMarkdownDocLinks,
-  remarkGithubAlerts
+  remarkMarkdownDocLinks
 ]
 export const MARKDOWN_REHYPE_NORMALIZATION_PLUGINS: MarkdownPluginList = [
   rehypeNamedAnchorIds,

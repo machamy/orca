@@ -16,7 +16,7 @@ import {
   MARKDOWN_REMARK_PLUGINS,
   MARKDOWN_REHYPE_NORMALIZATION_PLUGINS,
   MARKDOWN_REHYPE_EXPANSION_PLUGINS
-} from '../render-tree/markdown-preview-plugins'
+} from '../../markdown-preview-github-plugins'
 import {
   MARKDOWN_PREVIEW_DOCUMENT_MAX_NODES,
   MARKDOWN_PREVIEW_BLOCK_MAX_NODES,

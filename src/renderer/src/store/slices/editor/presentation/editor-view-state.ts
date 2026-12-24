@@ -1,7 +1,7 @@
 import type { EditorGet, EditorSet } from '../types/editor-set-get'
 
 import type { EditorViewMode, MarkdownViewMode } from '../types/open-file'
-import type { ForkMarkdownDefaultViewMode } from '../../../../../../shared/fork-markdown-default-view-mode'
+import type { MarkdownDefaultViewMode } from '../../../../../../shared/editor/markdown/markdown-default-view-mode'
 import { markdownViewModesForNewDefault } from '../markdown/markdown-default-view-mode-action'
 import { clampMarkdownTocPanelWidth } from '../../../../../../shared/editor/markdown/markdown-toc-panel-width'
 import {
@@ -12,7 +12,7 @@ import {
 export type EditorViewState = {
   markdownViewMode: Record<string, MarkdownViewMode>
   setMarkdownViewMode: (fileId: string, mode: MarkdownViewMode) => void
-  setMarkdownDefaultViewMode: (mode: ForkMarkdownDefaultViewMode) => void
+  setMarkdownDefaultViewMode: (mode: MarkdownDefaultViewMode) => void
   markdownRichModeSizeOverride: Record<string, boolean>
   setMarkdownRichModeSizeOverride: (fileId: string, enabled: boolean) => void
   editorViewMode: Record<string, EditorViewMode>

@@ -15,7 +15,7 @@ import {
   applyBrowserPageViewportLayout,
   syncBrowserPageChromeInset
 } from '../host-guest/viewport/browser-page-viewport'
-import { loadBrowserGuestUrl } from './load-browser-guest-url'
+import { offerSyncedUrlToEditor } from './offer-synced-url-to-editor'
 
 export function useBrowserPageWebviewUrlSync({
   browserTabId,
@@ -94,27 +94,26 @@ export function useBrowserPageWebviewUrlSync({
       redactKagiSessionToken(webview.src) !== normalizedUrl &&
       declaredSrc !== normalizedUrl
     ) {
-      const loadInGuest = (targetUrl: string): void => {
-        lastKnownWebviewUrlRef.current = targetUrl
-        issueBrowserGuestNavigation(webview, () => {
-          webview.src = targetUrl
+      if (
+        offerSyncedUrlToEditor(normalizedUrl, page, {
+          webview,
+          lastKnownWebviewUrlRef,
+          keepAddressBarFocusRef,
+          addressBarInputRef,
+          focusWebviewNow
         })
-        if (targetUrl !== ORCA_BROWSER_BLANK_URL) {
-          keepAddressBarFocusRef.current = false
-          if (document.activeElement === addressBarInputRef.current) {
-            focusWebviewNow()
-          }
-        }
+      ) {
+        return
       }
-      if (page.worktreeId) {
-        loadBrowserGuestUrl({
-          url: normalizedUrl,
-          worktreeId: page.worktreeId,
-          browserPageId: browserTabId,
-          loadInGuest
-        })
-      } else {
-        loadInGuest(normalizedUrl)
+      lastKnownWebviewUrlRef.current = normalizedUrl
+      issueBrowserGuestNavigation(webview, () => {
+        webview.src = normalizedUrl
+      })
+      if (normalizedUrl !== ORCA_BROWSER_BLANK_URL) {
+        keepAddressBarFocusRef.current = false
+        if (document.activeElement === addressBarInputRef.current) {
+          focusWebviewNow()
+        }
       }
     }
   }, [

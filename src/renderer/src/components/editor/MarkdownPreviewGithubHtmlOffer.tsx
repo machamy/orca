@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { MarkdownPreviewHtmlMode } from './markdown-preview-github-html'
+import type { MarkdownPreviewHtmlMode } from './markdown-preview-github-plugins'
 
 /**
  * Fork: the default preview sanitizes raw HTML down to a small whitelist, so a README

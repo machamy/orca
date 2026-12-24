@@ -3,8 +3,7 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
-import { getAgentModelBadgeSearchEntry } from './agent-model-badge-search-entry'
-import { getBrowserMarkdownHandoffSearchEntry } from './browser-markdown-handoff-search-entry'
+import { getForkExperimentalSearchEntries } from './fork-experimental-search-entries'
 import { getActivityCenterSearchEntry } from '../../activity/settings/activity-center-search-entry'
 import { getEphemeralVmsSearchEntry } from '../virtual-machines/recipes/ephemeral-vms-search'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -174,8 +173,7 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
           )
         ]
       },
-      browserMarkdownHandoff: getBrowserMarkdownHandoffSearchEntry(),
-      agentModelBadge: getAgentModelBadgeSearchEntry(),
+      ...getForkExperimentalSearchEntries(),
       activityCenter: getActivityCenterSearchEntry(),
       ephemeralVms: getEphemeralVmsSearchEntry(),
       bunAotRuntime: {
