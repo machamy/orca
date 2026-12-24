@@ -25,20 +25,21 @@ const PANE_A = 'tab-a:11111111-1111-4111-8111-111111111111'
 const PANE_B = 'tab-b:22222222-2222-4222-8222-222222222222'
 
 function resumePane(cacheKey: string, conversation: string): Promise<string | null> {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the gate reads only these fields of the pane.
   const session = {
     cacheKey,
     disposed: false,
     runtimeEnvironmentId: null,
     deps: { tabId: cacheKey.split(':')[0], worktreeId: 'r1::/wt' },
     getSleepingRecordForPane: () => null
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- The gate reads only these fields.
   } as unknown as ConnectPanePtySession
-  bindDeferredColdRestoreAndSnapshot(session)
-  return session.spawnColdRestoreAgentResume({
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the gate reads only the agent and its conversation.
+  const startup = {
     agent: 'claude',
     resumeProviderSession: { key: 'session_id', id: conversation }
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- As above.
-  } as unknown as ColdRestoreAgentResumeStartup)
+  } as unknown as ColdRestoreAgentResumeStartup
+  bindDeferredColdRestoreAndSnapshot(session)
+  return session.spawnColdRestoreAgentResume(startup)
 }
 
 function mainAnswers(cacheKey: string, ptyId: string, outcome: 'restored' | null): void {

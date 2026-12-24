@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UnityRepo } from '../../shared/unity-repo-settings'
 import type { WorktreeMeta } from '../../shared/worktree/meta-types'
 import { AgentHookServer } from '../agent-hooks/server/agent-hook-server'
@@ -56,7 +56,10 @@ const created: RuntimeWorktreeLifecycleEvent = {
   branch: 'feature-b'
 }
 
+const NOW = 1_700_000_000_000
+
 beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   vi.clearAllMocks()
   seed.mockResolvedValue(undefined)
   readUnityEditorVersion.mockResolvedValue('6000.1.1f1')
@@ -66,6 +69,8 @@ beforeEach(() => {
     { path: '/wt/game/feature-b' }
   ])
 })
+
+afterEach(() => vi.useRealTimers())
 
 describe('autoSeedUnityAfterLocalWorktreeCreate', () => {
   it('hands the seeder the repo choice, the tint, and sibling labels without the default checkout', () => {
@@ -105,7 +110,7 @@ describe('worktrees created through the shared runtime', () => {
   async function announce(
     event: RuntimeWorktreeLifecycleEvent,
     row: UnityRepo | undefined,
-    createdAt = Date.now()
+    createdAt = NOW
   ): Promise<OrcaRuntimeService> {
     const { runtime } = createSharedOrcaRuntime({
       store: partialRuntimeStore({
@@ -150,7 +155,7 @@ describe('worktrees created through the shared runtime', () => {
   ] satisfies [string, RuntimeWorktreeLifecycleEvent, UnityRepo | undefined, number][])(
     'leaves %s alone',
     async (_name, event, row, age) => {
-      await announce(event, row, Date.now() - age)
+      await announce(event, row, NOW - age)
       expect(seed).not.toHaveBeenCalled()
       expect(listWorktreeGraph).not.toHaveBeenCalled()
     }
@@ -168,7 +173,7 @@ describe('worktrees created through the shared runtime', () => {
     seed.mockImplementation(async () => order.push('seed'))
     const store = partialRuntimeStore({
       getRepo: () => repo,
-      getWorktreeMeta: () => ({ ...META, createdAt: Date.now() })
+      getWorktreeMeta: () => ({ ...META, createdAt: NOW })
     })
     const { runtime } = createSharedOrcaRuntime({
       store,

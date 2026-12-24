@@ -6,6 +6,7 @@ function stateWith(
   worktree: { path: string; isMainWorktree: boolean },
   repo: { path: string; kind?: 'folder' | 'git' }
 ): AppState {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the delete target reads only these parts of the store.
   return {
     repos: [{ id: 'repo', displayName: 'Repo', ...repo }],
     settings: null,
