@@ -1,5 +1,6 @@
 # Places the fork changes in upstream files: groups of changed lines per file. Each can conflict at a merge.
-# This is a RATCHET: counts may only go DOWN. Put the code in a fork file and connect it with one line.
+# Every count must match. More: put the code in a fork file and connect it with one line.
+# Fewer: a merge may have dropped a fork line. Put it back, or accept it with node config/scripts/static-analysis/ratchets/fork/check-fork-upstream-edits-ratchet.mjs --prune
 # A row over 2 says after "#" why it cannot be smaller. After a merge: node config/scripts/static-analysis/ratchets/fork/check-fork-upstream-edits-ratchet.mjs --upstream <commit>
 # upstream df4ded801b4c1dcbb379e24d8c68b71f5a78270c
 1 AGENTS.md

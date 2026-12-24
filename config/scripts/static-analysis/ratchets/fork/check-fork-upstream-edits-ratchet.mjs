@@ -3,6 +3,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import {
+  diffCounts,
   parseCountBaseline,
   parseCountNotes,
   runCountRatchet
@@ -17,7 +18,8 @@ const PLACES_WITHOUT_REASON = 2
 function header(upstreamCommit) {
   return [
     '# Places the fork changes in upstream files: groups of changed lines per file. Each can conflict at a merge.',
-    '# This is a RATCHET: counts may only go DOWN. Put the code in a fork file and connect it with one line.',
+    '# Every count must match. More: put the code in a fork file and connect it with one line.',
+    `# Fewer: a merge may have dropped a fork line. Put it back, or accept it with ${COMMAND} --prune`,
     `# A row over ${PLACES_WITHOUT_REASON} says after "#" why it cannot be smaller. After a merge: ${COMMAND} --upstream <commit>`,
     `# upstream ${upstreamCommit}`
   ]
@@ -75,12 +77,13 @@ export function main(root = process.cwd(), arg = undefined, revision = undefined
     recordUpstreamCommit(root, revision)
     return main(root)
   }
+  const edits = collectUpstreamEdits(root)
   const status = runCountRatchet(
     {
       name: 'fork-upstream-edits',
       baselinePath: EDITS_BASELINE_PATH,
       header: header(readUpstreamCommit(root)),
-      collect: collectUpstreamEdits,
+      collect: () => edits,
       unit: 'edited place(s)',
       pruneCommand: `${COMMAND} --prune`,
       fix: [
@@ -91,11 +94,16 @@ export function main(root = process.cwd(), arg = undefined, revision = undefined
     root,
     arg
   )
-  const unexplained = rowsWithoutReason(readFileSync(path.join(root, EDITS_BASELINE_PATH), 'utf8'))
+  const ledger = readFileSync(path.join(root, EDITS_BASELINE_PATH), 'utf8')
+  const lost = diffCounts(edits, parseCountBaseline(ledger)).shrunk
+  for (const { file, now, allowed } of lost) {
+    console.error(`${file}: ${now} edited place(s) left of ${allowed}. See the head of the ledger.`)
+  }
+  const unexplained = rowsWithoutReason(ledger)
   for (const file of unexplained) {
     console.error(`${file}: more than ${PLACES_WITHOUT_REASON} edited places and no reason.`)
   }
-  return status || (unexplained.length > 0 ? 1 : 0)
+  return status || (lost.length + unexplained.length > 0 ? 1 : 0)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

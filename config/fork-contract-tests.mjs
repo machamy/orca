@@ -52,6 +52,7 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/components/right-sidebar/source-control/panel/SourceControlFilterPreset.test.tsx',
   'src/main/runtime/runtime-local-worktree-unity-seed.fork.test.ts',
   'src/main/updater/fork-updater.fork.test.ts',
+  'src/main/native-chat/agent-session-journal/journal-storage-shell-command.fork.test.ts',
   'src/main/native-chat/agent-session-wire/structured-agent-session-shell-command-ride-along.test.ts',
   'src/main/native-chat/agent-session-wire/operations/structured-agent-session-shell-command-turn.fork.test.ts',
   'src/main/startup/inherited-pane-env.test.ts',

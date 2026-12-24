@@ -127,9 +127,9 @@ export function getModelBadgeWrapperScript(innerPath: string): string {
     '      orca_badge_pane_id=${ORCA_PANE_KEY##*:}',
     '      case "$orca_badge_pane_id" in \'\'|*[!A-Za-z0-9._-]*) orca_badge_pane_id=pane ;; esac',
     '      orca_badge_stamp="${TMPDIR:-/tmp}/orca-model-badge-${orca_badge_pane_id}"',
-    // Why the port: it changes on every Orca start, so a restarted Orca (with an empty
-    // badge cache) gets the current value again without a model change.
-    '      orca_badge_sig="${ORCA_AGENT_HOOK_PORT}|${orca_badge_model}|${orca_badge_effort}"',
+    // Why the address: its port changes on every Orca start and its path can change in an update,
+    // so an Orca with an empty badge cache gets the current value again without a model change.
+    `      orca_badge_sig="\${ORCA_AGENT_HOOK_PORT}${CLAUDE_STATUSLINE_PATHNAME}|\${orca_badge_model}|\${orca_badge_effort}"`,
     '      orca_badge_last=',
     '      if [ -f "$orca_badge_stamp" ]; then',
     '        IFS= read -r orca_badge_last <"$orca_badge_stamp" 2>/dev/null || :',

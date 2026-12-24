@@ -82,6 +82,14 @@ describe('fork ratchets', () => {
     expect(checkUpstreamEdits(root)).toBe(1)
   })
 
+  it('refuses a lost edited place until someone accepts it', () => {
+    commit({ ...CONNECTED, ...baseline('2 src/main/app.ts', '2 src/main/index.ts') })
+    expect(checkUpstreamEdits(root)).toBe(1)
+
+    expect(checkUpstreamEdits(root, '--prune')).toBe(0)
+    expect(checkUpstreamEdits(root)).toBe(0)
+  })
+
   it('asks why a file needs more than two edited places', () => {
     const index = CONNECTED['src/main/index.ts'].replace('ready = true', 'ready = false')
     const files = { ...CONNECTED, 'src/main/index.ts': index }
