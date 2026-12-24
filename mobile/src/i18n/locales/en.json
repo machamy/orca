@@ -5482,10 +5482,6 @@
       "remembered_one": "{{count}} thing remembered",
       "remembered_other": "{{count}} things remembered",
       "title": "What changed"
-    },
-    "shellCommand": {
-      "chip": "Shell",
-      "exitMode": "Runs in the chat folder. Tap to remove the !"
     }
   },
   "sourceControl": {

@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { forkTranslate } from '@/i18n/fork-translate'
 import type { Translate } from '@/i18n/use-translate'
 import { savedClaudeCredentialOf } from '../../../../../../shared/agent-accounts/claude/claude-saved-credential'
 import type { ClaudeManagedAccountSummary } from '../../../../../../shared/agent-accounts/managed-account-types'
@@ -17,10 +18,17 @@ export const pastedCredentialRow = {
     switch (savedClaudeCredentialOf(account)) {
       case 'oauth-token':
         return {
-          detail: t('accounts.claude.apiKey.tokenRow', 'OAuth token · …{{value0}}', values)
+          detail: forkTranslate(
+            'accounts.claude.apiKey.tokenRow',
+            'OAuth token · …{{value0}}',
+            values,
+            t
+          )
         }
       case 'api-key':
-        return { detail: t('accounts.claude.apiKey.row', 'API key · …{{value0}}', values) }
+        return {
+          detail: forkTranslate('accounts.claude.apiKey.row', 'API key · …{{value0}}', values, t)
+        }
       case null:
         return {}
     }

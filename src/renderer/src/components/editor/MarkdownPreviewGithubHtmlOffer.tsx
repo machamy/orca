@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import type { MarkdownPreviewHtmlMode } from './markdown-preview-github-plugins'
 
 /**
@@ -16,17 +16,17 @@ export function MarkdownPreviewGithubHtmlOffer({
   htmlMode: MarkdownPreviewHtmlMode
   onChange: (mode: MarkdownPreviewHtmlMode) => void
 }): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs">
       <span className="min-w-0 flex-1 text-muted-foreground">
         {htmlMode === 'github'
-          ? t(
+          ? forkT(
               'auto.components.editor.MarkdownPreview.githubHtmlOn',
               'Showing GitHub-flavored HTML ({{tags}}). This wider rendering is an Orca fork feature.',
               { tags: tags.join(', ') }
             )
-          : t(
+          : forkT(
               'auto.components.editor.MarkdownPreview.githubHtmlOffer',
               'This file uses HTML the preview strips ({{tags}}), so parts of it are missing.',
               { tags: tags.join(', ') }
@@ -38,8 +38,14 @@ export function MarkdownPreviewGithubHtmlOffer({
         onClick={() => onChange(htmlMode === 'github' ? 'default' : 'github')}
       >
         {htmlMode === 'github'
-          ? t('auto.components.editor.MarkdownPreview.githubHtmlRevert', 'Back to standard view')
-          : t('auto.components.editor.MarkdownPreview.githubHtmlApply', 'View as GitHub-flavored')}
+          ? forkT(
+              'auto.components.editor.MarkdownPreview.githubHtmlRevert',
+              'Back to standard view'
+            )
+          : forkT(
+              'auto.components.editor.MarkdownPreview.githubHtmlApply',
+              'View as GitHub-flavored'
+            )}
       </Button>
     </div>
   )

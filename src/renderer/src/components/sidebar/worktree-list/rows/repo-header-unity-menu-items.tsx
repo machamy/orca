@@ -8,7 +8,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
-import { useTranslate } from '@/i18n/use-translate'
+import type { ForkTextKey } from '@/i18n/fork-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { isLocallyRunnableUnityRepo } from '../../../../../../shared/unity-repo-eligibility'
 import {
   resolveUnitySidebarTintMode,
@@ -37,7 +38,7 @@ export function RepoHeaderUnityMenuItems({ repo }: { repo: UnityRepo }): React.J
  *  chip into Unity's main toolbar, so two open editors are told apart at a glance.
  *  Applied on the next seed or Orca-launched open; unchecking removes it there. */
 function UnityTintToggleItem({ repo }: { repo: UnityRepo }): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   return (
     <DropdownMenuCheckboxItem
       checked={repo.unityWorktreeTint !== false}
@@ -49,7 +50,7 @@ function UnityTintToggleItem({ repo }: { repo: UnityRepo }): React.JSX.Element {
         })
       }}
     >
-      {t(
+      {forkT(
         'auto.components.sidebar.WorktreeList.unityTintToggle',
         'Colour each Unity worktree differently'
       )}
@@ -57,27 +58,29 @@ function UnityTintToggleItem({ repo }: { repo: UnityRepo }): React.JSX.Element {
   )
 }
 
-const UNITY_TINT_LABEL_NS = 'auto.components.sidebar.WorktreeList'
-
 const UNITY_SIDEBAR_TINT_OPTIONS: readonly {
   mode: UnitySidebarTintMode
-  labelKey: string
+  labelKey: ForkTextKey
   labelFallback: string
 }[] = [
-  { mode: 'off', labelKey: `${UNITY_TINT_LABEL_NS}.unityTintInSidebarOff`, labelFallback: 'Off' },
+  {
+    mode: 'off',
+    labelKey: 'auto.components.sidebar.WorktreeList.unityTintInSidebarOff',
+    labelFallback: 'Off'
+  },
   {
     mode: 'bar',
-    labelKey: `${UNITY_TINT_LABEL_NS}.unityTintInSidebarBar`,
+    labelKey: 'auto.components.sidebar.WorktreeList.unityTintInSidebarBar',
     labelFallback: 'Left colour bar'
   },
   {
     mode: 'wash',
-    labelKey: `${UNITY_TINT_LABEL_NS}.unityTintInSidebarWash`,
+    labelKey: 'auto.components.sidebar.WorktreeList.unityTintInSidebarWash',
     labelFallback: 'Row background tint'
   },
   {
     mode: 'chip',
-    labelKey: `${UNITY_TINT_LABEL_NS}.unityTintInSidebarChip`,
+    labelKey: 'auto.components.sidebar.WorktreeList.unityTintInSidebarChip',
     labelFallback: 'Right colour chip'
   }
 ]
@@ -88,7 +91,7 @@ const UNITY_SIDEBAR_TINT_OPTIONS: readonly {
  *  because each reads very differently at sidebar width. Hovering an option
  *  previews it on the live rows. */
 function UnityTintInSidebarModeItem({ repo }: { repo: UnityRepo }): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   const mode = resolveUnitySidebarTintMode(repo.unityTintInSidebar)
   // The root menu can unmount the submenu without ever reporting a close.
   React.useEffect(() => () => setUnityTintSidebarPreview(repo.id, null), [repo.id])
@@ -102,7 +105,7 @@ function UnityTintInSidebarModeItem({ repo }: { repo: UnityRepo }): React.JSX.El
     >
       <DropdownMenuSubTrigger>
         <Palette className="size-3.5" />
-        {t(
+        {forkT(
           'auto.components.sidebar.WorktreeList.unityTintInSidebarMode',
           'Unity colour in the sidebar'
         )}
@@ -124,7 +127,7 @@ function UnityTintInSidebarModeItem({ repo }: { repo: UnityRepo }): React.JSX.El
               onPointerEnter={() => setUnityTintSidebarPreview(repo.id, option.mode)}
               onFocus={() => setUnityTintSidebarPreview(repo.id, option.mode)}
             >
-              {t(option.labelKey, option.labelFallback)}
+              {forkT(option.labelKey, option.labelFallback)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -137,7 +140,7 @@ function UnityTintInSidebarModeItem({ repo }: { repo: UnityRepo }): React.JSX.El
  *  seeding. The first eligible creation also asks via a toast; either surface
  *  writes the same per-repo setting. */
 function UnityAutoSeedToggleItem({ repo }: { repo: UnityRepo }): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   return (
     <DropdownMenuCheckboxItem
       checked={repo.unityAutoSeedCache === true}
@@ -149,7 +152,7 @@ function UnityAutoSeedToggleItem({ repo }: { repo: UnityRepo }): React.JSX.Eleme
         })
       }}
     >
-      {t(
+      {forkT(
         'auto.components.sidebar.WorktreeList.unityAutoSeedToggle',
         'Auto-copy Unity cache into new worktrees'
       )}

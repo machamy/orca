@@ -10,6 +10,7 @@ vi.mock('sonner', () => ({
   })
 }))
 vi.mock('@/i18n/i18n', () => ({
+  getIntlLocale: () => 'en',
   translate: (_key: string, fallback: string, values?: Record<string, unknown>) =>
     values
       ? fallback.replace(/\{\{(\w+)\}\}/g, (_m, name: string) => String(values[name] ?? ''))

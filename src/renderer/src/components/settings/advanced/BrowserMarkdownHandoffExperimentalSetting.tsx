@@ -1,5 +1,5 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { useTranslate } from '@/i18n/use-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -14,17 +14,17 @@ export function BrowserMarkdownHandoffExperimentalSetting({
   settings,
   updateSettings
 }: BrowserMarkdownHandoffExperimentalSettingProps): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   // Why: on by default — undefined (pre-feature profiles) must read as enabled.
   const enabled = settings.browserMarkdownEditorHandoff !== false
 
   return (
     <SearchableSetting
-      title={t(
+      title={forkT(
         'auto.components.settings.ExperimentalPane.browserMarkdownHandoff.title',
         'Browser markdown handoff'
       )}
-      description={t(
+      description={forkT(
         'auto.components.settings.ExperimentalPane.browserMarkdownHandoff.description',
         'Open markdown file URLs from the embedded browser in the editor instead of as raw source.'
       )}
@@ -35,13 +35,13 @@ export function BrowserMarkdownHandoffExperimentalSetting({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 shrink space-y-0.5">
           <Label>
-            {t(
+            {forkT(
               'auto.components.settings.ExperimentalPane.browserMarkdownHandoff.title',
               'Browser markdown handoff'
             )}
           </Label>
           <p className="text-xs text-muted-foreground">
-            {t(
+            {forkT(
               'auto.components.settings.ExperimentalPane.browserMarkdownHandoff.copy',
               'Hands markdown file URLs (.md, .mdx) opened in the embedded browser to the editor, landing on a rendered view. Turn off to load them as raw source in a browser tab instead. Notebooks (.ipynb) always open in the editor.'
             )}
@@ -49,7 +49,7 @@ export function BrowserMarkdownHandoffExperimentalSetting({
         </div>
         <Switch
           checked={enabled}
-          aria-label={t(
+          aria-label={forkT(
             'auto.components.settings.ExperimentalPane.browserMarkdownHandoff.toggleLabel',
             'Toggle browser markdown handoff'
           )}

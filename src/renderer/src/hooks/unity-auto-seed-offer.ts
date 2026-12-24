@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
+import { forkTranslate } from '@/i18n/fork-translate'
 import { useAppStore } from '@/store'
 import { updateUnityRepoSettings } from '../components/sidebar/update-unity-repo-settings'
 
@@ -20,22 +20,22 @@ export function installUnityAutoSeedOffer(): (() => void) | undefined {
       }
     }
     toast(
-      translate(
+      forkTranslate(
         'auto.hooks.useIpcEvents.unityAutoSeedOfferTitle',
         'Copy the Unity cache into new worktrees of this project?'
       ),
       {
-        description: translate(
+        description: forkTranslate(
           'auto.hooks.useIpcEvents.unityAutoSeedOfferBody',
           'Skips the full first-open reimport. You can change this anytime from the project’s ⋯ menu.'
         ),
         duration: 30_000,
         action: {
-          label: translate('auto.hooks.useIpcEvents.unityAutoSeedYes', 'Always copy'),
+          label: forkTranslate('auto.hooks.useIpcEvents.unityAutoSeedYes', 'Always copy'),
           onClick: () => applyChoice(true)
         },
         cancel: {
-          label: translate('auto.hooks.useIpcEvents.unityAutoSeedNo', 'Not for this project'),
+          label: forkTranslate('auto.hooks.useIpcEvents.unityAutoSeedNo', 'Not for this project'),
           onClick: () => applyChoice(false)
         }
       }
@@ -52,7 +52,7 @@ async function copyCacheNow(worktreePath: string, sourcePath: string): Promise<v
   }
   if (result.seeded) {
     toast.success(
-      translate(
+      forkTranslate(
         'auto.hooks.useIpcEvents.unityAutoSeeded',
         'Unity cache copied — this repo now seeds every new worktree'
       )
@@ -60,7 +60,7 @@ async function copyCacheNow(worktreePath: string, sourcePath: string): Promise<v
     return
   }
   toast.error(
-    translate(
+    forkTranslate(
       'auto.hooks.useIpcEvents.unityAutoSeedFailed',
       'Unity cache copy did not run ({{reason}}) — use the worktree context menu to retry',
       { reason: result.reason }

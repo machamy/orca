@@ -1,16 +1,17 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
-import { translate } from '@/i18n/i18n'
+import { forkTranslate } from '@/i18n/fork-translate'
+import { forkSearchKeyword } from '../search/fork-search-keyword'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 
 /** Fork: the pane-corner model/effort badge. Searchable because hiding it from
  *  its own menu leaves Settings as the only way back. */
 export function getAgentModelBadgeSearchEntry(): SettingsSearchEntry {
   return {
-    title: translate(
+    title: forkTranslate(
       'auto.components.settings.experimental.search.agentModelBadge.title',
       'Model badge'
     ),
-    description: translate(
+    description: forkTranslate(
       'auto.components.settings.experimental.search.agentModelBadge.description',
       "Show the agent's current model and reasoning effort in a corner of its pane."
     ),
@@ -19,23 +20,23 @@ export function getAgentModelBadgeSearchEntry(): SettingsSearchEntry {
         'auto.components.settings.experimental.search.0d24759f14',
         'experimental'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.agentModelBadge.model',
         'model'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.agentModelBadge.effort',
         'effort'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.agentModelBadge.badge',
         'badge'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.agentModelBadge.reasoning',
         'reasoning'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.agentModelBadge.pane',
         'pane'
       )

@@ -1,6 +1,6 @@
 import { useContext, type ComponentProps } from 'react'
 import { SquareTerminal } from 'lucide-react-native'
-import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
+import { useForkMobileTranslation } from '../../../../i18n/use-fork-mobile-translation'
 import { MobileNativeChatComposerModeChip } from '../commands/MobileNativeChatComposerModeChip'
 import { MobileNativeChatShellModeContext } from '../commands/mobile-native-chat-shell-mode-context'
 import { MobileNativeChatComposerModeRow as UpstreamModeRow } from './MobileNativeChatComposerModeRow'
@@ -10,15 +10,18 @@ export function MobileNativeChatComposerModeRow({
   goalChip,
   ...props
 }: ComponentProps<typeof UpstreamModeRow>): React.JSX.Element {
-  const t = useMobileTranslation()
+  const forkT = useForkMobileTranslation()
   const exitShellMode = useContext(MobileNativeChatShellModeContext)
   const chips = exitShellMode ? (
     <>
       {goalChip}
       <MobileNativeChatComposerModeChip
         icon={SquareTerminal}
-        label={t('chat.shellCommand.chip', 'Shell')}
-        exitLabel={t('chat.shellCommand.exitMode', 'Runs in the chat folder. Tap to remove the !')}
+        label={forkT('chat.shellCommand.chip', 'Shell')}
+        exitLabel={forkT(
+          'chat.shellCommand.exitMode',
+          'Runs in the chat folder. Tap to remove the !'
+        )}
         testID="native-chat-shell-chip"
         onExit={exitShellMode}
       />

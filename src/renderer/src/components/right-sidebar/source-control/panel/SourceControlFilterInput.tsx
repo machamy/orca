@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { SourceControlFilterPreset } from './SourceControlFilterPreset'
 
@@ -13,12 +13,12 @@ export function SourceControlFilterInput({
   onFilterQueryChange,
   ...input
 }: SourceControlFilterInputProps): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   return (
     <>
       <ImeInput
         {...input}
-        placeholder={t(
+        placeholder={forkT(
           'auto.components.right.sidebar.SourceControl.fork.filterPlaceholder',
           'Filter files… (.cs .json for extensions)'
         )}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import {
@@ -34,6 +35,7 @@ export function ClaudeApiKeyAccountDialog({
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const forkT = useForkTranslate()
   const [label, setLabel] = useState('')
   const [apiKey, setApiKey] = useState('')
   const canSave = label.trim().length > 0 && apiKey.trim().length > 0
@@ -49,10 +51,10 @@ export function ClaudeApiKeyAccountDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {t('accounts.claude.apiKey.title', 'Add a Claude API key or OAuth token')}
+            {forkT('accounts.claude.apiKey.title', 'Add a Claude API key or OAuth token')}
           </DialogTitle>
           <DialogDescription>
-            {t(
+            {forkT(
               'accounts.claude.apiKey.description',
               'Paste an Anthropic API key or a token from `claude setup-token`. An API key bills its Console organization and stays in this device’s keychain. An OAuth token uses its Claude subscription and is saved in this account’s own Claude settings file, readable only by you.'
             )}
@@ -72,19 +74,19 @@ export function ClaudeApiKeyAccountDialog({
         >
           <div className="space-y-1.5">
             <Label htmlFor="claude-api-key-label">
-              {t('accounts.claude.apiKey.label', 'Name')}
+              {forkT('accounts.claude.apiKey.label', 'Name')}
             </Label>
             <Input
               id="claude-api-key-label"
               value={label}
               maxLength={60}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder={t('accounts.claude.apiKey.labelPlaceholder', 'Team API key')}
+              placeholder={forkT('accounts.claude.apiKey.labelPlaceholder', 'Team API key')}
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="claude-api-key-value">
-              {t('accounts.claude.apiKey.key', 'API key or OAuth token')}
+              {forkT('accounts.claude.apiKey.key', 'API key or OAuth token')}
             </Label>
             <Input
               id="claude-api-key-value"
@@ -93,7 +95,7 @@ export function ClaudeApiKeyAccountDialog({
               spellCheck={false}
               autoComplete="off"
               onChange={(event) => setApiKey(event.target.value)}
-              placeholder="sk-ant-…"
+              placeholder={forkT('accounts.claude.apiKey.keyPlaceholder', 'sk-ant-…')}
             />
           </div>
           <DialogFooter>

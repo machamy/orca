@@ -17,7 +17,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import {
   UNITY_TINT_ALL_COLORS,
   UNITY_TINT_OPT_OUT,
@@ -56,7 +56,7 @@ export function useUnityWorktreeTintMenu(args: {
   tintMenuItems: React.ReactNode
   tintPickerDialog: React.ReactNode
 } {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   const {
     worktree,
     repo,
@@ -178,13 +178,13 @@ export function useUnityWorktreeTintMenu(args: {
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>
-            {t(
+            {forkT(
               'auto.components.sidebar.WorktreeContextMenu.unityTintCustomTitle',
               'Custom Unity Toolbar Color'
             )}
           </DialogTitle>
           <DialogDescription>
-            {t(
+            {forkT(
               'auto.components.sidebar.WorktreeContextMenu.unityTintCustomBody',
               'The toolbar keeps a fixed dark shade and takes only the hue of your pick, so light icons stay readable.'
             )}
@@ -193,7 +193,7 @@ export function useUnityWorktreeTintMenu(args: {
         <div className="flex items-center gap-3">
           <input
             type="color"
-            aria-label={t(
+            aria-label={forkT(
               'auto.components.sidebar.WorktreeContextMenu.unityTintCustomTitle',
               'Custom Unity Toolbar Color'
             )}
@@ -209,7 +209,7 @@ export function useUnityWorktreeTintMenu(args: {
         </div>
         {tintPickerTaken ? (
           <p className="text-xs text-destructive">
-            {t(
+            {forkT(
               'auto.components.sidebar.WorktreeContextMenu.unityTintDuplicate',
               'Another worktree of this project already uses this color.'
             )}
@@ -217,7 +217,7 @@ export function useUnityWorktreeTintMenu(args: {
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={() => setTintPickerOpen(false)}>
-            {t('auto.components.sidebar.WorktreeContextMenu.unityConfirmCancel', 'Cancel')}
+            {forkT('auto.components.sidebar.WorktreeContextMenu.unityConfirmCancel', 'Cancel')}
           </Button>
           <Button
             disabled={tintPickerTaken || !isValidUnityTintHex(tintPickerHex)}
@@ -226,7 +226,7 @@ export function useUnityWorktreeTintMenu(args: {
               void applyTintChoice(tintPickerHex)
             }}
           >
-            {t('auto.components.sidebar.WorktreeContextMenu.unityTintApply', 'Apply')}
+            {forkT('auto.components.sidebar.WorktreeContextMenu.unityTintApply', 'Apply')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -253,7 +253,7 @@ export function useUnityWorktreeTintMenu(args: {
             palette size the automatic assignment runs out of free slots and
             can land on a colour an override already holds. */}
         {takenBySibling
-          ? ` ${t('auto.components.sidebar.WorktreeContextMenu.unityTintTaken', '(in use)')}`
+          ? ` ${forkT('auto.components.sidebar.WorktreeContextMenu.unityTintTaken', '(in use)')}`
           : null}
         {isCurrent ? <Check className="ml-auto size-3.5" /> : null}
       </DropdownMenuItem>
@@ -280,7 +280,10 @@ export function useUnityWorktreeTintMenu(args: {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger disabled={isDeleting}>
           <Palette className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeContextMenu.unityTintMenu', 'Unity Toolbar Color')}
+          {forkT(
+            'auto.components.sidebar.WorktreeContextMenu.unityTintMenu',
+            'Unity Toolbar Color'
+          )}
           {/* An opted-out worktree has no colour to preview — an outline, not a
               filled dot, or the trigger would advertise a tint that no longer
               exists in the editor. */}
@@ -299,14 +302,17 @@ export function useUnityWorktreeTintMenu(args: {
           {nonColourRow({
             checked: ownOverrideHex === null && !optedOut,
             choice: null,
-            label: t('auto.components.sidebar.WorktreeContextMenu.unityTintAutomatic', 'Automatic')
+            label: forkT(
+              'auto.components.sidebar.WorktreeContextMenu.unityTintAutomatic',
+              'Automatic'
+            )
           })}
           {/* Beside Automatic, not at the bottom: both are "not one of the
               twenty", and opting out frees the slot for a sibling. */}
           {nonColourRow({
             checked: optedOut,
             choice: UNITY_TINT_OPT_OUT,
-            label: t('auto.components.sidebar.WorktreeContextMenu.unityTintNone', 'No Colour')
+            label: forkT('auto.components.sidebar.WorktreeContextMenu.unityTintNone', 'No Colour')
           })}
           <DropdownMenuSeparator />
           {PRIMARY_TIER.map(tintRow)}
@@ -315,7 +321,10 @@ export function useUnityWorktreeTintMenu(args: {
               colours run out, and a heading is what tells the user the block
               below is more of the same rather than a different kind of setting. */}
           <DropdownMenuLabel>
-            {t('auto.components.sidebar.WorktreeContextMenu.unityTintMoreColors', 'More Colors')}
+            {forkT(
+              'auto.components.sidebar.WorktreeContextMenu.unityTintMoreColors',
+              'More Colors'
+            )}
           </DropdownMenuLabel>
           {SECOND_TIER.map(tintRow)}
           <DropdownMenuSeparator />
@@ -325,7 +334,7 @@ export function useUnityWorktreeTintMenu(args: {
               setTintPickerOpen(true)
             }}
           >
-            {t('auto.components.sidebar.WorktreeContextMenu.unityTintCustom', 'Custom Color…')}
+            {forkT('auto.components.sidebar.WorktreeContextMenu.unityTintCustom', 'Custom Color…')}
           </DropdownMenuItem>
         </DropdownMenuSubContent>
       </DropdownMenuSub>

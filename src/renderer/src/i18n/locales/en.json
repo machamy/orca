@@ -4939,13 +4939,7 @@
         "ef223fbb6b": "A device tried to connect but is not paired",
         "11992d0337": "If this was your phone or another Orca client, re-pair it from Settings → Mobile.",
         "6573cfe955": "Open Mobile Settings",
-        "unresolvedTerminalWorktreeOwner": "Terminal creation is unavailable because the worktree owner could not be resolved",
-        "unityAutoSeedFailed": "Unity cache copy did not run ({{reason}}) — use the worktree context menu to retry",
-        "unityAutoSeedNo": "Not for this project",
-        "unityAutoSeedOfferBody": "Skips the full first-open reimport. You can change this anytime from the project’s ⋯ menu.",
-        "unityAutoSeedOfferTitle": "Copy the Unity cache into new worktrees of this project?",
-        "unityAutoSeedYes": "Always copy",
-        "unityAutoSeeded": "Unity cache copied — this repo now seeds every new worktree"
+        "unresolvedTerminalWorktreeOwner": "Terminal creation is unavailable because the worktree owner could not be resolved"
       },
       "useSettingsNavigationMetadata": {
         "4a728cd56b": "New features that are still taking shape. Give them a try.",
@@ -9659,8 +9653,7 @@
         "WorktreeCardAgents": {
           "1b0a156717": "Agents",
           "agentUnavailable": "Agent is not available",
-          "sendingTarget": "Sending...",
-          "moreTerminals": "+{{count}} more"
+          "sendingTarget": "Sending..."
         },
         "WorktreeCardMeta": {
           "3e65e11cc6": "Workspace metadata",
@@ -9754,43 +9747,7 @@
           "projectGroupSubmenu": "Project Group",
           "muteNotifications": "Mute Notifications",
           "unmuteNotifications": "Unmute Notifications",
-          "copyAutoNameError": "Auto-Name Error",
-          "unityCachePresent": "Unity Cache Already Present",
-          "unityConfirmBody": "This worktree has no Library yet, so Unity would reimport everything on first open. Copying the default worktree’s cache takes seconds and skips that.",
-          "unityConfirmCancel": "Cancel",
-          "unityConfirmOpenOnly": "Open Without Copying",
-          "unityConfirmSeedOpen": "Copy and Open",
-          "unityConfirmTitle": "Copy the Unity cache first?",
-          "unityEditorMissing": "Unity {{version}} is not installed — opened Unity Hub instead",
-          "unityEditorMissingNoHub": "Unity {{version}} is not installed. Install it via Unity Hub, then retry.",
-          "unityFocusDenied": "This project is already open in Unity (pid {{pid}}). Orca could not bring that window forward because macOS has not granted it Automation access — allow it under Privacy & Security → Automation.",
-          "unityFocusDeniedAccessibility": "This project is already open in Unity (pid {{pid}}). Orca could not bring that window forward because macOS has not granted it Accessibility access — allow it under Privacy & Security → Accessibility.",
-          "unityFocusNoWindow": "This project is already open in Unity (pid {{pid}}), but that process has no window yet — it may still be starting up.",
-          "unityFocusRefused": "This project is already open in Unity (pid {{pid}}), but the system declined to bring its window forward: {{detail}}",
-          "unityFocusStillStarting": "Unity is still starting up for this project — try again in a moment.",
-          "unityFocusToolMissing": "This project is already open in Unity (pid {{pid}}). Bringing another app’s window forward on Linux needs xdotool, which is not installed.",
-          "unityFocusUnsupported": "This project is already open in Unity (pid {{pid}}), but this desktop session offers no way to raise another app’s window: {{detail}}",
-          "unityLaunchFailed": "Unity failed to launch: {{detail}}",
-          "unityNotAProject": "This folder no longer holds a Unity project",
-          "unityOpen": "Open in Unity",
-          "unityOpenDuringSeed": "A Unity cache copy involving this project is still running — try again when it finishes",
-          "unitySeed": "Copy Unity Cache (from Default)",
-          "unitySeedFailed": "Could not copy the Unity cache ({{reason}})",
-          "unitySeeded": "Unity cache copied — first open will skip the full reimport",
-          "unityRiderOpen": "Open in Rider",
-          "unityRiderFolderFallback": "No .sln yet — opened the folder in Rider. Open the project in Unity once to generate it.",
-          "unityRiderMissing": "JetBrains Rider was not found in /Applications",
-          "unityRiderFailed": "Rider failed to launch: {{detail}}",
-          "unityTintMenu": "Unity Toolbar Color",
-          "unityTintAutomatic": "Automatic",
-          "unityTintNone": "No Colour",
-          "unityTintTaken": "(in use)",
-          "unityTintMoreColors": "More Colors",
-          "unityTintCustom": "Custom Color…",
-          "unityTintCustomTitle": "Custom Unity Toolbar Color",
-          "unityTintCustomBody": "The toolbar keeps a fixed dark shade and takes only the hue of your pick, so light icons stay readable.",
-          "unityTintDuplicate": "Another worktree of this project already uses this color.",
-          "unityTintApply": "Apply"
+          "copyAutoNameError": "Auto-Name Error"
         },
         "WorktreeList": {
           "7a8b9c0d1e": "Update required",
@@ -9848,14 +9805,7 @@
           "hostVmSetupFailed": "Setup failed",
           "hostVmSuspended": "Suspended",
           "hostVmWaking": "Waking…",
-          "hostVmProvisioning": "Provisioning…",
-          "unityAutoSeedToggle": "Auto-copy Unity cache into new worktrees",
-          "unityTintInSidebarBar": "Left colour bar",
-          "unityTintInSidebarChip": "Right colour chip",
-          "unityTintInSidebarMode": "Unity colour in the sidebar",
-          "unityTintInSidebarOff": "Off",
-          "unityTintInSidebarWash": "Row background tint",
-          "unityTintToggle": "Colour each Unity worktree differently"
+          "hostVmProvisioning": "Provisioning…"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "Cancel",
@@ -11265,12 +11215,6 @@
             "confirmAppRailDescription": "Activity Center lives on the app rail. Turning it on will also turn on the App rail experimental feature.",
             "confirmAppRailCancel": "Cancel",
             "confirmAppRailConfirm": "Turn on both"
-          },
-          "browserMarkdownHandoff": {
-            "title": "Browser markdown handoff",
-            "description": "Open markdown file URLs from the embedded browser in the editor instead of as raw source.",
-            "copy": "Hands markdown file URLs (.md, .mdx) opened in the embedded browser to the editor, landing on a rendered view. Turn off to load them as raw source in a browser tab instead. Notebooks (.ipynb) always open in the editor.",
-            "toggleLabel": "Toggle browser markdown handoff"
           }
         },
         "FloatingWorkspacePane": {
@@ -13490,26 +13434,6 @@
               "notifications": "notifications",
               "agents": "agents",
               "bots": "bots"
-            },
-            "browserMarkdownHandoff": {
-              "title": "Browser markdown handoff",
-              "description": "Open markdown file URLs from the embedded browser in the editor instead of as raw source.",
-              "markdown": "markdown",
-              "mdx": "mdx",
-              "browser": "browser",
-              "handoff": "handoff",
-              "editor": "editor",
-              "preview": "preview",
-              "raw": "raw"
-            },
-            "agentModelBadge": {
-              "title": "Model badge",
-              "description": "Show the agent's current model and reasoning effort in a corner of its pane.",
-              "model": "model",
-              "effort": "effort",
-              "badge": "badge",
-              "reasoning": "reasoning",
-              "pane": "pane"
             }
           }
         },
@@ -17120,24 +17044,6 @@
           "noArgs": "No args",
           "repoCustomArgs": "Repository custom args",
           "globalCustomArgs": "Global custom args"
-        },
-        "agentModelBadge": {
-          "copy": "Shows the agent's model and reasoning effort in a corner of each agent pane. A dimmed, italic badge means the values are what Orca launched with and the agent has not reported back — Codex changes its model in its own picker, which Orca cannot read. Right- or left-click the badge to move or hide it.",
-          "toggleLabel": "Toggle model badge",
-          "positionLabel": "Model badge position",
-          "corner": {
-            "topLeft": "Top left",
-            "topRight": "Top right",
-            "bottomRight": "Bottom right"
-          }
-        },
-        "OfficialUpdateChecksSetting": {
-          "forkUpdates": "This fork has no automatic updates. New versions are on GitHub.",
-          "openGitHub": "Open GitHub",
-          "internalBuild": "Internal build. New versions come from the company update folder, and official Orca releases are never offered.",
-          "title": "Notify about official Orca releases",
-          "description": "Checks for official Orca releases in the background and shows an update card. Off by default in this fork build, because installing one replaces the fork. Check for Updates still works.",
-          "officialKeyword": "official"
         }
       },
       "right": {
@@ -17675,13 +17581,7 @@
             "operationRunUnknown": "Can't tell which run is paused, so Abort is off here. Refresh Source Control, or abort it in a terminal.",
             "generateCommitFailed": "Failed to generate commit message",
             "loadCommitsFailed": "Failed to load commits",
-            "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
-            "fork": {
-              "filterPlaceholder": "Filter files… (.cs .json for extensions)",
-              "reviewPreset": {
-                "title": "Review preset: only code, data and docs. Type your own like \".cs .cs.meta\"."
-              }
-            }
+            "pullAutostashConflict": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash."
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "Could not start the selected agent.",
@@ -20194,11 +20094,7 @@
           "759463a221": "Cannot open directory: {{value0}}",
           "docLinkAmbiguous": "Document link is ambiguous",
           "docLinkNotFound": "Document not found",
-          "sshChannelUnavailable": "This device cannot open files on that SSH host without a connected Orca server.",
-          "githubHtmlApply": "View as GitHub-flavored",
-          "githubHtmlOffer": "This file uses HTML the preview strips ({{tags}}), so parts of it are missing.",
-          "githubHtmlOn": "Showing GitHub-flavored HTML ({{tags}}). This wider rendering is an Orca fork feature.",
-          "githubHtmlRevert": "Back to standard view"
+          "sshChannelUnavailable": "This device cannot open files on that SSH host without a connected Orca server."
         },
         "MarkdownTableOfContentsPanel": {
           "de3928b6e4": "No headings",
@@ -22465,21 +22361,6 @@
       "terminalPane": {
         "useManualTerminalWorktreeParking": {
           "cannotPark": "These terminals cannot be parked safely."
-        },
-        "AgentModelBadge": {
-          "corner": {
-            "topLeft": "Top left",
-            "topRight": "Top right",
-            "bottomRight": "Bottom right"
-          },
-          "tooltip": {
-            "observed": "Model and effort reported by the running agent.",
-            "unconfirmed": "What Orca launched this agent with. The agent has not reported back, so it may have changed since."
-          },
-          "menu": {
-            "position": "Position",
-            "hide": "Hide (Settings → Experimental to restore)"
-          }
         }
       },
       "WorktreeBaseFallbackDialog": {
@@ -24859,12 +24740,7 @@
         "modelPickerFailed": "Could not open the model picker.",
         "effortPickerFailed": "Could not open the effort picker.",
         "modelApplyFailed": "Could not apply model {{value}}.",
-        "effortApplyFailed": "Could not apply effort {{value}}.",
-        "shellCommandWorking": "Wait for the response to finish, then run the shell command.",
-        "shellCommandNotOpen": "Open this chat again, then run the shell command.",
-        "shellCommandFolderUnavailable": "This chat's folder is unavailable, so the shell command did not run.",
-        "shellCommandUnsupportedByHost": "This chat host cannot run ! shell commands. Update Orca on that host.",
-        "shellCommandFailed": "No result came back. The command may have run, so check the chat before running it again."
+        "effortApplyFailed": "Could not apply effort {{value}}."
       },
       "githubPeek": {
         "updated": "updated {{time}}",
@@ -25819,10 +25695,6 @@
       },
       "groupMember": {
         "sendInRoom": "Send messages in the group chat."
-      },
-      "shellCommand": {
-        "chip": "Shell",
-        "exitMode": "Runs in the chat folder. Click to remove the !"
       }
     },
     "tab": {
@@ -26290,9 +26162,7 @@
         "backgroundCompactionCopy": "Prepare context summaries while the agent works in Codex, Claude, Pi, and OpenCode 2.3.1+. Precomputed summaries count toward usage even if the chat ends before compacting.",
         "backgroundCompactionSearchCompact": "compact",
         "backgroundCompactionSearchBackground": "background",
-        "backgroundCompactionSearchContext": "context",
-        "shellCommandTurnTitle": "Agent answers ! commands",
-        "shellCommandTurnCopy": "After a !command runs, the agent reads its output and replies right away. Off, the output goes along with your next message."
+        "backgroundCompactionSearchContext": "context"
       },
       "voice": {
         "dictationLanguage": {
@@ -28825,17 +28695,7 @@
       "personalOrganization": "Personal",
       "signedInAsOther": "Signed in as {{value0}} instead. Sign in again to use this account",
       "signedInAsOtherInfo": "Needs attention · Signed in as {{value0}} instead",
-      "signedInAsOtherShort": "Signed in as {{value0}} instead",
-      "apiKey": {
-        "add": "Add API key or token",
-        "title": "Add a Claude API key or OAuth token",
-        "description": "Paste an Anthropic API key or a token from `claude setup-token`. An API key bills its Console organization and stays in this device’s keychain. An OAuth token uses its Claude subscription and is saved in this account’s own Claude settings file, readable only by you.",
-        "label": "Name",
-        "labelPlaceholder": "Team API key",
-        "key": "API key or OAuth token",
-        "row": "API key · …{{value0}}",
-        "tokenRow": "OAuth token · …{{value0}}"
-      }
+      "signedInAsOtherShort": "Signed in as {{value0}} instead"
     },
     "codex": {
       "signInAgain": "Sign in again",
@@ -30286,9 +30146,7 @@
       "pageSearch": "Search this page",
       "editorNavigateBack": "Navigate back",
       "editorNavigateForward": "Navigate forward",
-      "editorGoToSymbolInWorkspace": "Go to symbol in workspace",
-      "unityOpenEditor": "Open in Unity",
-      "unityOpenRider": "Open in Rider"
+      "editorGoToSymbolInWorkspace": "Go to symbol in workspace"
     },
     "group": {
       "global": "Global",

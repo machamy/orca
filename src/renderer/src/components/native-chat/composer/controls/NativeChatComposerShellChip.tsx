@@ -1,14 +1,14 @@
 import { SquareTerminal } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { NativeChatComposerModeChip } from './NativeChatComposerModeChip'
 
 export function NativeChatComposerShellChip(props: { onExit: () => void }): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   return (
     <NativeChatComposerModeChip
       icon={SquareTerminal}
-      label={t('components.native-chat.shellCommand.chip', 'Shell')}
-      exitLabel={t(
+      label={forkT('components.native-chat.shellCommand.chip', 'Shell')}
+      exitLabel={forkT(
         'components.native-chat.shellCommand.exitMode',
         'Runs in the chat folder. Click to remove the !'
       )}

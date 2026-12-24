@@ -1036,11 +1036,7 @@
           "projectGroupRefreshSuccess_one": "Added {{count}} project to {{group}}",
           "projectGroupRefreshSuccess_other": "Added {{count}} projects to {{group}}",
           "showChildWorkspaces_one": "Show {{count}} child workspace",
-          "showChildWorkspaces_other": "Show {{count}} child workspaces",
-          "unityTintInSidebarBar": "Left colour bar",
-          "unityTintInSidebarChip": "Right colour chip",
-          "unityTintInSidebarOff": "Off",
-          "unityTintInSidebarWash": "Row background tint"
+          "showChildWorkspaces_other": "Show {{count}} child workspaces"
         },
         "WorktreeVisibilityDialog": {
           "searchHiddenPlaceholder_one": "Search {{count}} worktree…",
@@ -2643,12 +2639,7 @@
         "effortPickerFailed": "Could not open the effort picker.",
         "goalObjectiveMissing": "Describe the goal after /goal.",
         "modelApplyFailed": "Could not apply model {{value}}.",
-        "modelPickerFailed": "Could not open the model picker.",
-        "shellCommandFailed": "No result came back. The command may have run, so check the chat before running it again.",
-        "shellCommandFolderUnavailable": "This chat's folder is unavailable, so the shell command did not run.",
-        "shellCommandNotOpen": "Open this chat again, then run the shell command.",
-        "shellCommandUnsupportedByHost": "This chat host cannot run ! shell commands. Update Orca on that host.",
-        "shellCommandWorking": "Wait for the response to finish, then run the shell command."
+        "modelPickerFailed": "Could not open the model picker."
       },
       "connectorAsker": {
         "earlierMessages": "{{count}} earlier messages in the thread",

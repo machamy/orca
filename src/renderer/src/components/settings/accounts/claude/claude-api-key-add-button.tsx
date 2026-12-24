@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { KeyRound } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { AccountRowActionButton } from '../provider-account-list'
 import {
   canAddClaudeApiKeyAccount,
@@ -14,7 +14,7 @@ export function ClaudeApiKeyAddButton({
 }: {
   model: AccountsPaneSectionModel
 }): React.JSX.Element | null {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   const [open, setOpen] = useState(false)
   if (!canAddClaudeApiKeyAccount(model)) {
     return null
@@ -25,7 +25,7 @@ export function ClaudeApiKeyAddButton({
         className="size-8"
         icon={<KeyRound className="size-4" />}
         disabled={model.claudeAction !== 'idle'}
-        label={t('accounts.claude.apiKey.add', 'Add API key or token')}
+        label={forkT('accounts.claude.apiKey.add', 'Add API key or token')}
         onClick={() => setOpen(true)}
       />
       <ClaudeApiKeyAccountDialog model={model} open={open} onOpenChange={setOpen} />

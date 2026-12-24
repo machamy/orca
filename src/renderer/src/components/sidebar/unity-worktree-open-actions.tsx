@@ -9,8 +9,8 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { translate } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
+import { forkTranslate } from '@/i18n/fork-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { shouldOfferUnityCacheCopy } from './unity-cache-copy-offer'
 import { unityFocusFailureMessage } from './unity-focus-failure-message'
 import type { UnityRepo } from '../../../../shared/unity-repo-settings'
@@ -57,7 +57,7 @@ export function useUnityWorktreeOpenActions(args: {
   /** Lets the menu keep its cached probe in sync after a seed. */
   onSeeded?: () => void
 }): UnityWorktreeOpenActions {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   const { worktree, repo, isDefaultWorktreePath, unityTintSiblingLabels, onSeeded } = args
   const [seeding, setSeeding] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -80,12 +80,12 @@ export function useUnityWorktreeOpenActions(args: {
     if (result.reason === 'editor_missing') {
       toast.error(
         result.hubOpened
-          ? translate(
+          ? forkTranslate(
               'auto.components.sidebar.WorktreeContextMenu.unityEditorMissing',
               'Unity {{version}} is not installed — opened Unity Hub instead',
               { version: result.editorVersion ?? '' }
             )
-          : translate(
+          : forkTranslate(
               'auto.components.sidebar.WorktreeContextMenu.unityEditorMissingNoHub',
               'Unity {{version}} is not installed. Install it via Unity Hub, then retry.',
               { version: result.editorVersion ?? '' }
@@ -95,7 +95,7 @@ export function useUnityWorktreeOpenActions(args: {
     }
     if (result.reason === 'launch_failed') {
       toast.error(
-        translate(
+        forkTranslate(
           'auto.components.sidebar.WorktreeContextMenu.unityLaunchFailed',
           'Unity failed to launch: {{detail}}',
           { detail: result.detail ?? '' }
@@ -105,7 +105,7 @@ export function useUnityWorktreeOpenActions(args: {
     }
     if (result.reason === 'seed_in_progress') {
       toast.error(
-        translate(
+        forkTranslate(
           'auto.components.sidebar.WorktreeContextMenu.unityOpenDuringSeed',
           'A Unity cache copy involving this project is still running — try again when it finishes'
         )
@@ -124,7 +124,7 @@ export function useUnityWorktreeOpenActions(args: {
     }
     // The worktree vanished between the menu and the click (deleted elsewhere).
     toast.error(
-      translate(
+      forkTranslate(
         'auto.components.sidebar.WorktreeContextMenu.unityNotAProject',
         'This folder no longer holds a Unity project'
       )
@@ -140,7 +140,7 @@ export function useUnityWorktreeOpenActions(args: {
       if (result.target === 'folder') {
         // No .sln anywhere yet — Rider got the folder; Unity's first open makes the real one.
         toast.info(
-          translate(
+          forkTranslate(
             'auto.components.sidebar.WorktreeContextMenu.unityRiderFolderFallback',
             'No .sln yet — opened the folder in Rider. Open the project in Unity once to generate it.'
           )
@@ -150,7 +150,7 @@ export function useUnityWorktreeOpenActions(args: {
     }
     if (result.reason === 'rider_missing') {
       toast.error(
-        translate(
+        forkTranslate(
           'auto.components.sidebar.WorktreeContextMenu.unityRiderMissing',
           'JetBrains Rider was not found in /Applications'
         )
@@ -160,7 +160,7 @@ export function useUnityWorktreeOpenActions(args: {
     if (result.reason === 'not_a_unity_project') {
       // The worktree vanished between the menu probe and the click.
       toast.error(
-        translate(
+        forkTranslate(
           'auto.components.sidebar.WorktreeContextMenu.unityNotAProject',
           'This folder no longer holds a Unity project'
         )
@@ -168,7 +168,7 @@ export function useUnityWorktreeOpenActions(args: {
       return
     }
     toast.error(
-      translate(
+      forkTranslate(
         'auto.components.sidebar.WorktreeContextMenu.unityRiderFailed',
         'Rider failed to launch: {{detail}}',
         { detail: ('detail' in result ? result.detail : undefined) ?? result.reason }
@@ -190,7 +190,7 @@ export function useUnityWorktreeOpenActions(args: {
       })
       if (result.seeded) {
         toast.success(
-          translate(
+          forkTranslate(
             'auto.components.sidebar.WorktreeContextMenu.unitySeeded',
             'Unity cache copied — first open will skip the full reimport'
           )
@@ -205,7 +205,7 @@ export function useUnityWorktreeOpenActions(args: {
         return true
       }
       toast.error(
-        translate(
+        forkTranslate(
           'auto.components.sidebar.WorktreeContextMenu.unitySeedFailed',
           'Could not copy the Unity cache ({{reason}})',
           {
@@ -235,13 +235,13 @@ export function useUnityWorktreeOpenActions(args: {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {t(
+            {forkT(
               'auto.components.sidebar.WorktreeContextMenu.unityConfirmTitle',
               'Copy the Unity cache first?'
             )}
           </DialogTitle>
           <DialogDescription>
-            {t(
+            {forkT(
               'auto.components.sidebar.WorktreeContextMenu.unityConfirmBody',
               'This worktree has no Library yet, so Unity would reimport everything on first open. Copying the default worktree’s cache takes seconds and skips that.'
             )}
@@ -254,7 +254,7 @@ export function useUnityWorktreeOpenActions(args: {
               setConfirmOpen(false)
             }}
           >
-            {t('auto.components.sidebar.WorktreeContextMenu.unityConfirmCancel', 'Cancel')}
+            {forkT('auto.components.sidebar.WorktreeContextMenu.unityConfirmCancel', 'Cancel')}
           </Button>
           <Button
             variant="outline"
@@ -263,7 +263,7 @@ export function useUnityWorktreeOpenActions(args: {
               void openUnityNow()
             }}
           >
-            {t(
+            {forkT(
               'auto.components.sidebar.WorktreeContextMenu.unityConfirmOpenOnly',
               'Open Without Copying'
             )}
@@ -280,7 +280,10 @@ export function useUnityWorktreeOpenActions(args: {
               })()
             }}
           >
-            {t('auto.components.sidebar.WorktreeContextMenu.unityConfirmSeedOpen', 'Copy and Open')}
+            {forkT(
+              'auto.components.sidebar.WorktreeContextMenu.unityConfirmSeedOpen',
+              'Copy and Open'
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

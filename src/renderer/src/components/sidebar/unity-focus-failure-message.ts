@@ -1,4 +1,4 @@
-import { translate } from '@/i18n/i18n'
+import { forkTranslate } from '@/i18n/fork-translate'
 import type { UnityOpenResult } from '../../../../shared/unity-worktree'
 
 type FocusFailureReason = Extract<UnityOpenResult, { opened: false }>['focusFailureReason']
@@ -20,14 +20,14 @@ export function unityFocusFailureMessage(
   detail: string | undefined
 ): string {
   if (pid === undefined && reason === 'no_window') {
-    return translate(
+    return forkTranslate(
       'auto.components.sidebar.WorktreeContextMenu.unityFocusStillStarting',
       'Unity is still starting up for this project — try again in a moment.'
     )
   }
   const values = { pid: String(pid ?? '?'), detail: detail ?? '' }
   if (reason === 'permission_denied_automation') {
-    return translate(
+    return forkTranslate(
       'auto.components.sidebar.WorktreeContextMenu.unityFocusDenied',
       'This project is already open in Unity (pid {{pid}}). Orca could not bring that window forward because macOS has not granted it Automation access — allow it under Privacy & Security → Automation.',
       values
@@ -36,34 +36,34 @@ export function unityFocusFailureMessage(
   // -25211: window enumeration needs assistive access, a DIFFERENT pane than
   // Automation — the copy must send the user to the one that actually fixes it.
   if (reason === 'permission_denied_accessibility') {
-    return translate(
+    return forkTranslate(
       'auto.components.sidebar.WorktreeContextMenu.unityFocusDeniedAccessibility',
       'This project is already open in Unity (pid {{pid}}). Orca could not bring that window forward because macOS has not granted it Accessibility access — allow it under Privacy & Security → Accessibility.',
       values
     )
   }
   if (reason === 'no_window') {
-    return translate(
+    return forkTranslate(
       'auto.components.sidebar.WorktreeContextMenu.unityFocusNoWindow',
       'This project is already open in Unity (pid {{pid}}), but that process has no window yet — it may still be starting up.',
       values
     )
   }
   if (reason === 'tool_missing') {
-    return translate(
+    return forkTranslate(
       'auto.components.sidebar.WorktreeContextMenu.unityFocusToolMissing',
       'This project is already open in Unity (pid {{pid}}). Bringing another app’s window forward on Linux needs xdotool, which is not installed.',
       values
     )
   }
   if (reason === 'unsupported_session') {
-    return translate(
+    return forkTranslate(
       'auto.components.sidebar.WorktreeContextMenu.unityFocusUnsupported',
       'This project is already open in Unity (pid {{pid}}), but this desktop session offers no way to raise another app’s window: {{detail}}',
       values
     )
   }
-  return translate(
+  return forkTranslate(
     'auto.components.sidebar.WorktreeContextMenu.unityFocusRefused',
     'This project is already open in Unity (pid {{pid}}), but the system declined to bring its window forward: {{detail}}',
     values

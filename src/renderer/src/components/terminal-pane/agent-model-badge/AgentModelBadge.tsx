@@ -17,8 +17,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { translate } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
+import type { ForkTranslate } from '@/i18n/fork-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import {
   AGENT_MODEL_BADGE_CORNERS,
   isAgentModelBadgeCorner,
@@ -33,14 +33,14 @@ const CORNER_CLASS: Record<AgentModelBadgeCorner, string> = {
   'bottom-right': 'bottom-1 right-2'
 }
 
-function cornerLabel(corner: AgentModelBadgeCorner): string {
+function cornerLabel(corner: AgentModelBadgeCorner, forkT: ForkTranslate): string {
   switch (corner) {
     case 'top-left':
-      return translate('auto.components.terminalPane.AgentModelBadge.corner.topLeft', 'Top left')
+      return forkT('auto.components.terminalPane.AgentModelBadge.corner.topLeft', 'Top left')
     case 'top-right':
-      return translate('auto.components.terminalPane.AgentModelBadge.corner.topRight', 'Top right')
+      return forkT('auto.components.terminalPane.AgentModelBadge.corner.topRight', 'Top right')
     case 'bottom-right':
-      return translate(
+      return forkT(
         'auto.components.terminalPane.AgentModelBadge.corner.bottomRight',
         'Bottom right'
       )
@@ -58,7 +58,7 @@ export function AgentModelBadge({
   onMoveToCorner: (corner: AgentModelBadgeCorner) => void
   onHide: () => void
 }): React.JSX.Element {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   const [open, setOpen] = useState(false)
   const openFromContextMenu = useCallback((event: React.MouseEvent) => {
     event.preventDefault()
@@ -90,11 +90,11 @@ export function AgentModelBadge({
           </TooltipTrigger>
           <TooltipContent side="left">
             {reading.observed
-              ? t(
+              ? forkT(
                   'auto.components.terminalPane.AgentModelBadge.tooltip.observed',
                   'Model and effort reported by the running agent.'
                 )
-              : t(
+              : forkT(
                   'auto.components.terminalPane.AgentModelBadge.tooltip.unconfirmed',
                   'What Orca launched this agent with. The agent has not reported back, so it may have changed since.'
                 )}
@@ -102,7 +102,7 @@ export function AgentModelBadge({
         </Tooltip>
         <DropdownMenuContent align="end" className="pointer-events-auto">
           <DropdownMenuLabel>
-            {t('auto.components.terminalPane.AgentModelBadge.menu.position', 'Position')}
+            {forkT('auto.components.terminalPane.AgentModelBadge.menu.position', 'Position')}
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={corner}
@@ -114,13 +114,13 @@ export function AgentModelBadge({
           >
             {AGENT_MODEL_BADGE_CORNERS.map((candidate) => (
               <DropdownMenuRadioItem key={candidate} value={candidate}>
-                {cornerLabel(candidate)}
+                {cornerLabel(candidate, forkT)}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onHide}>
-            {t(
+            {forkT(
               'auto.components.terminalPane.AgentModelBadge.menu.hide',
               'Hide (Settings → Experimental to restore)'
             )}

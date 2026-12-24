@@ -8,6 +8,7 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
 
 vi.mock('@/i18n/i18n', () => ({
+  getIntlLocale: () => 'en',
   translate: (_key: string, fallback: string) => fallback
 }))
 vi.mock('@/store/actions', () => ({ appStoreActions: { updateRepo: vi.fn() } }))

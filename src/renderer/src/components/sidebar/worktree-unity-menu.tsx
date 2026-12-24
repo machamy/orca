@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { FileCode2, Gamepad2, HardDriveDownload } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { useTranslate } from '@/i18n/use-translate'
+import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { shallow } from '@/store/shallow'
 import {
   selectUnityTintSiblingWorktrees,
@@ -37,7 +37,7 @@ export function useUnityWorktreeMenu(args: {
   menuItems: React.ReactNode
   confirmDialog: React.ReactNode
 } {
-  const t = useTranslate()
+  const forkT = useForkTranslate()
   const { worktree, repo, menuOpen, isDeleting, allWorktrees } = args
   // Fork: a probe answers for one (worktree, source) pair, and the Agent Map
   // swaps that pair under a live hook — so the answer is stored with the pair it
@@ -140,11 +140,11 @@ export function useUnityWorktreeMenu(args: {
           >
             <HardDriveDownload className="size-3.5" />
             {unityStatus.worktreeHasLibrary
-              ? t(
+              ? forkT(
                   'auto.components.sidebar.WorktreeContextMenu.unityCachePresent',
                   'Unity Cache Already Present'
                 )
-              : t(
+              : forkT(
                   'auto.components.sidebar.WorktreeContextMenu.unitySeed',
                   'Copy Unity Cache (from Default)'
                 )}
@@ -152,7 +152,7 @@ export function useUnityWorktreeMenu(args: {
         ) : null}
         <DropdownMenuItem onSelect={handleUnityOpen} disabled={isDeleting || unitySeeding}>
           <Gamepad2 className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeContextMenu.unityOpen', 'Open in Unity')}
+          {forkT('auto.components.sidebar.WorktreeContextMenu.unityOpen', 'Open in Unity')}
         </DropdownMenuItem>
         {unityStatus.riderInstalled ? (
           <DropdownMenuItem
@@ -162,7 +162,7 @@ export function useUnityWorktreeMenu(args: {
             disabled={isDeleting || unitySeeding}
           >
             <FileCode2 className="size-3.5" />
-            {t('auto.components.sidebar.WorktreeContextMenu.unityRiderOpen', 'Open in Rider')}
+            {forkT('auto.components.sidebar.WorktreeContextMenu.unityRiderOpen', 'Open in Rider')}
           </DropdownMenuItem>
         ) : null}
         {tintMenu.tintMenuItems}

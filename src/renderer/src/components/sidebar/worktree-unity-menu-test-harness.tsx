@@ -100,6 +100,7 @@ export function createButtonMock(): Record<string, unknown> {
 
 export function createI18nMock(): Record<string, unknown> {
   return {
+    getIntlLocale: () => 'en',
     translate: (_key: string, fallback: string, values?: Record<string, unknown>) =>
       values
         ? fallback.replace(/\{\{(\w+)\}\}/g, (_m, name: string) => String(values[name] ?? ''))

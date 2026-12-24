@@ -1,14 +1,15 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
-import { translate } from '@/i18n/i18n'
+import { forkTranslate } from '@/i18n/fork-translate'
+import { forkSearchKeyword } from '../search/fork-search-keyword'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 
 export function getBrowserMarkdownHandoffSearchEntry(): SettingsSearchEntry {
   return {
-    title: translate(
+    title: forkTranslate(
       'auto.components.settings.experimental.search.browserMarkdownHandoff.title',
       'Browser markdown handoff'
     ),
-    description: translate(
+    description: forkTranslate(
       'auto.components.settings.experimental.search.browserMarkdownHandoff.description',
       'Open markdown file URLs from the embedded browser in the editor instead of as raw source.'
     ),
@@ -17,31 +18,31 @@ export function getBrowserMarkdownHandoffSearchEntry(): SettingsSearchEntry {
         'auto.components.settings.experimental.search.0d24759f14',
         'experimental'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.markdown',
         'markdown'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.mdx',
         'mdx'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.browser',
         'browser'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.handoff',
         'handoff'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.editor',
         'editor'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.preview',
         'preview'
       ),
-      ...translateSearchKeyword(
+      ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.raw',
         'raw'
       )

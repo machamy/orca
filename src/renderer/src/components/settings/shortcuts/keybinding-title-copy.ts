@@ -12,6 +12,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword, uniqueKeywords } from '../search/settings-search-keywords'
 import { botsSearchKeywords } from '../workspace-cleanup/workspace-cleanup-settings-search'
+import { FORK_KEYBINDING_TITLES } from './fork-keybinding-titles'
 
 type StaticKeybindingActionId = Exclude<
   KeybindingActionId,
@@ -20,6 +21,7 @@ type StaticKeybindingActionId = Exclude<
 
 // Literal keys keep extraction and coverage gates aware of every shortcut title.
 const STATIC_TITLE_COPY = {
+  ...FORK_KEYBINDING_TITLES,
   'worktree.quickOpen': () => translate('keybindings.title.1d1d2ec47b', 'Go to file'),
   'app.settings': () => translate('keybindings.title.e316152321', 'Open settings'),
   'app.forceReload': () => translate('keybindings.title.8a1982d598', 'Force reload'),
@@ -167,8 +169,6 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.terminalSplitRight', 'Split terminal right'),
   'terminal.splitDown': () =>
     translate('keybindings.title.terminalSplitDown', 'Split terminal down'),
-  'unity.openEditor': () => translate('keybindings.title.unityOpenEditor', 'Open in Unity'),
-  'unity.openRider': () => translate('keybindings.title.unityOpenRider', 'Open in Rider'),
   'terminal.switchInputSource': () =>
     translate(
       'keybindings.title.terminalSwitchInputSource',
