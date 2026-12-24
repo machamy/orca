@@ -145,16 +145,15 @@ describe('internal build', () => {
     expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith(internalFeed)
   })
 
-  it('refuses a version named by a paired device and keeps its own offer', async () => {
+  it('answers a version named by a paired device from its own folder', async () => {
     offeredVersion = '1.0.61'
     const updater = await startBuild(INTERNAL_URL)
-    updater.checkForUpdatesFromMenu()
-    await vi.advanceTimersByTimeAsync(0)
 
     const reply = updater.checkForRemoteServerUpdate('runtime-1', { targetTag: 'v1.0.71' })
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(reply).toMatchObject({ status: REFUSED, pinnedVersion: '1.0.71' })
+    expect(reply.status).toMatchObject({ state: 'checking' })
+    expect(reply.pinnedVersion).toBeUndefined()
     expect(updater.getUpdateStatus()).toMatchObject({ state: 'available', version: '1.0.61' })
     expect(resolveHostPinnedRemoteTarget).not.toHaveBeenCalled()
     expect(feedsAtCheck).toEqual([internalFeed])
@@ -194,7 +193,7 @@ describe('internal build', () => {
 })
 
 it('looks for official releases on a public build only when asked', async () => {
-  const updater = await startBuild(null, { getLastUpdateCheckAt: () => null })
+  const updater = await startBuild(null, { platform: 'darwin', getLastUpdateCheckAt: () => null })
   await vi.advanceTimersByTimeAsync(48 * 60 * 60 * 1000)
   app.emit('browser-window-focus')
   await vi.advanceTimersByTimeAsync(0)
@@ -202,6 +201,7 @@ it('looks for official releases on a public build only when asked', async () => 
   expect(feedsAtCheck).toEqual([])
   expect(fetchNewerReleaseTagsWithReadiness).not.toHaveBeenCalled()
   expect(fetchNudge).not.toHaveBeenCalled()
+  expect(setUserDefault).not.toHaveBeenCalled()
 
   updater.checkForUpdatesFromMenu()
   await vi.advanceTimersByTimeAsync(0)

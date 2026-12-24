@@ -2,11 +2,7 @@ import { app, systemPreferences, type BrowserWindow } from 'electron'
 import { INTERNAL_UPDATE_FEED_URL } from '../../shared/internal-build'
 import type { RemoteServerUpdaterSnapshot } from '../../shared/remote-runtime/host-catalog/remote-server-update'
 import type { AutomaticUpdateMode } from '../../shared/updater/automatic-update-mode'
-import {
-  normalizeTagToVersion,
-  type ReleaseBuild,
-  type ReleaseChannel
-} from '../../shared/updater/release-channel'
+import type { ReleaseBuild, ReleaseChannel } from '../../shared/updater/release-channel'
 import type { UpdateCheckOptions, UpdateStatus } from '../../shared/updater/update-status-types'
 import { mainProcessState } from '../startup/main-process-state'
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
@@ -47,21 +43,15 @@ export class ForkUpdater extends UpdaterSetup {
     )
   }
 
-  // Refused in the reply only: publishing it would replace this computer's own update status.
+  // An internal host installs only from its own folder, whichever release a paired device resolved.
   override checkForRemoteServerUpdate(
     runtimeId: string,
     options?: UpdateCheckOptions
   ): RemoteServerUpdaterSnapshot {
-    const targetTag = options?.targetTag?.trim()
-    if (!INTERNAL_UPDATE_FEED_URL || !targetTag) {
-      return super.checkForRemoteServerUpdate(runtimeId, options)
-    }
-    this.assertRemoteServerUpdateAvailable()
-    return {
-      ...this.getRemoteServerUpdaterSnapshot(runtimeId),
-      status: REFUSED,
-      pinnedVersion: normalizeTagToVersion(targetTag)
-    }
+    return super.checkForRemoteServerUpdate(
+      runtimeId,
+      INTERNAL_UPDATE_FEED_URL ? { ...options, targetTag: undefined } : options
+    )
   }
 
   override async listAvailableReleaseBuilds(
