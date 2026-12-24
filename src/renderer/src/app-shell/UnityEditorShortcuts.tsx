@@ -6,6 +6,7 @@ import {
   unityTintSiblingLabelsOf
 } from '../components/sidebar/unity-tint-sibling-worktrees'
 import { getDeleteStateForWorktreeHost } from '../components/sidebar/workspace-actions/deletion/worktree-delete-state-host-match'
+import { markUnityProjectRepoDetected } from '../components/sidebar/unity-session-state'
 import { useUnityWorktreeOpenActions } from '../components/sidebar/unity-worktree-open-actions'
 import { findPluginCommandForKeybinding } from '../lib/plugins/commands/plugin-command-keybindings'
 import { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
@@ -13,11 +14,10 @@ import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-wor
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useAppStore } from '../store'
-import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isLocallyRunnableUnityWorkspace } from '../../../shared/unity-repo-eligibility'
 import { isProjectPathCheckout } from '../../../shared/worktree/project-path-checkout'
-import type { Repo } from '../../../shared/repository/repo-types'
+import type { UnityRepo } from '../../../shared/unity-repo-settings'
 import type { Worktree } from '../../../shared/worktree/types'
 import { getKeybindingContext } from '../lib/app-commands/app-command-handlers'
 import { matchUnityEditorShortcut, type UnityEditorShortcut } from './unity-editor-shortcut-match'
@@ -46,7 +46,7 @@ export function UnityEditorShortcuts(): React.JSX.Element | null {
 
 function ActiveWorktreeUnityShortcuts(props: {
   worktree: Worktree
-  repo: Repo
+  repo: UnityRepo
 }): React.JSX.Element {
   const { worktree, repo } = props
   const allWorktrees = useAllWorktrees()
@@ -56,7 +56,6 @@ function ActiveWorktreeUnityShortcuts(props: {
     'settings',
     (settings) => settings?.terminalShortcutPolicy
   )
-  const markUnityProjectRepoDetected = appStoreActions.markUnityProjectRepoDetected
   // Same gate as the menu's disabled Unity entries: no launch on a vanishing checkout.
   const isDeleting = useAppStoreKey('deleteStateByWorktreeId', (deleteStates) =>
     Boolean(getDeleteStateForWorktreeHost(worktree, deleteStates)?.isDeleting)
@@ -103,7 +102,7 @@ function ActiveWorktreeUnityShortcuts(props: {
         // Same as the menu, which simply has no Unity entries to show.
         return
       }
-      markUnityProjectRepoDetected?.(repoId, repoPath)
+      markUnityProjectRepoDetected(repoId, repoPath)
       if (shortcut === 'unity') {
         requestUnityOpen(status)
         return
@@ -113,16 +112,7 @@ function ActiveWorktreeUnityShortcuts(props: {
         void handleRiderOpen()
       }
     },
-    [
-      isDeleting,
-      worktree,
-      worktreePath,
-      repoPath,
-      repoId,
-      markUnityProjectRepoDetected,
-      requestUnityOpen,
-      handleRiderOpen
-    ]
+    [isDeleting, worktree, worktreePath, repoPath, repoId, requestUnityOpen, handleRiderOpen]
   )
 
   useEffect(() => {

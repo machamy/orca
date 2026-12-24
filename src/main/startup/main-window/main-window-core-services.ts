@@ -13,6 +13,7 @@ import {
 } from '../pty-startup/main-process-pty-startup'
 import { prepareCodexRuntimeHomeForLaunch } from '../agent-accounts/codex-launch-preparation'
 import { resolveHostAgentBaseEnvironment } from '../../runtime/agent-session/environment/structured-agent-shell-environment'
+import { withUnitySeedOnCreate } from '../../runtime/runtime-local-worktree-unity-seed'
 import { isRecoveryReloadInFlight } from './main-window-lifecycle-flags'
 import { quitFromUserCommand } from './main-window-actions'
 
@@ -192,7 +193,7 @@ async function installMainWindowCoreServices(
       },
       onBeforeUpdateQuitFailure: 'abort',
       isServeMode: state.isServeMode,
-      onWorktreeLifecycle: emitPluginWorktreeLifecycle
+      onWorktreeLifecycle: withUnitySeedOnCreate(runtime, store, emitPluginWorktreeLifecycle)
     }
   )
   if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {

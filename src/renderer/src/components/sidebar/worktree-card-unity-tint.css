@@ -1,0 +1,4 @@
+/* The wash sits below the row's glyphs but above its background, so the card needs its own stacking context. */
+[data-worktree-card-surface]:has(> [data-worktree-unity-tint-mode='wash']) {
+  isolation: isolate;
+}

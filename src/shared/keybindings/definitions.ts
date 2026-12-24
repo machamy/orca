@@ -43,8 +43,6 @@ export const KEYBINDING_DEFINITIONS: readonly KeybindingDefinition[] = [
   ...KEYBINDING_DEFINITION_CORE_1,
   ...KEYBINDING_DEFINITION_CORE_2,
   ...KEYBINDING_DEFINITION_CORE_3,
-  // Why here and not appended: the Unity chords were the last `Global` entries in core-3, so this
-  // slot keeps the Settings shortcut list in exactly the order it had before the split.
   ...KEYBINDING_DEFINITION_UNITY,
   ...KEYBINDING_DEFINITION_CORE_4,
   ...buildAgentTabKeybindingDefinitions()

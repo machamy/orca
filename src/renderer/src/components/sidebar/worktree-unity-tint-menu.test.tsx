@@ -315,12 +315,10 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
   })
 
   it('applies a custom colour from the picker dialog', async () => {
-    const pending = vi.fn()
-    render(<Harness onPending={pending} />)
+    render(<Harness />)
     await flush()
     fireEvent.click(within(subcontent()).getByText('Custom Color…'))
     await flush()
-    expect(pending).toHaveBeenLastCalledWith(true)
     const input = screen.getByLabelText('Custom Unity Toolbar Color')
     fireEvent.change(input, { target: { value: '#123456' } })
     fireEvent.click(screen.getByText('Apply'))
@@ -334,7 +332,6 @@ describe('useUnityWorktreeMenu tint colour submenu', () => {
       tintSiblingLabels: ['feature'],
       tintOverridesByLabel: { feature: '#123456' }
     })
-    expect(pending).toHaveBeenLastCalledWith(false)
   })
 
   it('stores an override for a worktree folder literally named __proto__', async () => {

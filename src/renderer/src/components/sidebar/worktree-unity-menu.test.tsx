@@ -16,7 +16,6 @@ import {
   flush,
   makeRepo,
   makeWorktree,
-  markUnityProjectRepoDetected,
   openInRider,
   openProject,
   resetUnityMenuMocks,
@@ -36,11 +35,15 @@ vi.mock('@/store', () => createAppStoreMock())
 // Imported AFTER the harness on purpose: the mock factories above read the
 // harness namespace, which must be fully initialized before this pulls the
 // mocked modules in.
+import { useUnitySessionState } from './unity-session-state'
 import { useUnityWorktreeMenu } from './worktree-unity-menu'
 
 const Harness = createHarness(useUnityWorktreeMenu)
 
-beforeEach(resetUnityMenuMocks)
+beforeEach(() => {
+  resetUnityMenuMocks()
+  useUnitySessionState.setState({ projectProbeByRepoId: {} })
+})
 afterEach(cleanup)
 
 const items = (): HTMLElement[] => screen.queryAllByRole('menuitem')
@@ -64,14 +67,16 @@ describe('useUnityWorktreeMenu probe', () => {
     render(<Harness menuOpen={true} />)
     await flush()
     // Keyed on the REPO, not the worktree: the sidebar caches one answer per repo.
-    expect(markUnityProjectRepoDetected).toHaveBeenCalledWith('r1', '/repo')
+    expect(useUnitySessionState.getState().projectProbeByRepoId).toEqual({
+      r1: { path: '/repo', state: 'yes' }
+    })
   })
 
   it('never reports a no, since this branch may simply lack the Unity files', async () => {
     worktreeStatus.mockResolvedValue({ ...READY_STATUS, isUnityProject: false })
     render(<Harness menuOpen={true} />)
     await flush()
-    expect(markUnityProjectRepoDetected).not.toHaveBeenCalled()
+    expect(useUnitySessionState.getState().projectProbeByRepoId).toEqual({})
   })
 
   it('ignores a first probe that resolves after reopen while the second is pending', async () => {
@@ -413,9 +418,9 @@ describe('useUnityWorktreeMenu result branches', () => {
   })
 })
 
-describe('useUnityWorktreeMenu confirm dialog and lifecycle', () => {
-  async function openConfirm(onPending: (pending: boolean) => void): Promise<void> {
-    render(<Harness onPending={onPending} />)
+describe('useUnityWorktreeMenu confirm dialog', () => {
+  async function openConfirm(): Promise<void> {
+    render(<Harness />)
     await flush()
     fireEvent.click(screen.getByText('Open in Unity'))
     await flush()
@@ -423,17 +428,16 @@ describe('useUnityWorktreeMenu confirm dialog and lifecycle', () => {
   }
 
   it('Cancel closes without any Unity API call', async () => {
-    const pending = vi.fn()
-    await openConfirm(pending)
+    await openConfirm()
     fireEvent.click(screen.getByText('Cancel'))
     await flush()
     expect(openProject).not.toHaveBeenCalled()
     expect(seedWorktreeCache).not.toHaveBeenCalled()
-    expect(pending).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByTestId('unity-confirm')).toBeNull()
   })
 
   it('Open Without Copying opens once without seeding', async () => {
-    await openConfirm(vi.fn())
+    await openConfirm()
     fireEvent.click(screen.getByText('Open Without Copying'))
     await flush()
     expect(seedWorktreeCache).not.toHaveBeenCalled()
@@ -443,12 +447,10 @@ describe('useUnityWorktreeMenu confirm dialog and lifecycle', () => {
   it('Copy and Open opens only after the seed succeeds', async () => {
     const seed = deferred<UnitySeedResult>()
     seedWorktreeCache.mockReturnValue(seed.promise)
-    const pending = vi.fn()
-    await openConfirm(pending)
+    await openConfirm()
 
     fireEvent.click(screen.getByText('Copy and Open'))
     await flush()
-    expect(pending).toHaveBeenLastCalledWith(true)
     expect(openProject).not.toHaveBeenCalled()
 
     await act(async () => {
@@ -457,12 +459,11 @@ describe('useUnityWorktreeMenu confirm dialog and lifecycle', () => {
     })
     await flush()
     expect(openProject).toHaveBeenCalledTimes(1)
-    expect(pending).toHaveBeenLastCalledWith(false)
   })
 
   it('Copy and Open does not open when the seed fails', async () => {
     seedWorktreeCache.mockResolvedValue({ seeded: false, reason: 'source_missing' })
-    await openConfirm(vi.fn())
+    await openConfirm()
     fireEvent.click(screen.getByText('Copy and Open'))
     await flush()
     expect(openProject).not.toHaveBeenCalled()

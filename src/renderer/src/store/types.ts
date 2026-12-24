@@ -47,8 +47,6 @@ import type { TaskCreationDraftsSlice } from './slices/task-creation/task-creati
 import type { RemoteServerUpdatesSlice } from './slices/runtime-host-updates/remote-server-updates'
 import type { AgentCliUpdatesSlice } from './slices/runtime-host-updates/agent-cli-updates'
 import type { TerminalQuickCommandHostsSlice } from './terminals/quick-commands/terminal-quick-command-hosts'
-import type { UnityProjectRepoProbeSlice } from './slices/unity-project-repo-probe'
-import type { UnityTintSidebarPreviewSlice } from './slices/unity-tint-sidebar-preview'
 import type { StructuredSessionLaunchDirectorySlice } from './slices/agent-status/structured-sessions/structured-session-launch-directories'
 import type { StructuredChatSleptAtSlice } from './slices/agent-status/structured-sessions/structured-chat-slept-at'
 import type { StructuredChatCompanionWritesSlice } from './slices/agent-status/structured-sessions/structured-chat-companion-writes'
@@ -103,8 +101,6 @@ export type AppState = RepoSlice &
   RemoteServerUpdatesSlice &
   AgentCliUpdatesSlice &
   TerminalQuickCommandHostsSlice &
-  UnityProjectRepoProbeSlice &
-  UnityTintSidebarPreviewSlice &
   StructuredSessionLaunchDirectorySlice &
   StructuredChatSleptAtSlice &
   StructuredChatCompanionWritesSlice &

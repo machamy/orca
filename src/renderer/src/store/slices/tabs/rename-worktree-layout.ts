@@ -1,6 +1,5 @@
 import type { AppState } from '../../types'
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
-import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import type { WorktreeLayoutPatch } from './worktree-layout-lifecycle'
 import {
   replaceRecordEntries,
@@ -58,9 +57,7 @@ export function renameWorktreeLayoutKeys(
   oldWorktreeId: string,
   newWorktreeId: string,
   renameBrowserWorkspace: (workspace: BrowserWorkspace) => BrowserWorkspace,
-  partition?: WorktreeLayoutRenameValues,
-  // Fork: a rename also moves each tab's startupCwd into its new home.
-  renameTerminalTab: (tab: TerminalTab) => TerminalTab = (tab) => tab
+  partition?: WorktreeLayoutRenameValues
 ): Partial<WorktreeLayoutPatch> {
   const withNewWorktreeId = <T extends { worktreeId: string }>(value: T): T =>
     value.worktreeId === oldWorktreeId ? { ...value, worktreeId: newWorktreeId } : value
@@ -71,11 +68,10 @@ export function renameWorktreeLayoutKeys(
     return operations && replaceRecordEntries(map, operations)
   }
   const rekeyTabBuckets = <T extends { id: string; worktreeId: string }>(
-    map: Record<string, T[]>,
-    renameTab: (tab: T) => T = (tab) => tab
+    map: Record<string, T[]>
   ) => {
     const operations = rekeyOperations(map, oldWorktreeId, newWorktreeId, (tabs) =>
-      tabs.map((tab) => renameTab(withNewWorktreeId(tab)))
+      tabs.map(withNewWorktreeId)
     )
     return operations && replaceTabBuckets(map, operations)
   }
@@ -90,7 +86,7 @@ export function renameWorktreeLayoutKeys(
   }
   assign(
     'tabsByWorktree',
-    partition ? partition.terminalBuckets : rekeyTabBuckets(s.tabsByWorktree, renameTerminalTab)
+    partition ? partition.terminalBuckets : rekeyTabBuckets(s.tabsByWorktree)
   )
   assign(
     'browserTabsByWorktree',

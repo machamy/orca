@@ -8,6 +8,7 @@ import {
   getRuntimeTrackedWindowSet,
   type RuntimeTrackedWindowSet
 } from '../runtime-tracked-windows'
+import { agentLaunchWindowNotices } from '../renderer-relays/agent-launch-tab-publish-relay'
 import { requestAgentPaneActivityFromRenderer } from '../renderer-relays/agent-pane-activity-relay'
 import { requestSessionTabCloseFromRenderer } from '../renderer-relays/session-tab-close-request-relay'
 import { resumeSleepingAgentsInWindow } from '../renderer-relays/sleeping-mail-window-relay'
@@ -15,7 +16,6 @@ import { requestTerminalPaneMoveFromRenderer } from '../renderer-relays/terminal
 import { revealTerminalPaneInWindow } from '../renderer-relays/terminal-pane-reveal-relay'
 import { revealTerminalSessionInHoldingWindow } from '../renderer-relays/terminal-session-reveal-relay'
 import { requestTerminalTabCloseFromRenderer } from '../renderer-relays/terminal-tab-close-request-relay'
-import { forkWindowNotices } from './fork-window-notices'
 import {
   createRuntimeNotifierTargets,
   type ProcessRuntimeNotifierState
@@ -125,7 +125,7 @@ export function ensureProcessRuntimeNotifier(
           state.trackedWindows.sendToDeliveryWindow(target, channel, payload),
         resolveTarget: targets.revealTargetArgs()
       }),
-    ...forkWindowNotices(targets),
+    ...agentLaunchWindowNotices(targets),
     splitTerminal: (tabId, paneRuntimeId, opts) => {
       const payload = {
         tabId,

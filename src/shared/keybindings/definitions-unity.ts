@@ -1,8 +1,11 @@
 import type { KeybindingDefinition } from './types'
 import { platformBindings } from './definitions-support'
 
+/** Never matched while a terminal has focus, whatever the terminal shortcut policy says. */
+type TerminalBlockedKeybindingDefinition = KeybindingDefinition & { neverInTerminal: true }
+
 /** Fork-only: the Unity/Rider open shortcuts, kept apart from the upstream core lists so a merge never lands in the middle of them. */
-export const KEYBINDING_DEFINITION_UNITY: readonly KeybindingDefinition[] = [
+export const KEYBINDING_DEFINITION_UNITY: readonly TerminalBlockedKeybindingDefinition[] = [
   {
     id: 'unity.openEditor',
     title: 'Open in Unity',

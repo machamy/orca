@@ -167,14 +167,13 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.terminalSplitRight', 'Split terminal right'),
   'terminal.splitDown': () =>
     translate('keybindings.title.terminalSplitDown', 'Split terminal down'),
+  'unity.openEditor': () => translate('keybindings.title.unityOpenEditor', 'Open in Unity'),
+  'unity.openRider': () => translate('keybindings.title.unityOpenRider', 'Open in Rider'),
   'terminal.switchInputSource': () =>
     translate(
       'keybindings.title.terminalSwitchInputSource',
       'Switch input source / language (native)'
-    ),
-  // Fork: Unity/Rider open shortcuts.
-  'unity.openEditor': () => translate('keybindings.title.unityOpenEditor', 'Open in Unity'),
-  'unity.openRider': () => translate('keybindings.title.unityOpenRider', 'Open in Rider')
+    )
 } satisfies Record<StaticKeybindingActionId, () => string>
 
 const GROUP_COPY = {

@@ -3,20 +3,17 @@
 import React, { type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { UnityRepo } from '../../../../../../shared/unity-repo-settings'
 import type * as I18nModule from '@/i18n/i18n'
 
 vi.mock('@/i18n/i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof I18nModule>()),
   translate: (_key: string, fallback: string) => fallback
 }))
-const { updateRepo, setUnityTintSidebarPreview } = vi.hoisted(() => ({
-  updateRepo: vi.fn(),
-  setUnityTintSidebarPreview: vi.fn()
-}))
+const { updateRepo } = vi.hoisted(() => ({ updateRepo: vi.fn() }))
 vi.mock('@/store', async () => {
   const { create } = await import('zustand')
-  return { useAppStore: create(() => ({ updateRepo, setUnityTintSidebarPreview })) }
+  return { useAppStore: create(() => ({ updateRepo })) }
 })
 vi.mock('@/components/settings/repository/repository-settings-targets', () => ({
   getRepositoryIconSectionId: () => 'icon'
@@ -114,9 +111,10 @@ vi.mock('@/components/ui/dropdown-menu', async () => {
 })
 
 // The header loads this content lazily once opened; the Unity items live inside it.
+import { useUnitySessionState } from '../../unity-session-state'
 import { RepoHeaderProjectActionsMenuContent } from './RepoHeaderProjectActionsMenuContent'
 
-function makeRepo(overrides: Partial<Repo> = {}): Repo {
+function makeRepo(overrides: Partial<UnityRepo> = {}): UnityRepo {
   return {
     id: 'r1',
     path: '/repo',
@@ -128,7 +126,7 @@ function makeRepo(overrides: Partial<Repo> = {}): Repo {
 }
 
 /** A record persisted before the four-way mode, still holding the old boolean. */
-function makeLegacyRepo(unityTintInSidebar: boolean): Repo {
+function makeLegacyRepo(unityTintInSidebar: boolean): UnityRepo {
   return JSON.parse(JSON.stringify({ ...makeRepo(), unityTintInSidebar }))
 }
 
@@ -143,7 +141,7 @@ const ACTIONS = {
   onCreateForRepo: vi.fn()
 }
 
-function renderMenu(repo: Repo): void {
+function renderMenu(repo: UnityRepo): void {
   render(
     <RepoHeaderProjectActionsMenuContent
       repo={repo}
@@ -163,14 +161,17 @@ function checkedModeLabel(): string | null {
   return checked[0].textContent
 }
 
+const previewed = (): string | undefined =>
+  useUnitySessionState.getState().sidebarPreviewByRepoId.r1
+
 beforeEach(() => {
   updateRepo.mockReset()
-  setUnityTintSidebarPreview.mockReset()
+  useUnitySessionState.setState({ sidebarPreviewByRepoId: {} })
 })
 afterEach(() => cleanup())
 
 describe('Unity project settings visibility', () => {
-  it.each<[string, Partial<Repo>]>([
+  it.each<[string, Partial<UnityRepo>]>([
     ['a folder workspace', { kind: 'folder' }],
     ['an SSH repo', { connectionId: 'ssh-1' }],
     ['a runtime-hosted repo', { executionHostId: 'runtime:remote-1' }]
@@ -217,33 +218,33 @@ describe('Unity sidebar tint mode menu', () => {
     renderMenu(makeRepo({ unityTintInSidebar: 'bar' }))
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Row background tint' }))
     expect(updateRepo).toHaveBeenCalledWith('r1', { unityTintInSidebar: 'wash' })
-    expect(setUnityTintSidebarPreview).toHaveBeenLastCalledWith('r1', null)
+    expect(previewed()).toBeUndefined()
   })
 
   it('previews on hover and on keyboard focus', () => {
     renderMenu(makeRepo())
     fireEvent.pointerEnter(screen.getByRole('menuitemradio', { name: 'Right colour chip' }))
-    expect(setUnityTintSidebarPreview).toHaveBeenLastCalledWith('r1', 'chip')
+    expect(previewed()).toBe('chip')
     fireEvent.focus(screen.getByRole('menuitemradio', { name: 'Left colour bar' }))
-    expect(setUnityTintSidebarPreview).toHaveBeenLastCalledWith('r1', 'bar')
+    expect(previewed()).toBe('bar')
   })
 
   it('drops the preview when the pointer leaves and when the submenu closes', () => {
     renderMenu(makeRepo())
     fireEvent.pointerEnter(screen.getByRole('menuitemradio', { name: 'Off' }))
     fireEvent.pointerLeave(screen.getByTestId('sub-content'))
-    expect(setUnityTintSidebarPreview).toHaveBeenLastCalledWith('r1', null)
-    setUnityTintSidebarPreview.mockClear()
+    expect(previewed()).toBeUndefined()
+    fireEvent.pointerEnter(screen.getByRole('menuitemradio', { name: 'Off' }))
     fireEvent.click(screen.getByTestId('sub-close'))
-    expect(setUnityTintSidebarPreview).toHaveBeenCalledWith('r1', null)
+    expect(previewed()).toBeUndefined()
   })
 
   it('drops the preview when the menu unmounts', () => {
     renderMenu(makeRepo())
     fireEvent.pointerEnter(screen.getByRole('menuitemradio', { name: 'Off' }))
-    setUnityTintSidebarPreview.mockClear()
+    expect(previewed()).toBe('off')
     cleanup()
-    expect(setUnityTintSidebarPreview).toHaveBeenCalledWith('r1', null)
+    expect(previewed()).toBeUndefined()
   })
 
   it('stays out of folder workspaces and remote repos', () => {

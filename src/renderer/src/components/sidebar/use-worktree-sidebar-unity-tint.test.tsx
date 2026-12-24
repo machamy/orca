@@ -2,25 +2,23 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
-import type { Repo, UnitySidebarTintMode } from '../../../../shared/repository/repo-types'
+import type { UnityRepo, UnitySidebarTintMode } from '../../../../shared/unity-repo-settings'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
-// The real slices behind the mocked store: subscription semantics and the
-// once-per-repo probe are under test, so hand-rolled stubs would prove nothing.
-vi.mock('@/store', async () => {
-  const { createTestStore } = await import('@/store/testing/app-store-test-fixture')
-  return { useAppStore: createTestStore() }
-})
 const worktreesForRepo = vi.fn<(repoId: string | null) => readonly Worktree[]>()
 vi.mock('@/store/slices/worktrees/listing/use-worktree-catalog', () => ({
   useWorktreesForRepo: (repoId: string | null) => worktreesForRepo(repoId)
 }))
 
-import { useAppStore } from '@/store'
 import {
   UNITY_TINT_OPT_OUT,
   pickUnityWorktreeTint
 } from '../../../../shared/unity-worktree-tint-palette'
+import {
+  markUnityProjectRepoDetected,
+  setUnityTintSidebarPreview,
+  useUnitySessionState
+} from './unity-session-state'
 import { useWorktreeSidebarUnityTint } from './use-worktree-sidebar-unity-tint'
 
 function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
@@ -46,7 +44,7 @@ function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
   }
 }
 
-function makeRepo(overrides: Partial<Repo> = {}): Repo {
+function makeRepo(overrides: Partial<UnityRepo> = {}): UnityRepo {
   return {
     id: 'r1',
     path: '/repo',
@@ -58,7 +56,7 @@ function makeRepo(overrides: Partial<Repo> = {}): Repo {
 }
 
 /** A record persisted before the four-way mode, still holding the old boolean. */
-function makeLegacyRepo(unityTintInSidebar: boolean): Repo {
+function makeLegacyRepo(unityTintInSidebar: boolean): UnityRepo {
   return JSON.parse(JSON.stringify({ ...makeRepo(), unityTintInSidebar }))
 }
 
@@ -102,14 +100,14 @@ function Probe({
   onRender
 }: {
   worktree: Worktree
-  repo: Repo | null
+  repo: UnityRepo | null
   onRender: (tint: Rendered) => void
 }): null {
   onRender(useWorktreeSidebarUnityTint(worktree, repo))
   return null
 }
 
-function mount(worktree: Worktree, repo: Repo | null): { current: Rendered } {
+function mount(worktree: Worktree, repo: UnityRepo | null): { current: Rendered } {
   const latest: { current: Rendered } = { current: { hex: null, mode: 'off' } }
   render(
     <Probe
@@ -132,7 +130,7 @@ async function settleProbe(): Promise<void> {
 }
 
 /** The tint a freshly mounted row settles on once its repo has been probed. */
-async function tintOf(worktree: Worktree, repo: Repo | null): Promise<Rendered> {
+async function tintOf(worktree: Worktree, repo: UnityRepo | null): Promise<Rendered> {
   cleanup()
   const latest = mount(worktree, repo)
   await settleProbe()
@@ -141,7 +139,7 @@ async function tintOf(worktree: Worktree, repo: Repo | null): Promise<Rendered> 
 
 function setPreview(repoId: string, mode: UnitySidebarTintMode | null): void {
   act(() => {
-    useAppStore.getState().setUnityTintSidebarPreview(repoId, mode)
+    setUnityTintSidebarPreview(repoId, mode)
   })
 }
 
@@ -152,11 +150,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  const state = useAppStore.getState()
-  for (const repoId of Object.keys(state.unityTintSidebarPreviewByRepoId)) {
-    state.setUnityTintSidebarPreview(repoId, null)
-  }
-  useAppStore.setState({ unityProjectRepoProbeByRepoId: {} })
+  useUnitySessionState.setState({ projectProbeByRepoId: {}, sidebarPreviewByRepoId: {} })
   Reflect.deleteProperty(window, 'api')
   vi.clearAllMocks()
 })
@@ -190,7 +184,7 @@ describe('useWorktreeSidebarUnityTint gates', () => {
   })
 
   it('returns no tint for a repo Unity cannot run against', async () => {
-    const cases: Partial<Repo>[] = [
+    const cases: Partial<UnityRepo>[] = [
       { kind: 'folder' },
       { connectionId: 'ssh-1' },
       { executionHostId: 'runtime:remote-1' }
@@ -232,7 +226,7 @@ describe('useWorktreeSidebarUnityTint Unity gate', () => {
     cleanup()
     const latest = mount(makeWorktree(), makeRepo())
     expect(latest.current).toEqual({ hex: null, mode: 'off' })
-    expect(useAppStore.getState().unityProjectRepoProbeByRepoId.r1?.state).toBe('pending')
+    expect(useUnitySessionState.getState().projectProbeByRepoId.r1?.state).toBe('pending')
   })
 
   it('lights the row up once the probe answers', () => {
@@ -242,7 +236,7 @@ describe('useWorktreeSidebarUnityTint Unity gate', () => {
     expect(latest.current.hex).toBeNull()
 
     act(() => {
-      useAppStore.getState().markUnityProjectRepoDetected('r1', '/repo')
+      markUnityProjectRepoDetected('r1', '/repo')
     })
 
     expect(latest.current).toEqual({ hex: FEATURE_HEX, mode: 'bar' })
@@ -404,7 +398,7 @@ describe('useWorktreeSidebarUnityTint preview', () => {
     await settleProbe()
 
     expect(latest.current).toEqual({ hex: null, mode: 'off' })
-    expect(useAppStore.getState().unityProjectRepoProbeByRepoId.r1?.state).toBe('no')
+    expect(useUnitySessionState.getState().projectProbeByRepoId.r1?.state).toBe('no')
   })
 
   it('leaves other repos alone when one repo is previewed', async () => {

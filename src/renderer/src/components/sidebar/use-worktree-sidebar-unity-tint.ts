@@ -1,20 +1,22 @@
 import { useEffect, useMemo } from 'react'
 
-import { appStoreActions } from '@/store/actions'
-import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
 import { isLocallyRunnableUnityRepo } from '../../../../shared/unity-repo-eligibility'
+import { isProjectPathCheckout } from '../../../../shared/worktree/project-path-checkout'
 import {
   getUnityWorktreeTintAssignment,
   isUnityTintOptOut,
   pickUnityWorktreeTint
 } from '../../../../shared/unity-worktree-tint-palette'
-import { resolveUnitySidebarTintMode } from '../../../../shared/repository/repo-types'
-import { isProjectPathCheckout } from '../../../../shared/worktree/project-path-checkout'
+import {
+  resolveUnitySidebarTintMode,
+  type UnityRepo,
+  type UnitySidebarTintMode
+} from '../../../../shared/unity-repo-settings'
 import { areRuntimePathsEqual } from '../../../../shared/worktree/visibility/ownership'
-import type { Repo, UnitySidebarTintMode } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
+import { probeUnityProjectRepo, useUnitySessionState } from './unity-session-state'
 
 /** `mode` is `'off'` exactly when `hex` is null, so a row can switch on it alone. */
 export type WorktreeSidebarUnityTint = {
@@ -31,7 +33,7 @@ const NO_TINT: WorktreeSidebarUnityTint = { hex: null, mode: 'off' }
  * touching the gates or the palette lookup. Returns no colour whenever the row
  * must show nothing at all.
  *
- * A hovered menu option previews its mode through the store slice, which wins
+ * A hovered menu option previews its mode through the session state, which wins
  * over the saved setting in both directions — including turning a row on for a
  * repo saved as 'off'. It does not win over the Unity gate, nor over a
  * worktree's own opt-out: a preview only chooses the shape of a colour the row
@@ -44,13 +46,15 @@ const NO_TINT: WorktreeSidebarUnityTint = { hex: null, mode: 'off' }
  */
 export function useWorktreeSidebarUnityTint(
   worktree: Worktree,
-  repo: Repo | null | undefined
+  repo: UnityRepo | null | undefined
 ): WorktreeSidebarUnityTint {
   const repoPath = repo?.path
   const repoId = repo?.id ?? null
   // One repo's entry, not the record: a preview on repo A must leave repo B's
   // rows untouched, and this selector's result only moves for its own repo.
-  const previewMode = useAppStoreEntry('unityTintSidebarPreviewByRepoId', repoId) ?? null
+  const previewMode = useUnitySessionState((state) =>
+    repoId === null ? undefined : state.sidebarPreviewByRepoId[repoId]
+  )
   const mode = previewMode ?? resolveUnitySidebarTintMode(repo?.unityTintInSidebar)
   const overrides = repo?.unityTintOverrides
   // No `|| path` fallback here: the menu keys the override map on the bare
@@ -70,16 +74,17 @@ export function useWorktreeSidebarUnityTint(
     // The default checkout keeps Unity's own grey toolbar, so it has no colour.
     !isProjectPathCheckout(worktree, repo) &&
     (worktree.hostId ?? 'local') === 'local'
-  const unityProbe = useAppStoreEntry('unityProjectRepoProbeByRepoId', repoId) ?? null
-  const probeUnityProjectRepo = appStoreActions.probeUnityProjectRepo
-  // The slice answers once per repo however many rows ask, so a mount-time call
+  const unityProbe = useUnitySessionState((state) =>
+    repoId === null ? undefined : state.projectProbeByRepoId[repoId]
+  )
+  // The probe answers once per repo however many rows ask, so a mount-time call
   // per row costs one IPC per repo — not one per row, and none per render.
   useEffect(() => {
     if (!wanted || repoId == null || repoPath == null) {
       return
     }
-    probeUnityProjectRepo?.(repoId, repoPath)
-  }, [wanted, repoId, repoPath, probeUnityProjectRepo])
+    probeUnityProjectRepo(repoId, repoPath)
+  }, [wanted, repoId, repoPath])
   // The default is on, so a plain git repo would otherwise colour its rows.
   // While the answer is in flight the row shows nothing rather than guessing.
   const enabled =

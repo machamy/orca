@@ -1,42 +1,77 @@
-import type { AppState } from '../../../types'
 import { rebasePathInsideRoot } from '../../../../../../shared/file-access/cross-platform-path'
+import { splitWorktreeIdForFilesystem } from '../../../../../../shared/worktree/id'
+import { replaceTabBuckets } from '../../../record-transitions/keyed-record-transitions'
+import type { AppState } from '../../../types'
+import { buildWorktreeRenameState as buildRenameState } from './worktree-identity-rename-state'
 
-type RootPair = { oldWorktreePath: string | undefined; newWorktreePath: string | undefined }
-
-function remapInsideRoot({ oldWorktreePath, newWorktreePath }: RootPair, path: string) {
-  return oldWorktreePath && newWorktreePath
-    ? rebasePathInsideRoot(path, oldWorktreePath, newWorktreePath)
-    : null
-}
-
-/** A default-worktree swap moves each tab's startupCwd into the tab's new home. */
-export function remapStartupCwdUnderRoot<T extends { startupCwd?: string }>(
-  roots: RootPair,
-  value: T
-): T {
-  const remapped = value.startupCwd ? remapInsideRoot(roots, value.startupCwd) : null
-  return remapped === null ? value : { ...value, startupCwd: remapped }
-}
-
-/** Expanded dirs are absolute paths; unmapped, the file tree renders fully collapsed after a swap. */
-export function remapExpandedDirsUnderRoot(roots: RootPair, dirs: Set<string>): Set<string> {
-  if (!roots.oldWorktreePath || !roots.newWorktreePath) {
-    return dirs
+/** Upstream's rename patch, plus the absolute paths and live agent rows it leaves at the old folder. */
+export function buildWorktreeRenameState(
+  s: AppState,
+  oldWorktreeId: string,
+  newWorktreeId: string
+): Partial<AppState> {
+  const patch = buildRenameState(s, oldWorktreeId, newWorktreeId)
+  if (oldWorktreeId === newWorktreeId) {
+    return patch
   }
-  return new Set([...dirs].map((dir) => remapInsideRoot(roots, dir) ?? dir))
+  const oldRoot = splitWorktreeIdForFilesystem(oldWorktreeId)?.worktreePath
+  const newRoot = splitWorktreeIdForFilesystem(newWorktreeId)?.worktreePath
+  const rebase = (path: string): string =>
+    (oldRoot && newRoot && rebasePathInsideRoot(path, oldRoot, newRoot)) || path
+  const expanded = patch.expandedDirs?.[newWorktreeId]
+  const closedEditors = patch.recentlyClosedEditorTabsByWorktree?.[newWorktreeId]
+  return {
+    ...patch,
+    ...rekeyAgentStatusWorktree(s, oldWorktreeId, newWorktreeId),
+    ...withMovedStartupCwds(s, patch, oldWorktreeId, newWorktreeId, rebase),
+    // Unmapped, the file tree renders fully collapsed.
+    ...(expanded
+      ? {
+          expandedDirs: {
+            ...patch.expandedDirs,
+            [newWorktreeId]: new Set([...expanded].map(rebase))
+          }
+        }
+      : {}),
+    // Reopening a closed tab loads its saved path as is.
+    ...(closedEditors
+      ? {
+          recentlyClosedEditorTabsByWorktree: {
+            ...patch.recentlyClosedEditorTabsByWorktree,
+            [newWorktreeId]: closedEditors.map((file) => ({
+              ...file,
+              filePath: rebase(file.filePath)
+            }))
+          }
+        }
+      : {})
+  }
 }
 
-/** Reopen-closed-tab loads filePath verbatim, so an unmapped path serves the other checkout's file. */
-export function remapClosedEditorFilePathUnderRoot<T extends { filePath?: string }>(
-  roots: RootPair,
-  file: T
-): T {
-  const remapped = file.filePath ? remapInsideRoot(roots, file.filePath) : null
-  return remapped === null ? file : { ...file, filePath: remapped }
+function withMovedStartupCwds(
+  s: AppState,
+  patch: Partial<AppState>,
+  oldWorktreeId: string,
+  newWorktreeId: string,
+  rebase: (path: string) => string
+): Partial<AppState> {
+  const tabs = patch.tabsByWorktree?.[newWorktreeId]
+  if (!tabs?.some((tab) => tab.startupCwd)) {
+    return {}
+  }
+  // Built from the published map, so its change record stays one step long.
+  const tabsByWorktree = replaceTabBuckets(s.tabsByWorktree, [
+    [
+      newWorktreeId,
+      tabs.map((tab) => (tab.startupCwd ? { ...tab, startupCwd: rebase(tab.startupCwd) } : tab))
+    ],
+    [oldWorktreeId, null]
+  ])
+  return { tabsByWorktree }
 }
 
-/** Live agent rows attribute to the sidebar by worktreeId when the tab lookup misses; a stale id strands the chip on the swapped-away side. */
-export function rekeyAgentStatusWorktree(
+/** Live agent rows find their workspace by id when the tab lookup misses. */
+function rekeyAgentStatusWorktree(
   s: AppState,
   oldWorktreeId: string,
   newWorktreeId: string

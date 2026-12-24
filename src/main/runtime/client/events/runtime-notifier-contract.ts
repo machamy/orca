@@ -80,8 +80,6 @@ export type RuntimeNotifier = {
   peerMailReturned?(): void
   mcpServersChanged?(): void
   workspaceCleanupRunFinished?(run: WorkspaceCleanupRunFinishedEvent['run']): void
-  /** Fork: a fresh Unity worktree could be seeded from the default checkout; the window asks. */
-  unityAutoSeedOffer?(offer: { repoId: string; worktreePath: string }): void
   activateWorktree(
     repoId: string,
     worktreeId: string,

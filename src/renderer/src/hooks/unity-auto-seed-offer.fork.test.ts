@@ -20,11 +20,14 @@ let storeState: {
   updateRepo: typeof updateRepo
   repos: { id: string; path: string }[]
 }
-vi.mock('../store', () => ({
+vi.mock('@/store', () => ({
   useAppStore: { getState: () => storeState }
 }))
+vi.mock('@/store/actions', () => ({
+  appStoreActions: { updateRepo: (...args: unknown[]) => updateRepo(...args) }
+}))
 
-import { registerForkUiIpcListeners, withForkUiIpcListeners } from './fork-ui-ipc-listeners'
+import { installUnityAutoSeedOffer } from './unity-auto-seed-offer'
 
 type OfferPayload = { repoId: string; worktreePath: string }
 
@@ -32,63 +35,36 @@ const offerListener: { current: ((payload: OfferPayload) => void) | null } = { c
 const offerUnsub = vi.fn()
 const seedWorktreeCache = vi.fn()
 
-function stubWindow(args: { offer?: boolean } = {}): void {
-  const { offer = true } = args
-  vi.stubGlobal('window', {
-    api: {
-      unity: offer
-        ? {
-            seedWorktreeCache,
-            onAutoSeedOffer: (cb: (payload: OfferPayload) => void) => {
-              offerListener.current = cb
-              return offerUnsub
-            }
-          }
-        : undefined
-    }
-  })
-}
-
 async function flush(): Promise<void> {
-  await Promise.resolve()
-  await Promise.resolve()
+  for (let turn = 0; turn < 4; turn++) {
+    await Promise.resolve()
+  }
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
   offerListener.current = null
-  updateRepo.mockResolvedValue(undefined)
+  updateRepo.mockResolvedValue(true)
   seedWorktreeCache.mockResolvedValue({ seeded: true })
-  storeState = {
-    updateRepo,
-    repos: [{ id: 'r1', path: '/repo' }]
-  }
-  stubWindow()
+  storeState = { updateRepo, repos: [{ id: 'r1', path: '/repo' }] }
+  vi.stubGlobal('window', {
+    api: {
+      unity: {
+        seedWorktreeCache,
+        onAutoSeedOffer: (listener: (payload: OfferPayload) => void) => {
+          offerListener.current = listener
+          return offerUnsub
+        }
+      }
+    }
+  })
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('registerForkUiIpcListeners registration', () => {
-  it('leaves exactly once, together with the app bridge it was registered beside', () => {
-    const uninstallAppBridge = vi.fn()
-    const uninstall = withForkUiIpcListeners(uninstallAppBridge)
-    expect(offerListener.current).toBeTypeOf('function')
-    expect(offerUnsub).not.toHaveBeenCalled()
-
-    uninstall()
-    expect(uninstallAppBridge).toHaveBeenCalledTimes(1)
-    expect(offerUnsub).toHaveBeenCalledTimes(1)
-  })
-
-  it('tolerates the API missing (older preload / web) without throwing', () => {
-    stubWindow({ offer: false })
-    expect(registerForkUiIpcListeners()).toHaveLength(0)
-  })
-})
-
-describe('unity auto-seed offer', () => {
+describe('Unity auto-seed offer', () => {
   function toastHandlers(): { action: () => void; cancel: () => void } {
     const options: {
       action: { onClick: () => void }
@@ -97,16 +73,31 @@ describe('unity auto-seed offer', () => {
     return { action: options.action.onClick, cancel: options.cancel.onClick }
   }
 
-  it('only shows the toast on receipt — no repo update yet', () => {
-    registerForkUiIpcListeners()
+  it('stops listening with the returned teardown', () => {
+    const uninstall = installUnityAutoSeedOffer()
+    expect(offerListener.current).toBeTypeOf('function')
+
+    uninstall?.()
+
+    expect(offerUnsub).toHaveBeenCalledTimes(1)
+  })
+
+  it('installs nothing where the bridge is absent', () => {
+    vi.stubGlobal('window', { api: {} })
+    expect(installUnityAutoSeedOffer()).toBeUndefined()
+  })
+
+  it('stores nothing until the question is answered', () => {
+    installUnityAutoSeedOffer()
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     expect(toastFn).toHaveBeenCalledTimes(1)
     expect(updateRepo).not.toHaveBeenCalled()
     expect(seedWorktreeCache).not.toHaveBeenCalled()
   })
 
-  it('action stores the choice and seeds with the exact payload', async () => {
-    registerForkUiIpcListeners()
+  it('stores a yes and copies at once, without waiting for the save', async () => {
+    updateRepo.mockReturnValue(new Promise(() => {}))
+    installUnityAutoSeedOffer()
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     toastHandlers().action()
     await flush()
@@ -115,17 +106,8 @@ describe('unity auto-seed offer', () => {
     expect(toastSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it('does not await the repo update before seeding (pending update still seeds)', async () => {
-    updateRepo.mockReturnValue(new Promise(() => {}))
-    registerForkUiIpcListeners()
-    offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
-    toastHandlers().action()
-    await flush()
-    expect(seedWorktreeCache).toHaveBeenCalledTimes(1)
-  })
-
-  it('cancel stores false and never seeds', async () => {
-    registerForkUiIpcListeners()
+  it('stores a no and never copies', async () => {
+    installUnityAutoSeedOffer()
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     toastHandlers().cancel()
     await flush()
@@ -133,8 +115,8 @@ describe('unity auto-seed offer', () => {
     expect(seedWorktreeCache).not.toHaveBeenCalled()
   })
 
-  it('still records the choice when the repo vanished, but skips the seed', async () => {
-    registerForkUiIpcListeners()
+  it('still records the choice when the repo vanished, but skips the copy', async () => {
+    installUnityAutoSeedOffer()
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     storeState = { ...storeState, repos: [] }
     toastHandlers().action()
@@ -143,23 +125,23 @@ describe('unity auto-seed offer', () => {
     expect(seedWorktreeCache).not.toHaveBeenCalled()
   })
 
-  it('reports a failed seed with its reason', async () => {
+  it('reports a refused copy with its reason', async () => {
     seedWorktreeCache.mockResolvedValue({ seeded: false, reason: 'source_editor_running' })
-    registerForkUiIpcListeners()
+    installUnityAutoSeedOffer()
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     toastHandlers().action()
     await flush()
     expect(toastError).toHaveBeenCalledWith(expect.stringContaining('source_editor_running'))
   })
 
-  it('absorbs update and seed rejections', async () => {
+  it('absorbs a failed save and a failed copy', async () => {
     updateRepo.mockRejectedValue(new Error('offline'))
     seedWorktreeCache.mockRejectedValue(new Error('gone'))
-    registerForkUiIpcListeners()
+    installUnityAutoSeedOffer()
     offerListener.current?.({ repoId: 'r1', worktreePath: '/wt/new' })
     toastHandlers().action()
     await flush()
-    // Reaching here without an unhandled rejection is the assertion.
     expect(toastSuccess).not.toHaveBeenCalled()
+    expect(toastError).not.toHaveBeenCalled()
   })
 })

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadChunkWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import type * as AppLifetimeIpcBridgeModule from './ipc-events/app-lifetime-ipc-bridge'
-import { withForkUiIpcListeners } from './fork-ui-ipc-listeners'
 
 type AppLifetimeIpcBridge = typeof AppLifetimeIpcBridgeModule
 
@@ -35,7 +34,7 @@ export function useIpcEvents(): void {
     let uninstall: (() => void) | null = null
     const install = (bridge: AppLifetimeIpcBridge): void => {
       if (!disposed) {
-        uninstall = withForkUiIpcListeners(bridge.installAppLifetimeIpcEvents())
+        uninstall = bridge.installAppLifetimeIpcEvents()
       }
     }
     if (loadedBridge) {

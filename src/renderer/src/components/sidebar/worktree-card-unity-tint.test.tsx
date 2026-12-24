@@ -3,33 +3,14 @@
 import React, { type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import type { Repo, UnitySidebarTintMode } from '../../../../shared/repository/repo-types'
+import type { UnityRepo, UnitySidebarTintMode } from '../../../../shared/unity-repo-settings'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
 
 vi.mock('@/i18n/i18n', () => ({
   translate: (_key: string, fallback: string) => fallback
 }))
-const updateRepo = vi.fn()
-const markUnityProjectRepoDetected = vi.fn()
-const probeUnityProjectRepo = vi.fn()
-// A static store: the probe cache is pre-seeded per test rather than resolved,
-// so these cases test the treatments and the gates, not the probe's timing.
-const unityTintSidebarPreviewByRepoId: Record<string, string> = {}
-const unityProjectRepoProbeByRepoId: Record<string, { path: string; state: string }> = {}
-const storeState = {
-  updateRepo,
-  markUnityProjectRepoDetected,
-  probeUnityProjectRepo,
-  unityTintSidebarPreviewByRepoId,
-  unityProjectRepoProbeByRepoId
-}
-vi.mock('@/store', () => ({
-  useAppStore: Object.assign((selector: (state: unknown) => unknown) => selector(storeState), {
-    getState: () => storeState,
-    subscribe: () => () => {}
-  })
-}))
+vi.mock('@/store/actions', () => ({ appStoreActions: { updateRepo: vi.fn() } }))
 // The row subscribes per repo; the fixture answers for the repo under test only.
 const worktreesForRepo = vi.fn<(repoId: string | null) => readonly Worktree[]>()
 vi.mock('@/store/slices/worktrees/listing/use-worktree-catalog', () => ({
@@ -61,6 +42,7 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }))
 
 import { pickUnityWorktreeTint } from '../../../../shared/unity-worktree-tint-palette'
+import { useUnitySessionState, type UnityProjectRepoProbe } from './unity-session-state'
 import { useWorktreeSidebarUnityTint } from './use-worktree-sidebar-unity-tint'
 import { WorktreeCardUnityTint } from './worktree-card-unity-tint'
 import { useUnityWorktreeMenu } from './worktree-unity-menu'
@@ -90,7 +72,7 @@ function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
   }
 }
 
-function makeRepo(overrides: Partial<Repo> = {}): Repo {
+function makeRepo(overrides: Partial<UnityRepo> = {}): UnityRepo {
   return {
     id: 'r1',
     path: '/repo',
@@ -131,20 +113,20 @@ function Probe({
   repo
 }: {
   worktree: Worktree
-  repo: Repo | null
+  repo: UnityRepo | null
 }): React.JSX.Element | null {
   const { hex, mode } = useWorktreeSidebarUnityTint(worktree, repo)
   return <WorktreeCardUnityTint hex={hex} mode={mode} />
 }
 
-function renderRow(worktree: Worktree, repo: Repo | null): HTMLElement | null {
+function renderRow(worktree: Worktree, repo: UnityRepo | null): HTMLElement | null {
   // Fresh DOM per call: the query below is document-wide.
   cleanup()
   render(<Probe worktree={worktree} repo={repo} />)
   return document.querySelector<HTMLElement>(TINT_SELECTOR)
 }
 
-function rowHex(worktree: Worktree, repo: Repo | null): string | null {
+function rowHex(worktree: Worktree, repo: UnityRepo | null): string | null {
   return renderRow(worktree, repo)?.getAttribute('data-worktree-unity-tint') ?? null
 }
 
@@ -163,7 +145,7 @@ function MenuHarness({
   allWorktrees
 }: {
   worktree: Worktree
-  repo: Repo
+  repo: UnityRepo
   allWorktrees: readonly Worktree[]
 }): React.JSX.Element {
   const menu = useUnityWorktreeMenu({
@@ -179,7 +161,7 @@ function MenuHarness({
 /** The colour the Unity Toolbar Color submenu previews for this worktree. */
 async function menuHex(
   worktree: Worktree,
-  repo: Repo,
+  repo: UnityRepo,
   allWorktrees: readonly Worktree[]
 ): Promise<string | null> {
   render(<MenuHarness worktree={worktree} repo={repo} allWorktrees={allWorktrees} />)
@@ -202,10 +184,17 @@ function toHex(color: string): string {
     .join('')}`
 }
 
+/** The answer is seeded, not probed: these cases test the treatments and the gates. */
+function answerProbe(state: UnityProjectRepoProbe['state'] | null): void {
+  useUnitySessionState.setState({
+    projectProbeByRepoId: state ? { r1: { path: '/repo', state } } : {},
+    sidebarPreviewByRepoId: {}
+  })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
-  storeState.unityTintSidebarPreviewByRepoId = {}
-  storeState.unityProjectRepoProbeByRepoId = { r1: { path: '/repo', state: 'yes' } }
+  answerProbe('yes')
   worktreesForRepo.mockImplementation((repoId) => (repoId === 'r1' ? SIBLINGS : []))
   Object.assign(window, {
     api: {
@@ -299,14 +288,15 @@ describe('WorktreeCardUnityTint gates', () => {
   })
 
   it('renders nothing for a repo that is not a Unity project', () => {
-    storeState.unityProjectRepoProbeByRepoId = { r1: { path: '/repo', state: 'no' } }
+    answerProbe('no')
     expect(renderRow(makeWorktree(), makeRepo())).toBeNull()
   })
 
   it('renders nothing while the Unity answer is still unknown', () => {
-    storeState.unityProjectRepoProbeByRepoId = { r1: { path: '/repo', state: 'pending' } }
+    answerProbe('pending')
     expect(renderRow(makeWorktree(), makeRepo())).toBeNull()
-    storeState.unityProjectRepoProbeByRepoId = {}
+    Reflect.deleteProperty(window, 'api')
+    answerProbe(null)
     expect(renderRow(makeWorktree(), makeRepo())).toBeNull()
   })
 
@@ -355,7 +345,7 @@ describe('WorktreeCardUnityTint colour', () => {
 })
 
 describe('WorktreeCardUnityTint agrees with the Unity menu', () => {
-  it.each<[string, Partial<Repo>]>([
+  it.each<[string, Partial<UnityRepo>]>([
     ['/wt/feature', {}],
     ['/wt/other', {}],
     ['/wt/third', { unityTintOverrides: { other: '#f38ba8' } }]

@@ -26,8 +26,6 @@ import {
   type PendingParentPicker
 } from '../parenting/use-worktree-parent-picker-transition'
 import { useWorktreeContextMenuSecondaryActions } from './use-worktree-context-menu-secondary-actions'
-import { useUnityWorktreeMenu } from '../../worktree-unity-menu'
-import { useWorktreeContextMenuLifecycleComplete } from '../../use-worktree-context-menu-lifecycle-complete'
 import type { MenuAnchorPoint } from '@/components/ui/dropdown-menu-point-anchor'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { getWorktreeContextMenuBatchLabels } from './workspace-batch-action-labels'
@@ -105,10 +103,6 @@ export function useWorktreeContextMenuModel({
     deleteStateByWorktreeId
   } = menuData
   const showsUnread = menuOpen ? menuData.showsUnread : worktree.isUnread
-  // Fork: Unity cache/open/Rider menu entries + seed-first confirm dialog live
-  // in worktree-unity-menu.tsx; lifecyclePending keeps the Agent Map wrapper
-  // mounted while the dialog or an in-flight seed outlives the menu.
-  const unityMenu = useUnityWorktreeMenu({ worktree, repo, menuOpen, isDeleting, allWorktrees })
   const updateWorktreeLineage = appStoreActions.updateWorktreeLineage
   const scopeRef = useRef<HTMLDivElement>(null)
   const contextMenuOpenedAtRef = useRef<number | null>(null)
@@ -222,18 +216,32 @@ export function useWorktreeContextMenuModel({
     [folderWorkspaceId, onOpenChange, worktree.hostId, worktree.id, worktree.instanceId]
   )
 
-  // `dialogPending`: the fork's unity confirm dialog (and an in-flight seed)
-  // outlive the menu; the Agent Map wrapper unmounting here destroyed it mid-question.
-  useWorktreeContextMenuLifecycleComplete({
-    onLifecycleComplete,
-    menuOpen,
-    createGroupDialogOpen,
-    createGroupDialogActiveRef,
-    parentPicker,
-    pendingParentPickerRef,
-    lifecycleStartedRef,
-    dialogPending: unityMenu.lifecyclePending
-  })
+  useEffect(() => {
+    if (!onLifecycleComplete) {
+      return
+    }
+    if (menuOpen) {
+      lifecycleStartedRef.current = true
+    }
+    if (
+      !lifecycleStartedRef.current ||
+      menuOpen ||
+      createGroupDialogOpen ||
+      createGroupDialogActiveRef.current ||
+      parentPicker !== null ||
+      pendingParentPickerRef.current !== null
+    ) {
+      return
+    }
+    const timer = window.setTimeout(() => {
+      if (createGroupDialogActiveRef.current || pendingParentPickerRef.current !== null) {
+        return
+      }
+      lifecycleStartedRef.current = false
+      onLifecycleComplete?.()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [createGroupDialogOpen, menuOpen, onLifecycleComplete, parentPicker])
 
   useEffect(() => {
     if (!menuOpen) {
@@ -366,7 +374,6 @@ export function useWorktreeContextMenuModel({
     subtreeSleepableWorktrees,
     suppressOpeningPointerEvent,
     tabsByWorktree,
-    unityMenu,
     validParentWorktreeId,
     worktree,
     workspaceStatuses

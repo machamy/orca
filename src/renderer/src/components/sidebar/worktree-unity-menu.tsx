@@ -2,17 +2,17 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { FileCode2, Gamepad2, HardDriveDownload } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { appStoreActions } from '@/store/actions'
 import { shallow } from '@/store/shallow'
 import {
   selectUnityTintSiblingWorktrees,
   unityTintSiblingLabelsOf
 } from './unity-tint-sibling-worktrees'
+import { markUnityProjectRepoDetected } from './unity-session-state'
 import { useUnityWorktreeOpenActions } from './unity-worktree-open-actions'
 import { useUnityWorktreeTintMenu } from './worktree-unity-tint-menu'
 import { isLocallyRunnableUnityWorkspace } from '../../../../shared/unity-repo-eligibility'
 import { isProjectPathCheckout } from '../../../../shared/worktree/project-path-checkout'
-import type { Repo } from '../../../../shared/repository/repo-types'
+import type { UnityRepo } from '../../../../shared/unity-repo-settings'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
 
@@ -20,29 +20,22 @@ import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
  * Fork: the per-worktree Unity entries of the worktree context menu — cache
  * seeding, "Open in Unity", "Open in Rider", and the seed-first confirm dialog.
  *
- * Extracted from WorktreeContextMenu.tsx so upstream rewrites of that file
- * merge around one hook call instead of ~400 fork lines. The contract with the
- * parent is deliberately explicit:
- *  - `menuOpen` drives the status probe (a handful of stats per open beats N
- *    probes per sidebar render), so the parent's open state is an input.
- *  - `lifecyclePending` must be OR-ed into the parent's onLifecycleComplete
- *    gate: the confirm dialog and an in-flight seed outlive the menu, and the
- *    Agent Map wrapper unmounting on menu close destroyed the dialog
- *    mid-question.
- *  - `allWorktrees` comes from the parent's menu-scoped catalog, which empties
- *    on close; the last open snapshot is kept so dialogs outliving the menu
- *    still tint against the right siblings.
+ *  - `menuOpen` drives the status probe: a handful of stats per open beats N
+ *    probes per sidebar render.
+ *  - The dialogs and an in-flight seed outlive the menu, so the caller must stay
+ *    mounted after it closes.
+ *  - `allWorktrees` may empty on close; the last open snapshot is kept so those
+ *    dialogs still tint against the right siblings.
  */
 export function useUnityWorktreeMenu(args: {
   worktree: Worktree
-  repo: Repo | null
+  repo: UnityRepo | null
   menuOpen: boolean
   isDeleting: boolean
   allWorktrees: readonly Worktree[]
 }): {
   menuItems: React.ReactNode
   confirmDialog: React.ReactNode
-  lifecyclePending: boolean
 } {
   const t = useTranslate()
   const { worktree, repo, menuOpen, isDeleting, allWorktrees } = args
@@ -54,7 +47,6 @@ export function useUnityWorktreeMenu(args: {
     target: string
     status: UnityWorktreeStatus
   } | null>(null)
-  const markUnityProjectRepoDetected = appStoreActions.markUnityProjectRepoDetected
   const unityEligible = isLocallyRunnableUnityWorkspace(worktree, repo)
   const repoPath = repo?.path
   const isDefaultWorktreePath = isProjectPathCheckout(worktree, repo)
@@ -78,7 +70,7 @@ export function useUnityWorktreeMenu(args: {
         // repo per session, and this probe re-validates it for free — a repo
         // that only just became a Unity project lights up from here.
         if (status.isUnityProject) {
-          markUnityProjectRepoDetected?.(repoId, sourcePath)
+          markUnityProjectRepoDetected(repoId, sourcePath)
         }
         if (!cancelled) {
           setProbedUnityStatus({ target: unityProbeTarget, status })
@@ -88,7 +80,7 @@ export function useUnityWorktreeMenu(args: {
     return () => {
       cancelled = true
     }
-  }, [menuOpen, unityEligible, repo, worktree.path, unityProbeTarget, markUnityProjectRepoDetected])
+  }, [menuOpen, unityEligible, repo, worktree.path, unityProbeTarget])
   // Seeding proves the Library exists without re-probing — but only for the pair
   // that was seeded.
   const markWorktreeLibrarySeeded = useCallback(() => {
@@ -184,9 +176,6 @@ export function useUnityWorktreeMenu(args: {
         {unityActions.confirmDialog}
         {tintMenu.tintPickerDialog}
       </>
-    ),
-    // The dialogs (and an in-flight seed) outlive the menu; the parent's
-    // lifecycle gate must not unmount the wrapper while any is live.
-    lifecyclePending: unityActions.confirmOpen || unitySeeding || tintMenu.tintPickerOpen
+    )
   }
 }

@@ -17,12 +17,6 @@ import {
 import '../../tabs/worktree-layout-lifecycle'
 import { renameWorktreeLayoutKeys } from '../../tabs/rename-worktree-layout'
 import { replaceRecordEntries } from '../../../record-transitions/keyed-record-transitions'
-import {
-  rekeyAgentStatusWorktree,
-  remapClosedEditorFilePathUnderRoot,
-  remapExpandedDirsUnderRoot,
-  remapStartupCwdUnderRoot
-} from './worktree-identity-rename-path-remaps'
 import { renameCombinedDiffViewOwner } from '@/components/editor/combined-diff/remember-view/combined-diff-view-cache'
 
 // Inventory non-layout worktree-keyed maps; layout migrates separately, while surviving tab/file IDs keep their keys.
@@ -87,7 +81,6 @@ export function buildWorktreeRenameState(
     value.worktreeId === oldWorktreeId ? { ...value, worktreeId: newWorktreeId } : value
   const oldWorktreePath = splitWorktreeIdForFilesystem(oldWorktreeId)?.worktreePath
   const newWorktreePath = splitWorktreeIdForFilesystem(newWorktreeId)?.worktreePath
-  const roots = { oldWorktreePath, newWorktreePath }
   const withNewBrowserWorktreeId = <T extends BrowserPage | BrowserWorkspace>(value: T): T =>
     remapBrowserWorktreeRef(value, oldWorktreeId, newWorktreeId, oldWorktreePath, newWorktreePath)
   const renameValueByKey: Partial<Record<(typeof WORKTREE_ID_KEYED_MAP_KEYS)[number], unknown>> = {
@@ -99,7 +92,6 @@ export function buildWorktreeRenameState(
         workspace: withNewBrowserWorktreeId(snapshot.workspace),
         pages: snapshot.pages.map(withNewBrowserWorktreeId)
       })),
-    expandedDirs: (dirs: Set<string>) => remapExpandedDirsUnderRoot(roots, dirs),
     fileSearchStateByWorktree: (searchState: AppState['fileSearchStateByWorktree'][string]) => ({
       ...searchState,
       // The search draft stays keyed by the old id, so the renamed record must not claim it.
@@ -129,10 +121,8 @@ export function buildWorktreeRenameState(
     renamed.lastVisitedAtByWorktreeId = nextVisitRecency
   }
   // Re-key on rename so a renamed worktree keeps its editor-undo + push/pull state.
-  renameKey(
-    'recentlyClosedEditorTabsByWorktree',
-    (files: { worktreeId: string; filePath?: string }[]) =>
-      files.map((file) => remapClosedEditorFilePathUnderRoot(roots, withNewWorktreeId(file)))
+  renameKey('recentlyClosedEditorTabsByWorktree', (files: { worktreeId: string }[]) =>
+    files.map(withNewWorktreeId)
   )
   // Remap absolute startupCwd in reopen snapshots or Cmd+Shift+T spawns into the vanished old directory.
   renameKey('recentlyClosedTerminalTabsByWorktree', (snapshots: ClosedTerminalTabSnapshot[]) =>
@@ -237,15 +227,7 @@ export function buildWorktreeRenameState(
     : s.splitLandingGroupIds
 
   return {
-    ...rekeyAgentStatusWorktree(s, oldWorktreeId, newWorktreeId),
-    ...renameWorktreeLayoutKeys(
-      s,
-      oldWorktreeId,
-      newWorktreeId,
-      withNewBrowserWorktreeId,
-      undefined,
-      (tab) => remapStartupCwdUnderRoot(roots, tab)
-    ),
+    ...renameWorktreeLayoutKeys(s, oldWorktreeId, newWorktreeId, withNewBrowserWorktreeId),
     ...(renamed as Partial<AppState>),
     ...(browserPagesByWorkspace !== s.browserPagesByWorkspace ? { browserPagesByWorkspace } : {}),
     ...(recentlyClosedBrowserPagesByWorkspace !== s.recentlyClosedBrowserPagesByWorkspace

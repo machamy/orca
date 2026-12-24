@@ -17,7 +17,6 @@ import { migrateWorkspaceSessionWorktreeIdentity } from './worktree-identity-ses
 import { foldWorktreeSessionDestination } from './worktree-identity-session-merge'
 import { replaceWorkspaceSessionPartitions } from '../restoring-sessions/workspace-session-partition-replacement'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
-import { mergeReKeyedValue } from './worktree-identity-rekey-merge'
 
 /** True when migrateWorktreeIdentity(state, oldWorktreeId, newWorktreeId) would overwrite state keyed by newWorktreeId (metadata aside). */
 export function hasWorktreeIdentityMigrationCollision(
@@ -136,10 +135,7 @@ export function migrateWorktreeIdentity(
     if (!(oldWorktreeId in record)) {
       return false
     }
-    record[newWorktreeId] = mergeReKeyedValue(
-      mapValue(record[oldWorktreeId]),
-      record[newWorktreeId]
-    )
+    record[newWorktreeId] = mapValue(record[oldWorktreeId])
     delete record[oldWorktreeId]
     return true
   }
@@ -160,17 +156,6 @@ export function migrateWorktreeIdentity(
       }
       changed = true
     }
-  }
-
-  // Fork: the renderer re-hydrates cleanup dismissals from here on startup; a
-  // renderer-only remap would revert on restart.
-  const cleanupDismissals = state.ui?.workspaceCleanup?.dismissals
-  if (cleanupDismissals) {
-    changed =
-      moveKey(cleanupDismissals, (dismissal) => ({
-        ...dismissal,
-        worktreeId: newWorktreeId
-      })) || changed
   }
 
   const worktreeLineageById = state.worktreeLineageById

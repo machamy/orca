@@ -63,8 +63,6 @@ import { createTaskCreationDraftsSlice } from './slices/task-creation/task-creat
 import { createRemoteServerUpdatesSlice } from './slices/runtime-host-updates/remote-server-updates'
 import { createAgentCliUpdatesSlice } from './slices/runtime-host-updates/agent-cli-updates'
 import { createTerminalQuickCommandHostsSlice } from './terminals/quick-commands/terminal-quick-command-hosts'
-import { createUnityProjectRepoProbeSlice } from './slices/unity-project-repo-probe'
-import { createUnityTintSidebarPreviewSlice } from './slices/unity-tint-sidebar-preview'
 import { createStructuredSessionLaunchDirectorySlice } from './slices/agent-status/structured-sessions/structured-session-launch-directories'
 import { createStructuredChatSleptAtSlice } from './slices/agent-status/structured-sessions/structured-chat-slept-at'
 import { createStructuredChatCompanionWritesSlice } from './slices/agent-status/structured-sessions/structured-chat-companion-writes'
@@ -177,8 +175,6 @@ export const useAppStore = createChunkedStore<AppState>()(
               ...createStructuredChatCompanionWritesSlice(...a),
               ...createWorkspaceAttentionSlice(...a),
               ...createEphemeralVmLifecycleSlice(...a),
-              ...createUnityProjectRepoProbeSlice(...a),
-              ...createUnityTintSidebarPreviewSlice(...a),
               ...createTeammateViewSlice(...a)
             }
           })

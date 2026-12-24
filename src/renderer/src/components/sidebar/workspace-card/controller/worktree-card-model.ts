@@ -75,10 +75,6 @@ export type WorktreeCardProps = {
   onCardDragEnd?: (event: React.DragEvent<HTMLDivElement>) => void
   nativeDragEnabled?: boolean
   affiliateListMode?: boolean
-  /** Fork: opt this surface into the Unity colour. Off by default — the
-   *  treatments are sidebar-row geometry, and only the sidebar offers the
-   *  context menu that changes or clears the colour. */
-  showUnityTint?: boolean
   statusPrDisplay?: WorktreeCardPrDisplay | null
   /** Non-null when this row is a nested marker pointing at another owning window. */
   windowMarkerLabel?: string | null
@@ -99,7 +95,6 @@ type DefaultedWorktreeCardProp =
   | 'lineageCollapsed'
   | 'isLineageDropTarget'
   | 'affiliateListMode'
-  | 'showUnityTint'
   | 'statusPrDisplay'
   | 'compactLine'
 
@@ -117,7 +112,6 @@ export type ResolvedWorktreeCardProps = Omit<WorktreeCardProps, DefaultedWorktre
   lineageCollapsed: boolean
   isLineageDropTarget: boolean
   affiliateListMode: boolean
-  showUnityTint: boolean
   statusPrDisplay: WorktreeCardPrDisplay | null
   compactLine: boolean
 }

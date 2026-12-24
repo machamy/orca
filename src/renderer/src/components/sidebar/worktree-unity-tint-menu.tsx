@@ -18,7 +18,6 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
 import {
   UNITY_TINT_ALL_COLORS,
   UNITY_TINT_OPT_OUT,
@@ -29,16 +28,15 @@ import {
   unityToolbarPreviewHex
 } from '../../../../shared/unity-worktree-tint-palette'
 import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
-import type { Repo } from '../../../../shared/repository/repo-types'
+import type { UnityRepo } from '../../../../shared/unity-repo-settings'
 import type { Worktree } from '../../../../shared/worktree/types'
+import { updateUnityRepoSettings } from './update-unity-repo-settings'
 
 /**
  * Fork: the per-worktree Unity toolbar colour submenu (presets + custom
  * picker) rendered inside the Unity section of the worktree context menu.
- * Split from worktree-unity-menu.tsx purely for size; the parent owns the
- * sibling-label list (it already computes it for open/seed) and the dialog
- * lifecycle contract is the same: `tintPickerOpen` must keep the menu wrapper
- * mounted.
+ * The parent owns the sibling-label list (it already computes it for open/seed)
+ * and stays mounted while the custom picker is open.
  */
 
 // Sliced out of the combined list rather than read from the two source arrays,
@@ -47,7 +45,7 @@ const PRIMARY_TIER = UNITY_TINT_ALL_COLORS.slice(0, UNITY_TINT_PALETTE.length)
 const SECOND_TIER = UNITY_TINT_ALL_COLORS.slice(UNITY_TINT_PALETTE.length)
 export function useUnityWorktreeTintMenu(args: {
   worktree: Worktree
-  repo: Repo | null
+  repo: UnityRepo | null
   isDefaultWorktreePath: boolean
   isDeleting: boolean
   unityTintSiblingLabels: readonly string[]
@@ -57,7 +55,6 @@ export function useUnityWorktreeTintMenu(args: {
 }): {
   tintMenuItems: React.ReactNode
   tintPickerDialog: React.ReactNode
-  tintPickerOpen: boolean
 } {
   const t = useTranslate()
   const {
@@ -119,10 +116,7 @@ export function useUnityWorktreeTintMenu(args: {
         delete next[worktreeLabel]
       }
       const previous = repo.unityTintOverrides
-      void useAppStore
-        .getState()
-        .updateRepo(repo.id, { unityTintOverrides: next })
-        .catch(() => undefined)
+      void updateUnityRepoSettings(repo.id, { unityTintOverrides: next }).catch(() => undefined)
       const labels = [...unityTintSiblingLabels]
       // Re-write the script now so the choice lands without opening Unity; a
       // running editor picks it up on its next focus.
@@ -337,5 +331,5 @@ export function useUnityWorktreeTintMenu(args: {
       </DropdownMenuSub>
     ) : null
 
-  return { tintMenuItems, tintPickerDialog, tintPickerOpen }
+  return { tintMenuItems, tintPickerDialog }
 }

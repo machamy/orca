@@ -260,9 +260,7 @@ const ACTION_KEY_LIST = [
   'updateSettingsOrThrow updateTabPtyId updateTabTitle updateTabTitles',
   'updateWorktreeBaseStatus updateWorktreeGitIdentity',
   'updateWorktreeLineage updateWorktreeMeta updateWorktreeRemoteBranchConflict',
-  'updateWorktreesMeta upsertTerminalQuickCommand withPendingSidebarParent',
-  // Fork actions
-  'probeUnityProjectRepo markUnityProjectRepoDetected setUnityTintSidebarPreview'
+  'updateWorktreesMeta upsertTerminalQuickCommand withPendingSidebarParent'
 ]
   .join(' ')
   .split(' ')

@@ -1,7 +1,10 @@
 import React from 'react'
 
 import { cn } from '@/lib/class-names'
-import type { UnitySidebarTintMode } from '../../../../shared/repository/repo-types'
+import type { UnitySidebarTintMode } from '../../../../shared/unity-repo-settings'
+import { useWorktreeSidebarUnityTint } from './use-worktree-sidebar-unity-tint'
+import type { WorktreeCardController } from './workspace-card/controller/use-worktree-card-controller'
+import './worktree-card-unity-tint.css'
 
 /**
  * Card-relative geometry per treatment. All three are out of flow, so a row
@@ -11,8 +14,8 @@ import type { UnitySidebarTintMode } from '../../../../shared/repository/repo-ty
 const TINT_TREATMENT_CLASS: Record<Exclude<UnitySidebarTintMode, 'off'>, string> = {
   // 3px stripe in the card's left gutter, inset 6px top and bottom.
   bar: 'top-1.5 bottom-1.5 left-1 w-[3px] rounded-[2px]',
-  // Whole-card wash. `-z-10` drops it below every glyph in the row (a card that
-  // paints it must set `isolation: isolate`, or it slides behind the sidebar).
+  // Whole-card wash. `-z-10` drops it below every glyph in the row; the stylesheet
+  // isolates a card that paints it, or it would slide behind the sidebar.
   // The alpha is NOT under hover/active — in ΔE2000 every wash already clears
   // light hover (min 3.6 vs 2.0) and 18 of 20 clear light active (4.0). A tinted
   // row reads as tinted rather than selected because it is chromatic while both
@@ -51,6 +54,28 @@ export function WorktreeCardUnityTint({
       aria-hidden
       className={cn('pointer-events-none absolute', TINT_TREATMENT_CLASS[mode], className)}
       style={{ backgroundColor: hex }}
+    />
+  )
+}
+
+/** Only sidebar rows carry an activation key; a board tile or hover panel asks for no colour and starts no probe. */
+export function WorktreeCardSidebarUnityTint({
+  card,
+  titleOnly
+}: {
+  card: Pick<WorktreeCardController, 'worktree' | 'repo' | 'activationRowKey'>
+  titleOnly: boolean
+}): React.JSX.Element | null {
+  const { hex, mode } = useWorktreeSidebarUnityTint(
+    card.worktree,
+    card.activationRowKey === undefined ? null : card.repo
+  )
+  return (
+    <WorktreeCardUnityTint
+      hex={hex}
+      mode={mode}
+      // A title-only card is padded py-2, so its title row sits 3px lower.
+      className={mode === 'chip' && titleOnly ? 'top-[15.5px]' : undefined}
     />
   )
 }

@@ -25,8 +25,6 @@ export function WorktreeContextMenuOverlays({ model }: { model: WorktreeContextM
   const hasOpenedCreateGroupDialog = useLatchedOpen(model.createGroupDialogOpen)
   return (
     <>
-      {/* Fork: the Unity seed-first confirm dialog must outlive the menu that opened it. */}
-      {model.unityMenu.confirmDialog}
       {hasOpenedCreateGroupDialog ? (
         <React.Suspense fallback={null}>
           <LazyProjectGroupNameDialog

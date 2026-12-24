@@ -288,8 +288,8 @@ export function keybindingIsActiveInContext(
   if (options.context !== 'terminal') {
     return true
   }
-  // Why: AltGr is Ctrl+Alt on Windows/Linux — these chords typed into a shell must stay text under any policy.
-  if (definition.neverInTerminal === true) {
+  // AltGr is Ctrl+Alt on Windows/Linux, so these chords must stay text in a shell under any policy.
+  if ('neverInTerminal' in definition) {
     return false
   }
   // Why: Orca-first keeps app shortcuts inside terminals; terminal-first is the escape hatch for shells and TUIs.

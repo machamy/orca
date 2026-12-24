@@ -13,9 +13,8 @@ import {
   isWorktreeHostIdentity
 } from '../../../shared/worktree/host-qualified-identity'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
-import { rebasePathInsideRoot } from '../../../shared/file-access/cross-platform-path'
+import { withMovedWorktreePaths } from '../../../shared/workspace-session/moved-worktree-session-paths'
 import { repointRowArrays, repointRowRecord } from './worktree-identity-row-repoint'
-import { mergeReKeyedValue } from './worktree-identity-rekey-merge'
 
 /** A new session with the worktree moved, or null; published sessions are never edited. */
 export function migrateWorkspaceSessionWorktreeIdentity(
@@ -57,43 +56,21 @@ export function migrateWorkspaceSessionWorktreeIdentity(
         continue
       }
       moved ??= { ...record }
-      moved[newKey] = mergeReKeyedValue(mapValue(record[oldKey]), moved[newKey])
+      moved[newKey] = mapValue(record[oldKey])
       delete moved[oldKey]
     }
     return moved
   }
 
-  // Fork: persisted tab startupCwd / open-file paths are absolute under the old
-  // root; leaving them makes a restart hydrate the moved workspace at the old checkout.
-  const remapPathValue = (value: string): string =>
-    oldWorktreePath && newWorktreePath
-      ? (rebasePathInsideRoot(value, oldWorktreePath, newWorktreePath) ?? value)
-      : value
   setField(
     'tabsByWorktree',
-    moveSessionKey(session.tabsByWorktree, (tabs) =>
-      tabs.map((tab) => {
-        const moved = withNewWorktreeId(tab)
-        return moved.startupCwd ? { ...moved, startupCwd: remapPathValue(moved.startupCwd) } : moved
-      })
-    )
+    moveSessionKey(session.tabsByWorktree, (tabs) => tabs.map(withNewWorktreeId))
   )
   setField(
     'openFilesByWorktree',
-    moveSessionKey(session.openFilesByWorktree, (files) =>
-      files.map((file) => {
-        const moved = withNewWorktreeId(file)
-        return moved.filePath ? { ...moved, filePath: remapPathValue(moved.filePath) } : moved
-      })
-    )
+    moveSessionKey(session.openFilesByWorktree, (files) => files.map(withNewWorktreeId))
   )
-  // File ids derive from file paths, so the active pointer moves with them.
-  setField(
-    'activeFileIdByWorktree',
-    moveSessionKey(session.activeFileIdByWorktree, (fileId) =>
-      fileId === null ? fileId : remapPathValue(fileId)
-    )
-  )
+  setField('activeFileIdByWorktree', moveSessionKey(session.activeFileIdByWorktree))
   setField(
     'browserTabsByWorktree',
     moveSessionKey(session.browserTabsByWorktree, (workspaces) =>
@@ -227,5 +204,5 @@ export function migrateWorkspaceSessionWorktreeIdentity(
   if (nextPairedTabCloseIntents) {
     setField('pairedTerminalTabCloseIntentsByEnvironment', nextPairedTabCloseIntents)
   }
-  return next
+  return next && withMovedWorktreePaths(next, oldWorktreeId, newWorktreeId)
 }

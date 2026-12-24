@@ -224,7 +224,6 @@ let deleteStateByWorktreeId: Record<string, { isDeleting?: boolean }> = {}
 const storeState = (): Record<string, unknown> => ({
   keybindings: undefined,
   settings: undefined,
-  markUnityProjectRepoDetected: () => {},
   deleteStateByWorktreeId
 })
 

@@ -220,9 +220,6 @@ export function forwardGuestShortcutInput(
       browserPageId: browserTabId,
       direction: 'forward'
     })
-    // Why: fork — the Unity/Rider chords are deliberately NOT forwarded from a
-    // focused guest: field editability there is unknowable (Ctrl+Alt is AltGr),
-    // so forwarding both typed and launched. Not firing is the quieter failure.
   } else if (keybindingMatchesAction('tab.close', input, process.platform, keybindings)) {
     if (page) {
       // Guest focus may leave active-tab state stale in splits; close by source ID.

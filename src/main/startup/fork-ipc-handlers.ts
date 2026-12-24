@@ -1,3 +1,4 @@
+import { MAIN_WINDOW_KEY } from '../../shared/window-ownership/window-claims'
 import {
   broadcastClaudeStatusLineModel,
   registerAgentModelBadgeSnapshotHandler
@@ -5,6 +6,9 @@ import {
 import { setClaudeStatusLineModelListener } from '../agent-hooks/server/server-claude-model-badge-route'
 import { registerClaudeApiKeyAccountHandler } from '../ipc/accounts/claude-api-key-accounts'
 import { registerUnityWorktreeHandlers } from '../ipc/unity-worktree'
+import { setUnityAutoSeedOfferListener } from '../runtime/runtime-local-worktree-unity-seed'
+import { appWindowByKey } from '../window/app-window-registry'
+import { getRuntimeTrackedWindowSet } from '../window/runtime-tracked-windows'
 
 /** Fork: main-process IPC the fork adds, registered once at startup outside upstream's handler lists. */
 export function registerForkIpcHandlers(
@@ -14,4 +18,15 @@ export function registerForkIpcHandlers(
   registerAgentModelBadgeSnapshotHandler()
   registerUnityWorktreeHandlers()
   registerClaudeApiKeyAccountHandler(claudeAccounts)
+  // Only the main window asks, whichever window or CLI created the worktree.
+  setUnityAutoSeedOfferListener((runtime, offer) => {
+    const window = appWindowByKey(MAIN_WINDOW_KEY)?.window
+    if (window) {
+      getRuntimeTrackedWindowSet(runtime).sendToDeliveryWindow(
+        window,
+        'ui:unityAutoSeedOffer',
+        offer
+      )
+    }
+  })
 }

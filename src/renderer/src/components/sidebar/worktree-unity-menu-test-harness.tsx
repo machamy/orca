@@ -10,7 +10,7 @@
 import React, { type ReactNode } from 'react'
 import { type Mock, vi } from 'vitest'
 import { act } from '@testing-library/react'
-import type { Repo } from '../../../../shared/repository/repo-types'
+import type { UnityRepo } from '../../../../shared/unity-repo-settings'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
 import type { UnityApi } from '../../../../preload/api/unity-api'
@@ -122,8 +122,7 @@ export function createSonnerMock(): Record<string, unknown> {
 }
 
 export const updateRepo: Mock = vi.fn()
-export const markUnityProjectRepoDetected: Mock = vi.fn()
-const storeState = { updateRepo, markUnityProjectRepoDetected }
+const storeState = { updateRepo }
 
 export function createAppStoreMock(): Record<string, unknown> {
   return {
@@ -163,7 +162,7 @@ export function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
   }
 }
 
-export function makeRepo(overrides: Partial<Repo> = {}): Repo {
+export function makeRepo(overrides: Partial<UnityRepo> = {}): UnityRepo {
   return {
     id: 'r1',
     path: '/repo',
@@ -199,11 +198,10 @@ const DEFAULT_REPO = makeRepo()
 
 export type HarnessProps = {
   worktree?: Worktree
-  repo?: Repo | null
+  repo?: UnityRepo | null
   menuOpen?: boolean
   isDeleting?: boolean
   allWorktrees?: readonly Worktree[]
-  onPending?: (pending: boolean) => void
 }
 
 /** The hook comes from the caller so this module never imports it — see above. */
@@ -219,7 +217,6 @@ export function createHarness(
       isDeleting: props.isDeleting ?? false,
       allWorktrees: props.allWorktrees ?? [worktree]
     })
-    props.onPending?.(menu.lifecyclePending)
     return (
       <div>
         <div data-testid="items">{menu.menuItems}</div>

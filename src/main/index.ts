@@ -56,7 +56,6 @@ import { configureRemoteRuntimeE2EEV2HostLatch } from '../shared/remote-runtime/
 import { ignoreInheritedWslHostsGateState } from '../shared/remote-runtime/wsl-hosts/wsl-host-internal-gate'
 import { registerOrcaProtocolClient } from './startup/open-routing/orca-protocol-registration'
 import { clearWindowsStdHandleInheritance } from './startup/windows-startup/windows-std-handle-inheritance'
-import { dropInheritedPaneEnv } from './startup/inherited-pane-env'
 import { installWindowsIsolatedSpawner } from './startup/windows-startup/windows-isolated-spawner'
 import { dropE2eSpawnLogOutsideE2e } from './startup/testing/e2e-spawn-log-env'
 import {
@@ -75,6 +74,7 @@ import { installWorkerThreadDiagnostics } from './worker-threads/worker-thread-d
 import { installNativeSha256Digest } from './startup/native-sha256'
 import { installAppImageMountExit } from './startup/quit/appimage-mount-exit'
 import { ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT } from './window/electron-emitter-listener-budget'
+import './startup/fork-main-process'
 
 // Before anything spawns, so no daemon, PTY or agent inherits it outside e2e.
 dropE2eSpawnLogOutsideE2e()
@@ -170,9 +170,6 @@ clearWindowsStdHandleInheritance()
 installWindowsIsolatedSpawner()
 // A relaunch or installer inherits the parent's published WSL gate state; this process recomputes.
 ignoreInheritedWslHostsGateState()
-if (app.isPackaged) {
-  dropInheritedPaneEnv(process.env)
-}
 // Build-time cache generation and uninstaller cleanups run instead of the app, never alongside it.
 const preflightReady =
   !runMainCompileCacheGenerationPreflight(__dirname) &&

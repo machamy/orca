@@ -35,7 +35,7 @@ const AGENT_ROW_MENU_OPEN_ATTR = 'data-agent-row-menu-open'
 
 const LazyWorktreeContextMenuPopup = lazyWithRetry(
   () =>
-    import('./WorktreeContextMenuPopup').then((module) => ({
+    import('./WorktreeContextMenuPopupWithUnity').then((module) => ({
       default: module.WorktreeContextMenuPopup
     })),
   { reloadKey: 'worktree-context-menu-popup' }

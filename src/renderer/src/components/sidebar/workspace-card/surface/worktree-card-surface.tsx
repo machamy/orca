@@ -13,8 +13,7 @@ import {
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import { DEFAULT_WORKSPACE_CARD_TEMPLATE } from '../template/default-workspace-card'
 import { renderWorkspaceCardTemplate } from '../template/render-workspace-card-template'
-import { WorktreeCardUnityTint } from '../../worktree-card-unity-tint'
-import { useWorktreeSidebarUnityTint } from '../../use-worktree-sidebar-unity-tint'
+import { WorktreeCardSidebarUnityTint } from '../../worktree-card-unity-tint'
 import { WorktreeCardTitleStatusProvider } from './worktree-card-title-status'
 import { WORKTREE_CARD_SURFACE_LEFT_INSET } from '../../worktree-list/rows/indentation'
 
@@ -49,13 +48,6 @@ function trackGridTransition(event: React.TransitionEvent<HTMLDivElement>): void
 }
 
 export function WorktreeCardSurface({ card }: { card: WorktreeCardController }): React.JSX.Element {
-  // Passing no repo is exactly "this surface has no Unity colour": no probe, no
-  // store slicing, nothing drawn — the kanban tile and the folder-workspace
-  // panel opt out because neither has the row geometry or the menu to change it.
-  const { hex: unityTintHex, mode: unityTintMode } = useWorktreeSidebarUnityTint(
-    card.worktree,
-    card.showUnityTint ? card.repo : null
-  )
   const {
     worktree,
     selectedWorktrees,
@@ -146,9 +138,6 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
             ? WINDOW_MARKER_ROW_SURFACE_CLASS_NAME
             : !isActiveSurface && 'worktree-sidebar-card-hover',
         isActiveSurface && isMultiSelected && 'ring-1 ring-worktree-sidebar-ring/35',
-        // Why: the wash sits at -z-10 so the row's glyphs stay above it; without a
-        // stacking context here it would drop behind the sidebar and disappear.
-        unityTintMode === 'wash' && 'isolate',
         revealHighlight && [
           'scroll-to-current-workspace-reveal-highlight',
           revealHighlightTone === 'ai' && 'scroll-to-current-workspace-reveal-highlight--ai'
@@ -183,12 +172,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       aria-busy={isDeleting}
       style={cardStyle}
     >
-      <WorktreeCardUnityTint
-        hex={unityTintHex}
-        mode={unityTintMode}
-        // A title-only card is padded py-2, so its title row sits 3px lower.
-        className={unityTintMode === 'chip' && titleOnlyCard ? 'top-[15.5px]' : undefined}
-      />
+      <WorktreeCardSidebarUnityTint card={card} titleOnly={titleOnlyCard} />
       {isDeleting && (
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/50 backdrop-blur-[1px]">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-[11px] font-medium text-foreground shadow-sm border border-border/50">

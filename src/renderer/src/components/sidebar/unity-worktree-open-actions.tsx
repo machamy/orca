@@ -13,7 +13,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { shouldOfferUnityCacheCopy } from './unity-cache-copy-offer'
 import { unityFocusFailureMessage } from './unity-focus-failure-message'
-import type { Repo } from '../../../../shared/repository/repo-types'
+import type { UnityRepo } from '../../../../shared/unity-repo-settings'
 import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
 import type { Worktree } from '../../../../shared/worktree/types'
 
@@ -35,7 +35,6 @@ export type UnityWorktreeOpenActions = {
   requestUnityOpen: (status: UnityWorktreeStatus | null) => void
   confirmDialog: React.ReactNode
   seeding: boolean
-  confirmOpen: boolean
 }
 
 async function withSeedingFlag<T>(
@@ -52,7 +51,7 @@ async function withSeedingFlag<T>(
 
 export function useUnityWorktreeOpenActions(args: {
   worktree: Worktree
-  repo: Repo | null
+  repo: UnityRepo | null
   isDefaultWorktreePath: boolean
   unityTintSiblingLabels: readonly string[]
   /** Lets the menu keep its cached probe in sync after a seed. */
@@ -294,7 +293,6 @@ export function useUnityWorktreeOpenActions(args: {
     handleUnitySeed,
     requestUnityOpen,
     confirmDialog,
-    seeding,
-    confirmOpen
+    seeding
   }
 }

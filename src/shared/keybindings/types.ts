@@ -186,8 +186,6 @@ export type KeybindingDefinition = {
   searchKeywords: readonly string[]
   defaultBindings: PlatformBindings
   allowInTerminal?: boolean
-  /** Never fires with terminal focus, even under orca-first (e.g. AltGr chords that must stay text). */
-  neverInTerminal?: boolean
   // Leaving it out means a focused text field keeps every key.
   allowInTextField?: 'non-default-chords'
   // The chat prompt mirrors the terminal, so it yields even the default chords.

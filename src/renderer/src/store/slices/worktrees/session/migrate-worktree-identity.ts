@@ -2,7 +2,7 @@ import type { WorktreeSlice } from '../worktree-slice-contract'
 import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-slice-types'
 import { migrateHugeRepoWarningDismissal } from '@/lib/source-control/warnings/source-control-huge-repo-warning-dismissals'
 import { migrateHostedReviewLinkMutationGeneration } from '../metadata/hosted-review-link-mutation'
-import { buildWorktreeRenameState } from './worktree-identity-rename-state'
+import { buildWorktreeRenameState } from './worktree-identity-rename-path-remaps'
 
 export function createMigrateWorktreeIdentity(
   set: WorktreeSliceSet,

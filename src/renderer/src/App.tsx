@@ -42,7 +42,7 @@ import {
   useFloatingWorkspacePanel,
   type FloatingWorkspacePanelState
 } from './components/floating-terminal/workspace/use-floating-workspace-panel'
-import { UnityEditorShortcuts } from './app-shell/UnityEditorShortcuts'
+import { ForkAppServices } from './app-shell/ForkAppServices'
 import { useGlobalKeybindings } from './hooks/app-commands/use-global-keybindings'
 import { useOnboardingAndFeatureTips } from './app-shell/startup/use-onboarding-and-feature-tips'
 import { usePersistedUIWriter } from './app-shell/storage/use-persisted-ui-writer'
@@ -228,8 +228,7 @@ function App(): React.JSX.Element {
           </LazyBackgroundService>
           {/* One account-link confirm at a time, over whatever screen the owner is on. */}
           <WorktreeBaseFallbackDialog />
-          {/* Fork: Open in Unity / Open in Rider from the keyboard; owns its confirm dialog. */}
-          <UnityEditorShortcuts />
+          <ForkAppServices />
           <BotFollowUpsChangeDialog />
           <AccountSwitchDialog agent="claude" />
           <AccountSwitchDialog agent="antigravity" />
