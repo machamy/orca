@@ -1,0 +1,178 @@
+import path from 'node:path'
+import process from 'node:process'
+import { pathToFileURL } from 'node:url'
+import { collectModuleSpecifiers } from '../../module-requests/static-module-specifiers.mjs'
+import { isTestOnlySourcePath } from '../../process-boundaries/test-only-source-path.mjs'
+import {
+  listTrackedFiles,
+  readTrackedSources,
+  readTrackedSourcesMatching
+} from '../../ratchet-baseline/ratchet-baseline.mjs'
+import { listForkFiles, readUpstreamCommit } from './fork-upstream-base.mjs'
+
+// An upstream merge can drop the one line that calls a fork file. Types, lint and the file's own
+// tests still pass then, so this check walks from upstream's code to every fork file and export.
+
+const SCRIPT = /\.(?:[cm]?ts|tsx|[cm]?js)$/
+const MODULE_EXTENSION = /\.(?:d\.ts|[cm]?ts|tsx|[cm]?js)$/
+const SCANNED = ['src', 'mobile', 'config', 'electron.vite.config.ts', 'package.json']
+const EXPORTED =
+  /^export (?:default )?(?:abstract )?(?:async )?(?:function\*?|const|let|class|enum) ([A-Za-z_$][\w$]*)/gm
+// Build scripts name their config by its path from the repo root.
+const QUOTED_PATH = /'((?:config|src|mobile)\/[^'\n]+)'/g
+const MOCKED = /\bvi\.(?:doMock|mock|importActual)(?:<[^(]*>)?\(\s*['"]([^'"]+)['"]/g
+// `pnpm check:ratchets` finds these by name.
+const FOUND_BY_NAME = /\/check-[^/]+-ratchets?\.mjs$/
+const TEST_HELPER = /ForTests?$/
+const TEST_LIST = 'config/fork-contract-tests.mjs'
+
+function isProductScript(file) {
+  return SCRIPT.test(file) && !file.endsWith('.d.ts') && !isTestOnlySourcePath(file)
+}
+
+/** The path a module name points at, without its extension; null for a package. */
+export function modulePath(fromFile, specifier) {
+  const target = /^(?:@|@renderer)\//.test(specifier)
+    ? `src/renderer/src/${specifier.slice(specifier.indexOf('/') + 1)}`
+    : specifier.startsWith('.')
+      ? path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), specifier))
+      : null
+  return target?.replace(/\?.*$/, '').replace(MODULE_EXTENSION, '') ?? null
+}
+
+function readImports(sources, forkModules) {
+  const importers = new Map()
+  for (const [file, text] of sources) {
+    if (!SCRIPT.test(file)) {
+      continue
+    }
+    const targets = [
+      ...collectModuleSpecifiers(file, text).map((specifier) => modulePath(file, specifier)),
+      ...[...text.matchAll(QUOTED_PATH)].map(([, quoted]) => quoted.replace(MODULE_EXTENSION, ''))
+    ]
+    for (const target of targets) {
+      const imported = forkModules.get(target) ?? forkModules.get(`${target}/index`)
+      if (imported && imported !== file) {
+        importers.set(imported, [...(importers.get(imported) ?? []), file])
+      }
+    }
+  }
+  return importers
+}
+
+function findUnreached(forkScripts, importers, sources) {
+  const own = new Set(forkScripts)
+  const manifest = sources.get('package.json') ?? ''
+  const reached = new Set(
+    forkScripts.filter(
+      (file) =>
+        FOUND_BY_NAME.test(file) ||
+        manifest.includes(file) ||
+        importers.get(file)?.some((importer) => !own.has(importer))
+    )
+  )
+  for (let size = -1; size !== reached.size;) {
+    size = reached.size
+    for (const file of forkScripts) {
+      if (importers.get(file)?.some((importer) => reached.has(importer))) {
+        reached.add(file)
+      }
+    }
+  }
+  return forkScripts.filter((file) => !reached.has(file))
+}
+
+function findUnusedExports(forkScripts, importers, sources) {
+  const unused = []
+  for (const file of forkScripts) {
+    const text = sources.get(file) ?? ''
+    for (const [, name] of text.matchAll(EXPORTED)) {
+      const mentions = new RegExp(`(?<![\\w$])${name.replaceAll('$', '\\$')}(?![\\w$])`, 'g')
+      const usedHere = TEST_HELPER.test(name) || (text.match(mentions)?.length ?? 0) > 1
+      if (
+        !usedHere &&
+        !importers.get(file)?.some((importer) => mentions.test(sources.get(importer)))
+      ) {
+        unused.push(`${file}: nothing calls ${name}`)
+      }
+    }
+  }
+  return unused
+}
+
+function findMissingMocks(root, forkFiles) {
+  const tests = new Set(forkFiles.filter((file) => /\.test\.tsx?$/.test(file)))
+  const modules = new Set(
+    listTrackedFiles(root, ['src', 'mobile', 'config']).map((file) =>
+      file.replace(MODULE_EXTENSION, '')
+    )
+  )
+  const missing = []
+  for (const [file, text] of readTrackedSources(root, [...tests])) {
+    for (const [, specifier] of text.matchAll(MOCKED)) {
+      const target = modulePath(file, specifier)
+      if (target && !modules.has(target) && !modules.has(`${target}/index`)) {
+        missing.push(`${file}: replaces ${specifier}, which does not exist`)
+      }
+    }
+  }
+  return missing
+}
+
+/** `pnpm test:fork` runs only the tests this list names. */
+function findUnlistedTests(root, forkFiles) {
+  const listed = readTrackedSources(root, [TEST_LIST]).get(TEST_LIST)
+  return listed === undefined
+    ? []
+    : forkFiles
+        .filter((file) => /^(?:src|config)\/.*\.test\.[cm]?[jt]sx?$/.test(file))
+        .filter((file) => !listed.includes(`'${file}'`))
+        .map((file) => `${file}: missing from ${TEST_LIST}`)
+}
+
+export function findBrokenForkConnections(root) {
+  const forkFiles = listForkFiles(root, readUpstreamCommit(root))
+  const forkScripts = forkFiles.filter(
+    (file) => /^(?:src|mobile|config)\//.test(file) && isProductScript(file)
+  )
+  const forkModules = new Map(forkScripts.map((file) => [file.replace(MODULE_EXTENSION, ''), file]))
+  const names = forkScripts.map((file) => path.posix.parse(file.replace(MODULE_EXTENSION, '')))
+  const sources = readTrackedSourcesMatching(
+    root,
+    SCANNED,
+    names.map(({ name, dir }) => (name === 'index' ? path.posix.basename(dir) : name)),
+    (file) => file === 'package.json' || isProductScript(file)
+  )
+  for (const [file, text] of readTrackedSources(root, forkScripts)) {
+    sources.set(file, text)
+  }
+  const importers = readImports(sources, forkModules)
+  const unreached = findUnreached(forkScripts, importers, sources)
+  return [
+    ...unreached.map((file) => `${file}: upstream's code no longer reaches this file`),
+    ...findUnusedExports(
+      forkScripts.filter((file) => !unreached.includes(file)),
+      importers,
+      sources
+    ),
+    ...findMissingMocks(root, forkFiles),
+    ...findUnlistedTests(root, forkFiles)
+  ]
+}
+
+export function main(root = process.cwd()) {
+  const broken = findBrokenForkConnections(root)
+  for (const line of broken) {
+    console.error(line)
+  }
+  if (broken.length > 0) {
+    console.error('Connect it again, or delete it with its tests. A fork test goes in the list.')
+    return 1
+  }
+  console.log('fork-connections OK — every fork file and export is used.')
+  return 0
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exit(main())
+}

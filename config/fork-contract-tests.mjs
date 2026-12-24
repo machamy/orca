@@ -16,6 +16,7 @@
 
 /** Test files that exist only in the fork. */
 export const FORK_ADDED_TESTS = [
+  'config/scripts/static-analysis/ratchets/fork/fork-ratchets.fork.test.mjs',
   'src/main/providers/accounts/next-account-saved-credential.fork.test.ts',
   'src/renderer/src/components/settings/advanced/ExperimentalPane.fork.test.tsx',
   'src/main/claude/hooks/claude-status-line-install.fork.test.ts',
