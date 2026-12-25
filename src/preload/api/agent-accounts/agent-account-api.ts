@@ -23,6 +23,16 @@ export type CodexAccountsApi = {
     runtime?: 'host' | 'wsl'
     wslDistro?: string | null
   }) => Promise<CodexRateLimitAccountsState>
+  /** Fork: saves a ChatGPT workspace access token as a switchable host account. */
+  addAccessToken: (args: {
+    label: string
+    accessToken: string
+  }) => Promise<CodexRateLimitAccountsState>
+  /** Fork: signs an access-token account in again with a new token. */
+  reauthenticateWithAccessToken: (args: {
+    accountId: string
+    accessToken: string
+  }) => Promise<CodexRateLimitAccountsState>
   cancelPendingLogin: () => Promise<boolean>
   getPendingLoginUrl: () => Promise<string | null>
   onPendingLoginUrlChanged: (callback: (url: string | null) => void) => () => void

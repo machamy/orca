@@ -31,6 +31,7 @@ import {
 } from './runtime-selection'
 import type { CodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
 import { hostSystemDefaultUsageId } from '../../../shared/agent-accounts/host-system-default-usage'
+import { assertCodexAccessTokenAccount } from './codex-access-token-account'
 
 type CodexAccountRegistrationDependencies = {
   store: Store
@@ -65,9 +66,11 @@ function removeStagingHome(stagingHomePath: string): void {
 export class CodexAccountRegistration {
   constructor(private readonly dependencies: CodexAccountRegistrationDependencies) {}
 
+  /** `accessTokenLabel` names a fork access-token account, whose login carries no readable email. */
   async add(
     target?: CodexAccountAddTarget,
-    login: (managedHomePath: string) => Promise<void> = this.dependencies.login
+    login: (managedHomePath: string) => Promise<void> = this.dependencies.login,
+    accessTokenLabel?: string
   ): Promise<CodexRateLimitAccountsState> {
     const accountId = randomUUID()
     const managedHome = await this.dependencies.managedHomes.create(accountId, target)
@@ -75,7 +78,7 @@ export class CodexAccountRegistration {
     try {
       await this.prepareManagedHomeForLogin(managedHomePath, accountId)
       await login(managedHomePath)
-      return await this.persistCapturedAccount(accountId, managedHome)
+      return await this.persistCapturedAccount(accountId, managedHome, accessTokenLabel)
     } catch (error) {
       await this.dependencies.managedHomes.removeUnlessUnproven(error, managedHomePath, accountId)
       throw error
@@ -109,6 +112,9 @@ export class CodexAccountRegistration {
     login: (managedHomePath: string) => Promise<void> = this.dependencies.login
   ): Promise<CodexRateLimitAccountsState> {
     const account = this.dependencies.selection.requireAccount(accountId)
+    if (options?.viaAccessToken) {
+      assertCodexAccessTokenAccount(account)
+    }
     const managedHomePath =
       await this.dependencies.managedHomePaths.ensureForReauthentication(account)
     const accountTarget = getCodexSelectionTargetForAccount(account)
@@ -127,7 +133,8 @@ export class CodexAccountRegistration {
     )
     await this.loginThroughStagingHome(managedHomePath, account.id, login)
     const identity = await this.dependencies.readIdentityFromHome(managedHomePath, account.id)
-    if (!identity.email) {
+    const viaAccessToken = options?.viaAccessToken === true
+    if (!identity.email && !viaAccessToken) {
       throw new Error('Codex login completed, but Orca could not resolve the account email.')
     }
 
@@ -137,10 +144,12 @@ export class CodexAccountRegistration {
       entry.id === accountId
         ? {
             ...entry,
-            email: identity.email!,
+            // Fork: an access-token login keeps the user's label; a ChatGPT login replaces it.
+            email: viaAccessToken ? entry.email : identity.email!,
             providerAccountId: identity.providerAccountId,
             workspaceLabel: identity.workspaceLabel,
             workspaceAccountId: identity.workspaceAccountId,
+            loginKind: viaAccessToken ? ('access-token' as const) : undefined,
             updatedAt: now,
             lastAuthenticatedAt: now
           }
@@ -225,19 +234,22 @@ export class CodexAccountRegistration {
 
   private async persistCapturedAccount(
     accountId: string,
-    managedHome: ManagedCodexHomeLocation
+    managedHome: ManagedCodexHomeLocation,
+    accessTokenLabel?: string
   ): Promise<CodexRateLimitAccountsState> {
     const identity = await this.dependencies.readIdentityFromHome(
       managedHome.managedHomePath,
       accountId
     )
-    if (!identity.email) {
+    const email = accessTokenLabel ?? identity.email
+    if (!email) {
       throw new Error('Codex login completed, but Orca could not resolve the account email.')
     }
     const now = Date.now()
     const account: CodexManagedAccount = {
       id: accountId,
-      email: identity.email,
+      email,
+      ...(accessTokenLabel ? { loginKind: 'access-token' as const } : {}),
       managedHomePath: managedHome.managedHomePath,
       managedHomeRuntime: managedHome.managedHomeRuntime,
       wslDistro: managedHome.wslDistro,

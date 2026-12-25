@@ -27,6 +27,7 @@ import { AccountCard, AccountCardTag } from '../account-card'
 import { AccountCardUsage, AccountUsageDetails, canOfferAccountReset } from '../account-card-usage'
 import { getObservedAccountUsage } from '../../../../../../shared/agent-usage/rate-limits/account-usage-observations'
 import { getObservedCodexAccountPlan } from '@/lib/provider-accounts/observed-account-plans'
+import { requestCodexAccessTokenReauth } from './codex-access-token-account-dialog'
 
 export function renderCodexAccountRow(
   account: CodexRateLimitAccountsState['accounts'][number],
@@ -134,8 +135,11 @@ export function renderCodexAccountRow(
       current?.provider === 'codex' && current.id === account.id ? null : current
     )
 
+  // Fork: a token login names its credential; its email and plan are not readable.
+  const usesAccessToken = account.loginKind === 'access-token'
   const subtitle = joinAccountDetails([
     account.displayName ? account.email : null,
+    usesAccessToken ? t('accounts.codex.accessToken.row', 'Access token') : null,
     accountDetail,
     plan,
     needsReauthentication
@@ -163,8 +167,15 @@ export function renderCodexAccountRow(
     : undefined
 
   const signInAgainLabel = t('accounts.codex.signInAgain', 'Sign in again')
-  const reauthenticate = (): Promise<void> =>
-    runCodexAccountAction(
+  const reauthenticate = async (): Promise<void> => {
+    if (
+      usesAccessToken &&
+      !isRemoteAccountScope &&
+      requestCodexAccessTokenReauth(account.id, accountLabel)
+    ) {
+      return
+    }
+    await runCodexAccountAction(
       `reauth:${account.id}`,
       () =>
         accountOwner.kind === 'environment'
@@ -174,6 +185,7 @@ export function renderCodexAccountRow(
             }),
       getProviderAccountRuntime(account)
     )
+  }
 
   const selectAccount =
     rowNeedsSignIn && observedReading?.usageMetadata?.failureKind !== 'stale-token'

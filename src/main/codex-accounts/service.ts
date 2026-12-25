@@ -31,6 +31,7 @@ import type {
 import { toCodexManagedAccountSummary } from './account-management/codex-account-service-types'
 import { CODEX_LOGIN_CANCELLED_MESSAGE } from '../../shared/agent-accounts/codex/codex-auth-errors'
 import type { HostAccountSignInChannel } from '../../shared/agent-accounts/host-account-sign-in-types'
+import { CodexAccessTokenAccounts } from './account-management/codex-access-token-account'
 
 async function killLoginProcessTree(
   child: CodexLoginChild,
@@ -72,6 +73,8 @@ export class CodexAccountService {
   private readonly resetCredits: CodexResetCreditCoordinator
   private readonly selection: CodexAccountSelection
   private readonly registration: CodexAccountRegistration
+  /** Fork: accounts signed in with a ChatGPT workspace access token. */
+  readonly accessTokens: CodexAccessTokenAccounts
 
   constructor(
     private readonly store: Store,
@@ -126,6 +129,7 @@ export class CodexAccountService {
       login: (managedHomePath) => this.runCodexLogin(managedHomePath),
       onAccountReauthenticated: lifecycle.onAccountReauthenticated
     })
+    this.accessTokens = new CodexAccessTokenAccounts(this.registration, this.mutations, this)
     // Host homes finish within this tick; a WSL home's check runs in the distro, off the main thread.
     void this.configMirror.safeSyncToManagedHomes()
   }

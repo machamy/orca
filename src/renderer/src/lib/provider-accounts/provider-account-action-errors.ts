@@ -6,6 +6,7 @@ import {
 import { CODEX_LOGIN_CANCELLED_MESSAGE } from '../../../../shared/agent-accounts/codex/codex-auth-errors'
 import { translate } from '@/i18n/i18n'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
+import { describeCodexAccessTokenError } from './codex-access-token-error-copy'
 
 const CODEX_SIGN_IN_FAILED_MESSAGE = 'Codex sign-in failed. Please try again.'
 
@@ -30,6 +31,10 @@ export function getCodexAccountErrorDescription(error: unknown): string {
     .replace(/^Error:\s*/i, '')
     .trim()
   const normalizedMessage = message.toLowerCase()
+  const accessTokenMessage = describeCodexAccessTokenError(message)
+  if (accessTokenMessage) {
+    return accessTokenMessage
+  }
 
   // Normalize expected auth failures into actionable guidance without Electron wrappers or raw upstream wording.
   if (normalizedMessage.includes('timed out waiting for codex login to finish')) {

@@ -27,6 +27,8 @@ export type CodexManagedAccount = {
   providerAccountId?: string | null
   workspaceLabel?: string | null
   workspaceAccountId?: string | null
+  /** Fork: signed in with a ChatGPT workspace access token; `email` holds the user's label. */
+  loginKind?: 'access-token'
   createdAt: number
   updatedAt: number
   lastAuthenticatedAt: number
@@ -43,6 +45,8 @@ export type CodexManagedAccountSummary = {
   providerAccountId?: string | null
   workspaceLabel?: string | null
   workspaceAccountId?: string | null
+  /** Fork: signed in with a ChatGPT workspace access token; `email` holds the user's label. */
+  loginKind?: 'access-token'
   createdAt: number
   updatedAt: number
   lastAuthenticatedAt: number
