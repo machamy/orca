@@ -28250,7 +28250,27 @@
       "usageSignInLabel": "로그아웃됨",
       "usageSignInMessage": "사용량을 보려면 로그인하세요.",
       "usageSignInSettingsMessage": "로그인하려면 설정 → 계정을 여세요.",
-      "signInAgain": "다시 로그인"
+      "signInAgain": "다시 로그인",
+      "accessToken": {
+        "add": "액세스 토큰 추가",
+        "title": "Codex 액세스 토큰 추가",
+        "reauthTitle": "{{value0}} 을(를) 새 토큰으로 다시 로그인",
+        "description": "ChatGPT Business·Enterprise 워크스페이스에서 만든 액세스 토큰을 붙여넣으세요. Orca 는 토큰을 `codex login --with-access-token` 에 넘기고, Codex 가 로그인 정보를 이 계정 전용 Codex 폴더에 저장합니다. Orca 는 따로 사본을 남기지 않습니다.",
+        "label": "이름",
+        "labelPlaceholder": "회사 액세스 토큰",
+        "token": "액세스 토큰",
+        "row": "액세스 토큰",
+        "errors": {
+          "expired": "액세스 토큰이 만료됐습니다. ChatGPT 에서 새 토큰을 만들어 다시 시도하세요.",
+          "revoked": "액세스 토큰이 폐기됐거나 더 이상 유효하지 않습니다. ChatGPT 에서 새 토큰을 만드세요.",
+          "forbidden": "이 액세스 토큰으로는 Codex 를 쓸 수 없습니다. 워크스페이스 역할과 Codex 사용 권한을 확인하세요.",
+          "invalid": "올바른 Codex 액세스 토큰이 아닙니다. 토큰 전체를 복사해 다시 시도하세요.",
+          "timeout": "액세스 토큰 로그인이 너무 오래 걸립니다. 다시 시도하세요.",
+          "cliMissing": "Codex CLI 를 찾을 수 없습니다. Codex 를 설치한 뒤 다시 시도하세요.",
+          "cliOutdated": "이 Codex CLI 는 액세스 토큰 로그인을 지원하지 않습니다. Codex 를 업데이트한 뒤 다시 시도하세요.",
+          "failed": "Codex 가 이 액세스 토큰으로 로그인하지 못했습니다."
+        }
+      }
     },
     "hostSignIn": {
       "continue": "계속",

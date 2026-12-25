@@ -22,6 +22,8 @@ export type CodexAccountAddTarget = {
 export type CodexAccountReauthenticateOptions = {
   /** Local-only: activate after sign-in if this runtime had no selection before login. */
   activateIfSelectionWasEmpty?: boolean
+  /** Fork: the login ran `codex login --with-access-token`, so the account keeps its label. */
+  viaAccessToken?: boolean
 }
 
 export type CodexAccountServiceLifecycle = {
@@ -81,6 +83,7 @@ export function toCodexManagedAccountSummary(
     providerAccountId: account.providerAccountId ?? null,
     workspaceLabel: account.workspaceLabel ?? null,
     workspaceAccountId: account.workspaceAccountId ?? null,
+    ...(account.loginKind ? { loginKind: account.loginKind } : {}),
     createdAt: account.createdAt,
     updatedAt: account.updatedAt,
     lastAuthenticatedAt: account.lastAuthenticatedAt

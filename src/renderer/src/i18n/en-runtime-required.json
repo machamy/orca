@@ -26,6 +26,20 @@
         "reviewBody_other": "{{count}} Claude sessions weren't moved to {{next}}."
       }
     },
+    "codex": {
+      "accessToken": {
+        "errors": {
+          "cliMissing": "Codex CLI not found. Install Codex and try again.",
+          "cliOutdated": "This Codex CLI cannot sign in with an access token. Update Codex and try again.",
+          "expired": "This access token has expired. Create a new one in ChatGPT and try again.",
+          "failed": "Codex could not sign in with this access token.",
+          "forbidden": "This access token is not allowed to use Codex. Check your workspace role and Codex access.",
+          "invalid": "That is not a valid Codex access token. Copy the whole token and try again.",
+          "revoked": "This access token was revoked or is no longer valid. Create a new one in ChatGPT.",
+          "timeout": "Signing in with the access token took too long. Please try again."
+        }
+      }
+    },
     "hostSignIn": {
       "errors": {
         "noPrompt": "The server's login command didn't show a sign-in link within a minute. Update Orca on the server, then try again.",

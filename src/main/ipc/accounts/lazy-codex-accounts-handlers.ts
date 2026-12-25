@@ -10,6 +10,8 @@ const CODEX_ACCOUNT_IPC_CHANNELS = [
   'codexAccounts:forgetStalePanes',
   'codexAccounts:list',
   'codexAccounts:add',
+  'codexAccounts:addAccessToken',
+  'codexAccounts:reauthenticateWithAccessToken',
   'codexAccounts:cancelPendingLogin',
   'codexAccounts:pendingLoginUrl',
   'codexAccounts:reauthenticate',

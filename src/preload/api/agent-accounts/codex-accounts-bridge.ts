@@ -7,6 +7,10 @@ export const codexAccountsApi = {
   list: () => ipcRenderer.invoke('codexAccounts:list'),
   add: (args?: Parameters<PreloadApi['codexAccounts']['add']>[0]) =>
     ipcRenderer.invoke('codexAccounts:add', args),
+  addAccessToken: (args: { label: string; accessToken: string }) =>
+    ipcRenderer.invoke('codexAccounts:addAccessToken', args),
+  reauthenticateWithAccessToken: (args: { accountId: string; accessToken: string }) =>
+    ipcRenderer.invoke('codexAccounts:reauthenticateWithAccessToken', args),
   cancelPendingLogin: (): Promise<boolean> =>
     ipcRenderer.invoke('codexAccounts:cancelPendingLogin'),
   getPendingLoginUrl: (): Promise<string | null> =>

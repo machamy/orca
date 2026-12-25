@@ -51,6 +51,15 @@ export function registerCodexAccountHandlers(
   ipc.handle('codexAccounts:add', (_event, args?: CodexAccountAddTarget) =>
     codexAccounts.addAccount(args)
   )
+  ipc.handle(
+    'codexAccounts:addAccessToken',
+    (_event, args: { label: string; accessToken: string }) => codexAccounts.accessTokens.add(args)
+  )
+  ipc.handle(
+    'codexAccounts:reauthenticateWithAccessToken',
+    (_event, args: { accountId: string; accessToken: string }) =>
+      codexAccounts.accessTokens.reauthenticate(args.accountId, args.accessToken)
+  )
   ipc.handle('codexAccounts:cancelPendingLogin', () => codexAccounts.cancelPendingLogin())
   ipc.handle('codexAccounts:pendingLoginUrl', () => codexAccounts.getPendingLoginUrl())
   ipc.handle(

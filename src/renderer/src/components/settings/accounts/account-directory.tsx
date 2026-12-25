@@ -9,6 +9,7 @@ import { SettingsHostBadge, settingsHostSentenceName } from '../host-scope/Setti
 import { useIsNarrowerThan } from '../../rail-page/use-is-narrower-than'
 import { useAddAccount } from './add-account'
 import { ClaudeApiKeyAddButton } from './claude/claude-api-key-add-button'
+import { CodexAccessTokenAddButton } from './codex/codex-access-token-account-dialog'
 import type { useAutomaticAccountSwitching } from './providers/AutomaticAccountSwitchingSetting'
 import { AccountSwitchingBehavior, ProviderSettings } from './account-switching-behavior'
 import { AccountQuery } from './account-filter'
@@ -114,6 +115,7 @@ export function AccountDirectory({
       <>
         {provider === 'codex' ? codex.button : provider === 'claude' ? claude.button : null}
         {provider === 'claude' && <ClaudeApiKeyAddButton model={model} />}
+        {provider === 'codex' && <CodexAccessTokenAddButton model={model} />}
         <ProviderSettings provider={provider} model={model} />
       </>
     )

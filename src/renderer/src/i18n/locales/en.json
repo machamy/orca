@@ -28716,7 +28716,27 @@
       "signInAgain": "Sign in again",
       "usageSignInLabel": "Signed out",
       "usageSignInMessage": "Sign in to see usage.",
-      "usageSignInSettingsMessage": "Open Settings → Accounts to sign in."
+      "usageSignInSettingsMessage": "Open Settings → Accounts to sign in.",
+      "accessToken": {
+        "add": "Add access token",
+        "title": "Add a Codex access token",
+        "reauthTitle": "Sign {{value0}} in with a new token",
+        "description": "Paste an access token you created in your ChatGPT Business or Enterprise workspace. Orca hands it to `codex login --with-access-token`, which saves the sign-in in this account’s own Codex folder. Orca keeps no other copy.",
+        "label": "Name",
+        "labelPlaceholder": "Work access token",
+        "token": "Access token",
+        "row": "Access token",
+        "errors": {
+          "expired": "This access token has expired. Create a new one in ChatGPT and try again.",
+          "revoked": "This access token was revoked or is no longer valid. Create a new one in ChatGPT.",
+          "forbidden": "This access token is not allowed to use Codex. Check your workspace role and Codex access.",
+          "invalid": "That is not a valid Codex access token. Copy the whole token and try again.",
+          "timeout": "Signing in with the access token took too long. Please try again.",
+          "cliMissing": "Codex CLI not found. Install Codex and try again.",
+          "cliOutdated": "This Codex CLI cannot sign in with an access token. Update Codex and try again.",
+          "failed": "Codex could not sign in with this access token."
+        }
+      }
     },
     "managedData": {
       "description": "Run this command on the Orca host. Your choice applies to new explicit launches there. Direct SSH relay and Windows-hosted WSL launches use their own credentials.",

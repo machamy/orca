@@ -24,6 +24,12 @@ source.
 
 ---
 
+## Next (unreleased)
+
+No upstream merge.
+
+- **Codex access-token accounts:** the key button (`Add access token`) under Settings → AI provider accounts → Codex takes a name and a ChatGPT Business/Enterprise workspace access token and adds a Codex account. Orca runs the official `codex login --with-access-token` in the account's own Codex folder and passes the token on stdin only; it keeps the token out of settings, logs and error messages and never writes auth.json itself. The account is told apart by its name because no email is readable, and "Sign in again" asks for a new token. A refused token removes the half-made account and folder, and a refused re-sign-in keeps the working login. Host only, and not an automatic-switching candidate since it is not a subscription login.
+
 ## machamy.38 — upstream `1.4.316` base · 2026-12-21
 
 Merged upstream main (1,046 commits with 10 conflicts).
