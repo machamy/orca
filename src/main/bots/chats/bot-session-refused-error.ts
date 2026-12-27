@@ -1,3 +1,4 @@
+import { hostSaysWhyPreparationFailed } from '#shared/agent-accounts/codex/codex-account-refusal'
 import { tuiAgentDisplayName } from '#shared/agent-launch/catalog/tui-agent-display-names'
 import {
   agentSessionStartRefusalParts,
@@ -24,6 +25,9 @@ export class BotSessionRefusedError extends Error {
         )
       )
     )
+    if (hostSaysWhyPreparationFailed(refusal)) {
+      this.message = refusal.message
+    }
     this.name = 'BotSessionRefusedError'
     this.data = { refusal: agentSessionRefusalReference(refusal) }
   }

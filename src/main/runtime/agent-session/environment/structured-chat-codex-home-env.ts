@@ -2,6 +2,7 @@ import {
   overlayEnvironmentVariables,
   readEnvironmentVariable
 } from '../../../../shared/shell/launch/environment-overlay'
+import { refusedCodexHome } from '../../../codex-accounts/runtime-home/routing/codex-sign-in-required'
 
 function deleteEnvName(
   env: Record<string, string>,
@@ -76,6 +77,7 @@ export async function withSelectedCodexHomeForOtherAgent(input: {
     codexHome = (await input.prepareSelectedCodexHomeForChat())?.trim() || null
   } catch (error) {
     input.onPreparationError?.(error)
+    codexHome = refusedCodexHome(error)
   }
   if (codexHome) {
     const nextEnv = overlayEnvironmentVariables(input.env, { CODEX_HOME: codexHome }, platform)

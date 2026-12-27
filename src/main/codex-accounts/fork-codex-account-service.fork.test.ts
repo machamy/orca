@@ -66,16 +66,17 @@ async function accountsFixture() {
     disk.settings = store.getSettings()
   }
   const refreshCodexForTarget = vi.fn(async () => {})
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the account service only refreshes usage here.
+  const rateLimits = {
+    getState: async () => ({ codexTarget: { runtime: 'host' } }),
+    refreshCodexForTarget,
+    refreshForCodexAccountChange: async () => {},
+    evictInactiveCodexCache: () => {}
+  } as unknown as RateLimitService
   const accounts = new ForkCodexAccountService(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fixture implements settings reads and writes.
     { ...store, parts: {}, flushPendingOrThrowAsync } as unknown as Store,
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the account service only refreshes usage here.
-    {
-      getState: async () => ({ codexTarget: { runtime: 'host' } }),
-      refreshCodexForTarget,
-      refreshForCodexAccountChange: async () => {},
-      evictInactiveCodexCache: () => {}
-    } as unknown as RateLimitService,
+    rateLimits,
     service
   )
   const homes = (): string[] => readdirSync(join(a, '..', '..')).sort()
@@ -90,6 +91,7 @@ async function accountsFixture() {
     runtimeHome: service,
     home: a,
     disk,
+    rateLimits,
     refreshCodexForTarget
   }
 }
@@ -199,6 +201,41 @@ describe.skipIf(process.platform === 'win32')('Codex access token accounts', () 
     await listTwice()
     expect(refreshCodexForTarget).toHaveBeenCalledTimes(2)
     expect(store.getSettings().activeCodexManagedAccountIdsByRuntime?.host).toBe(aId)
+  })
+
+  it('ignores a login check that finishes after a newer one, and a folder that is not provably the account’s', async () => {
+    const { store, home, refreshCodexForTarget, rateLimits } = await accountsFixture()
+    store.updateSettings({ activeCodexManagedAccountIdsByRuntime: { host: aId, wsl: {} } })
+    const { CodexActiveLoginWatch } = await import('./account-management/codex-active-login-watch')
+    const signedOut = join(home, '..')
+    const answers: ((home: string | null) => void)[] = []
+    const watch = new CodexActiveLoginWatch(store, rateLimits, {
+      readHostOwnership: () => new Promise((resolve) => answers.push(resolve))
+    })
+    const check = async (found: string | null): Promise<void> => {
+      const checked = watch.check()
+      answers.at(-1)!(found)
+      await checked
+    }
+    await check(signedOut)
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(1)
+
+    const late = watch.check()
+    const answerLate = answers.at(-1)!
+    await check(home)
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(2)
+    answerLate(signedOut)
+    await late
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(2)
+    await check(signedOut)
+    await check(null)
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(3)
+
+    const switched = watch.check()
+    store.updateSettings({ activeCodexManagedAccountIdsByRuntime: { host: null, wsl: {} } })
+    answers.at(-1)!(home)
+    await switched
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(3)
   })
 
   it('hands the token to the CLI over stdin only and keeps it out of settings and the account list', async () => {

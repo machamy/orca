@@ -22,6 +22,7 @@ import { useAppStore } from '@/store'
 import { GoogleAccountsNeedHostUpdate } from '../google/set-bot-google'
 import type { AgentSessionRefusalReference } from '../../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { BOT_MEMORY_NO_FACT } from '../../../../../shared/bot-memory-quick-add'
+import { hostSaysWhyPreparationFailed } from '#shared/agent-accounts/codex/codex-account-refusal'
 import { errorMessage } from '../../../../../shared/errors/error-message'
 
 /** Bots name their agent as the product does ("Claude Code"); the shared catalog's "Claude" stays app-wide. */
@@ -162,6 +163,9 @@ export function botErrorMessage(error: unknown): string {
     )
   }
   const refusal = readAgentSessionErrorRefusal(error)
+  if (hostSaysWhyPreparationFailed(refusal)) {
+    return errorMessage(error)
+  }
   if (refusal) {
     const host = error instanceof RuntimeRpcCallError ? error.target : undefined
     return botRefusalText(

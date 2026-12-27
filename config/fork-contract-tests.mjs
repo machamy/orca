@@ -30,6 +30,7 @@ export const FORK_ADDED_TESTS = [
   'src/main/rate-limits/providers/codex/codex-usage-agent-identity-hold.fork.test.ts',
   'src/shared/agent-accounts/codex/codex-access-token.fork.test.ts',
   'src/renderer/src/lib/provider-accounts/codex-token-account-sign-in.fork.test.ts',
+  'src/renderer/src/lib/agent-session/launch/refused-launch-stays-refused.fork.test.ts',
   'src/main/claude-accounts/profiles/routing/claude-profile-router-api-key.fork.test.ts',
   'src/renderer/src/components/editor/markdown-preview-reading-layout.test.ts',
   'src/renderer/src/components/editor/MarkdownPreviewBody.github.test.tsx',

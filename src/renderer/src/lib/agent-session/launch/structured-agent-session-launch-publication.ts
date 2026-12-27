@@ -1,4 +1,5 @@
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { hostSaysWhyPreparationFailed } from '#shared/agent-accounts/codex/codex-account-refusal'
 import type { RuntimeMobileSessionTabsResult } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
   deleteStructuredAgentLaunchRecord,
@@ -53,6 +54,10 @@ export function markStructuredAgentSessionLaunchPublished(
     state.cancelled ||
     state.intent.executionHostId !== executionHostId
   ) {
+    return false
+  }
+  // The host lists this window's own tab, not a chat: the refusal stays on screen.
+  if (state.callers.outcome === 'failed' && hostSaysWhyPreparationFailed(state.failure)) {
     return false
   }
   state.hostListed = true

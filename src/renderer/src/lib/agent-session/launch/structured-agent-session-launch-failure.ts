@@ -10,6 +10,7 @@ import {
   readAgentSessionErrorRefusal,
   type AgentSessionWriteRefusal
 } from '../../../../../shared/agent-session/failures/agent-session-write-failure'
+import { hostSaysWhyPreparationFailed } from '#shared/agent-accounts/codex/codex-account-refusal'
 import { wslHostsAvailable } from '@/runtime/hosts/wsl/use-wsl-hosts-enabled'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
@@ -122,7 +123,7 @@ export function structuredLaunchFailure(error: unknown): StructuredLaunchFailure
   }
   const message = error instanceof Error ? error.message : undefined
   return failure.code === 'agent_session_operation_invalid' &&
-    failure.details?.reason === 'notSignedIn' &&
+    (failure.details?.reason === 'notSignedIn' || hostSaysWhyPreparationFailed(refusal)) &&
     message &&
     message !== failure.code
     ? { ...failure, causeText: message }

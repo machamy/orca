@@ -16,6 +16,7 @@ import {
 } from '../../managed-homes/host-codex-managed-home-ownership'
 import type { CodexSelfContainedManagedHomeResolution } from '../runtime-home-service-types'
 import { getWslManagedHomePath } from '../wsl/wsl-managed-accounts'
+import { CodexAccountHomeUnusableError } from './codex-sign-in-required'
 
 export type ResolvedHostLaunchHome = {
   homePath: string | null
@@ -59,7 +60,7 @@ export function managedHomeOwnershipOptions(
   }
 }
 
-/** Only `untrusted` permits deselection; `indeterminate` must preserve durable state. */
+/** Every verdict but `owned` keeps the selection; a disproved home also says what to do about it. */
 export function toSelfContainedManagedHomeResolution(
   account: CodexManagedAccount,
   verdict: HostCodexManagedHomeVerdict
@@ -70,7 +71,10 @@ export function toSelfContainedManagedHomeResolution(
   }
   if (verdict.kind === 'untrusted') {
     console.warn('[codex-runtime-home] Refusing untrusted managed account home:', verdict.reason)
-    return { kind: 'untrusted' }
+    return {
+      kind: 'indeterminate',
+      error: new CodexAccountHomeUnusableError(account, verdict.reason)
+    }
   }
   console.warn(
     '[codex-runtime-home] Managed account home is temporarily unreadable; keeping selection:',
@@ -115,7 +119,7 @@ export async function resolveHostLaunchHomeReadOnlyAsync(deps: {
     }
     if (resolved.kind === 'indeterminate') {
       // Keep reads under the selected account; an unreadable home cannot imply system default.
-      throw new ManagedCodexHomeTemporarilyUnavailableError()
+      throw resolved.error ?? new ManagedCodexHomeTemporarilyUnavailableError()
     }
     return {
       homePath: deps.resolveUntrustedFallbackHome(),

@@ -17,6 +17,7 @@ import { isHostCodexHomeForWsl, isWslCodexHomeForHost } from '../shell-startup/c
 import { isWslShellName } from '../../../shared/shell/launch/local-windows-terminal-runtime'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
 import { isWslTerminalSpawn } from './wsl-terminal-spawn'
+import { codexSignInRequired } from '../../codex-accounts/runtime-home/routing/codex-sign-in-required'
 
 export function shouldSkipCodexHomeEnvForWindowsShell(
   shellPath: string | undefined,
@@ -178,7 +179,10 @@ async function continueCodexHomeAfterManagedAuthWait(
   ) {
     return selectedCodexHomePath
   }
-  throw new Error(MANAGED_CODEX_AUTH_UNAVAILABLE_MESSAGE)
+  throw (
+    codexSignInRequired(args.getSettings()?.codexManagedAccounts, selectedCodexHomePath) ??
+    new Error(MANAGED_CODEX_AUTH_UNAVAILABLE_MESSAGE)
+  )
 }
 
 export function codexHomeSelectionsEqual(left: string | null, right: string | null): boolean {

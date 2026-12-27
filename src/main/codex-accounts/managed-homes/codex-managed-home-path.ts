@@ -7,6 +7,7 @@ import { parseWslUncPath, toWindowsWslPath } from '../../../shared/file-access/w
 import type { CodexManagedAccount } from '../../../shared/agent-accounts/managed-account-types'
 import { getSystemCodexHomePath } from '../../codex/configuration/homes/codex-home-paths'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
+import { reauthenticationError } from '../runtime-home/routing/codex-sign-in-required'
 import {
   assertOwnedHostCodexManagedHomePath,
   readOwnedHostCodexManagedHome
@@ -71,10 +72,11 @@ export class CodexManagedHomePath {
     try {
       return await this.assert(account.managedHomePath, account.id)
     } catch (error) {
+      const refusal = reauthenticationError(account, error)
       if (!this.isMissingHomeError(error)) {
-        throw error
+        throw refusal
       }
-      return this.recreateExpectedHostHome(account, error)
+      return this.recreateExpectedHostHome(account, refusal)
     }
   }
 

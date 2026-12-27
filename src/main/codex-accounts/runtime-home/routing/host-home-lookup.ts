@@ -50,7 +50,7 @@ export class HostHomeLookup {
         ) {
           continue
         }
-        if (resolved.kind === 'indeterminate') {
+        if (resolved.kind === 'indeterminate' && !resolved.error) {
           // An unreadable home cannot claim the healthy no-mirror status.
           return { kind: 'unavailable' }
         }

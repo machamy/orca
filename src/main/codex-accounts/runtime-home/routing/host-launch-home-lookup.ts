@@ -32,7 +32,7 @@ export class HostLaunchHomeLookup {
     }
     if (resolved.kind === 'indeterminate') {
       // Keep reads under the selected account; an unreadable home cannot imply system default.
-      throw new ManagedCodexHomeTemporarilyUnavailableError()
+      throw resolved.error ?? new ManagedCodexHomeTemporarilyUnavailableError()
     }
     return this.resolveUntrustedFallbackHome(launchEnv)
   }
@@ -68,7 +68,7 @@ export class HostLaunchHomeLookup {
     }
     const resolved = this.selection.resolveHome(selfContainedAccount)
     if (resolved.kind === 'indeterminate') {
-      throw new ManagedCodexHomeTemporarilyUnavailableError()
+      throw resolved.error ?? new ManagedCodexHomeTemporarilyUnavailableError()
     }
     if (resolved.kind === 'untrusted') {
       this.selection.clear(selfContainedAccount)

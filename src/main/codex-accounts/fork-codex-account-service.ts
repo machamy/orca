@@ -36,7 +36,8 @@ export class ForkCodexAccountService extends CodexAccountService {
   private readonly checked = new CodexCheckedRegistration(this['registration'])
   private readonly activeLogin = new CodexActiveLoginWatch(
     this['store'],
-    this['selection']['dependencies'].rateLimits
+    this['selection']['dependencies'].rateLimits,
+    this['managedHomePaths']
   )
   private readonly quitting = this.stopSignInsOnQuit()
 

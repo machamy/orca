@@ -166,8 +166,9 @@ describe('host account pick provenance', () => {
     rmSync(homeA, { recursive: true, force: true })
     runtimeHome.syncForCurrentSelection()
     expect(store.getSettings().activeCodexManagedAccountIdsByRuntime).toEqual({
-      host: null,
-      wsl: {}
+      host: 'a',
+      wsl: {},
+      hostPick: { id: 'a', by: 'person' }
     })
 
     store.updateSettings({

@@ -17,6 +17,7 @@ import { wslOfflineOf } from '../../../../../native-chat/agent-session-wire/star
 import { tuiAgentDisplayName } from '../../../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import { wslBridgeOfflineSentence } from '#shared/remote-runtime/wsl-hosts/wsl-distro-not-running-refusal'
 import { errorMessage } from '../../../../../../shared/errors/error-message'
+import { isCodexAccountRefusal } from '../../../../../codex-accounts/runtime-home/routing/codex-sign-in-required'
 
 export type StructuredCreateRefused = { refusal: AgentSessionWireRefusal }
 
@@ -75,6 +76,13 @@ function precommitRefusal(error: unknown, agent?: string): AgentSessionWireRefus
   const offline = wslOfflineDetails(error)
   if (offline) {
     return refuse('agent_session_operation_invalid', offline, offlineSentence(error))
+  }
+  if (isCodexAccountRefusal(error)) {
+    return refuse(
+      'agent_session_operation_invalid',
+      { reason: 'launchPreparationFailed' },
+      errorMessage(error)
+    )
   }
   const code = wireRefusalCode(error)
   if (code) {

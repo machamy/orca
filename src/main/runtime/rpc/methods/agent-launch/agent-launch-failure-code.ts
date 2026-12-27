@@ -28,7 +28,7 @@ import { FolderWorkspaceCreateRefusedError } from '../../../../project-groups/fo
 import { WorktreeCreateSetupChoiceRefusedError } from '../../../workspaces/creation/worktree-create-setup-choice-refusal'
 import { WorktreeCreateAgentRefusedError } from '../../../workspaces/creation/worktree-create-agent-refusal'
 import { AgentLaunchSurfaceUnavailableError } from '../../../../agent-launch/agent-launch-surface-refusal'
-import { CodexSignInRequiredError } from '../../../../codex-accounts/runtime-home/routing/codex-sign-in-required'
+import { isCodexAccountRefusal } from '../../../../codex-accounts/runtime-home/routing/codex-sign-in-required'
 
 /** Long enough for every code this path raises, with room for one a later guard adds. */
 const LAUNCH_FAILURE_CODE_MAX_LENGTH = 128
@@ -110,7 +110,7 @@ export function launchFailureWithoutEffectsCode(
   if (error instanceof AgentLaunchSessionAlreadyExistsError && targetKind === 'existing') {
     return AGENT_LAUNCH_SESSION_ALREADY_EXISTS_CODE
   }
-  if (error instanceof CodexSignInRequiredError && targetKind === 'existing') {
+  if (isCodexAccountRefusal(error) && targetKind === 'existing') {
     return agentLaunchFailureCode(error)
   }
   if (terminalSpawn.failedBeforeDispatch(error) && targetKind === 'existing') {

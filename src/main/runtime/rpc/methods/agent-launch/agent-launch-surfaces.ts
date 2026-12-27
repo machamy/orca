@@ -39,6 +39,8 @@ import {
   type TerminalSpawnDispatch
 } from '../../../../agent-launch/agent-launch-not-started'
 import { withWindowsOnlyAgentCode } from '../../../../agent-launch/windows-only-agent-launch-refusal'
+import { hostSaysWhyPreparationFailed } from '#shared/agent-accounts/codex/codex-account-refusal'
+import { CodexChatRefusedError } from '../../../../codex-accounts/runtime-home/routing/codex-sign-in-required'
 import { AgentLaunchTabClosedError } from '../../../../../shared/agent-launch/contracts/agent-launch-tab-closed'
 import {
   agentLaunchMovesHostWindow,
@@ -144,6 +146,9 @@ export function agentLaunchSurfaceFactory(
         // A caller-named session conflict must surface to that caller, never downgrade to terminal.
         if (requested && created.refusal.code === 'agent_session_conflict') {
           throw new AgentLaunchSessionAlreadyExistsError()
+        }
+        if (agent === 'codex' && hostSaysWhyPreparationFailed(created.refusal)) {
+          throw new CodexChatRefusedError(created.refusal.message)
         }
         throw new AgentLaunchStructuredSessionRefusedError(
           created.refusal.code,

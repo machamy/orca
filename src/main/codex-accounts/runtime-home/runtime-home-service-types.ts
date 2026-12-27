@@ -60,7 +60,7 @@ export type CodexReadBackMatch =
 export type CodexSelfContainedManagedHomeResolution =
   | { kind: 'owned'; homePath: string }
   | { kind: 'untrusted' }
-  | { kind: 'indeterminate' }
+  | { kind: 'indeterminate'; error?: Error }
 
 /** A ready null home means no mirror; unavailable means its state could not be read. */
 export type CodexMirroredHomeStatus =

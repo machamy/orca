@@ -13,13 +13,11 @@ import type {
   CodexHomeLaunchOptions,
   CodexSelfContainedManagedHomeResolution
 } from '../runtime-home-service-types'
-import { CodexSignInRequiredError, LAUNCH_ABSENCE_GRACE_MS } from './codex-sign-in-required'
+import { CodexSignInRequiredError } from './codex-sign-in-required'
 import type { HostAccountSelection } from './host-account-selection'
 
 /** Readies an account's own home for a launch, or deselects an account whose home cannot be used. */
 export class ManagedHomeLaunch {
-  private readonly credentialAbsenceGrace = new CodexCredentialAbsenceGrace(LAUNCH_ABSENCE_GRACE_MS)
-
   constructor(
     private readonly selection: Pick<HostAccountSelection, 'resolveHomeAsync' | 'clear'>,
     private readonly baseline: Pick<SharedMirrorBaseline, 'adoptSelfContainedAccount'>
@@ -35,7 +33,7 @@ export class ManagedHomeLaunch {
     const resolved = preResolved ?? (await this.selection.resolveHomeAsync(account))
     if (resolved.kind === 'indeterminate') {
       // Refuse launch without switching accounts behind a UI that still shows this selection.
-      throw new ManagedCodexHomeTemporarilyUnavailableError()
+      throw resolved.error ?? new ManagedCodexHomeTemporarilyUnavailableError()
     }
     const perAccountHome = resolved.kind === 'owned' ? resolved.homePath : null
     if (assertHome) {
@@ -50,7 +48,7 @@ export class ManagedHomeLaunch {
       normalizeRuntimePathForComparison(unavailableManagedHomePath) ===
         normalizeRuntimePathForComparison(perAccountHome)
     ) {
-      const absence = this.credentialAbsenceGrace.assess(join(perAccountHome, 'auth.json'))
+      const absence = new CodexCredentialAbsenceGrace().assess(join(perAccountHome, 'auth.json'))
       if (absence.state !== 'present' && absence.durable) {
         throw new CodexSignInRequiredError(account)
       }

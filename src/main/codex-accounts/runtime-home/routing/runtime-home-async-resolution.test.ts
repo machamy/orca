@@ -312,7 +312,7 @@ describe('CodexRuntimeHomeService async polled home resolution', () => {
       activeCodexManagedAccountIdsByRuntime: { host: 'account-a', wsl: {} }
     })
 
-    // 3. Mid-await ownership marker loss fences replay without clearing selection.
+    // 3. Mid-await ownership marker loss refuses replay without clearing selection.
     const markerA = join(homeA, '.orca-managed-home')
     const savedMarker = readFileSync(markerA, 'utf8')
     const assertForMarkerLoss = await makeAssertHome()
@@ -328,7 +328,7 @@ describe('CodexRuntimeHomeService async polled home resolution', () => {
           }
         }
       )
-    ).rejects.toSatisfy(isLaunchAccountFenced)
+    ).rejects.toThrow(/can't verify this Codex account's folder/)
     expect(store.getSettings().activeCodexManagedAccountId).toBe('account-a')
     expect(existsSync(join(homeA, 'rules', '_orca-global-global.rules'))).toBe(false)
     writeFileSync(markerA, savedMarker)
@@ -415,7 +415,7 @@ describe('CodexRuntimeHomeService async polled home resolution', () => {
     )
   })
 
-  it('refuses to clear an untrusted managed account if its marker is restored mid-await', async () => {
+  it('keeps an untrusted managed account selected and replays it once its marker is restored', async () => {
     const homeA = createManagedAuth(
       testState.userDataDir,
       'account-a',
@@ -441,19 +441,14 @@ describe('CodexRuntimeHomeService async polled home resolution', () => {
     rmSync(markerA)
     const launchEnv = { HOME: testState.fakeHomeDir, USERPROFILE: testState.fakeHomeDir }
 
-    let assertCalls = 0
-    await expect(
+    const replay = () =>
       service.prepareForCodexLaunchAsync(undefined, launchEnv, {
         reusePreparedLaunch: true,
-        assertHome: async () => {
-          assertCalls += 1
-          // Second assertHome runs right before clearSelfContainedManagedSelection.
-          if (assertCalls === 2) {
-            writeFileSync(markerA, savedMarker)
-          }
-        }
+        assertHome: async () => {}
       })
-    ).rejects.toSatisfy(isLaunchAccountFenced)
+    await expect(replay()).rejects.toThrow(/can't verify this Codex account's folder/)
     expect(store.getSettings().activeCodexManagedAccountId).toBe('account-a')
+    writeFileSync(markerA, savedMarker)
+    await expect(replay()).resolves.toBe(homeA)
   })
 })
