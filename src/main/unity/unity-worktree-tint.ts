@@ -1,8 +1,8 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { runProcess } from '@orca/process-host'
-import { isUnityTintOptOut, pickUnityWorktreeTint } from '../../shared/unity-worktree-tint-palette'
-import type { UnityWorktreeTint } from '../../shared/unity-worktree-tint-palette'
+import { isUnityTintOptOut, pickUnityWorktreeTint } from '#shared/unity-worktree-tint-palette'
+import type { UnityWorktreeTint } from '#shared/unity-worktree-tint-palette'
 
 /**
  * Per-worktree colour identity inside the Unity editor (fork feature).
@@ -27,8 +27,8 @@ import type { UnityWorktreeTint } from '../../shared/unity-worktree-tint-palette
  * whole project, not just the tint.
  */
 
-export { pickUnityWorktreeTint } from '../../shared/unity-worktree-tint-palette'
-export type { UnityWorktreeTint } from '../../shared/unity-worktree-tint-palette'
+export { pickUnityWorktreeTint } from '#shared/unity-worktree-tint-palette'
+export type { UnityWorktreeTint } from '#shared/unity-worktree-tint-palette'
 
 const SCRIPT_DIR_RELPATH = join('Assets', 'Private', 'Editor')
 const SCRIPT_RELPATH = join(SCRIPT_DIR_RELPATH, 'OrcaWorktreeTint.cs')

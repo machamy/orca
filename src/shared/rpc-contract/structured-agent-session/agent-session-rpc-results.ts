@@ -7,6 +7,7 @@ import type {
   AgentSessionReadVisualImageResult,
   AgentSessionReadVisualResult
 } from './agent-session-visual-params'
+import type { AgentSessionShellCommandResult } from './structured-agent-session-shell-command-params'
 
 export type AgentSessionRevealReply =
   | { ok: true; sessionId: string; workspaceId: string; agent: string; frameSeq?: number }
@@ -24,5 +25,6 @@ export type AgentSessionRpcResults = {
   'agentSession.regenerateName': { accepted: boolean }
   'agentSession.rename': { name: string | null; applied: boolean }
   'agentSession.reveal': AgentSessionRevealReply
+  'agentSession.shellCommand': AgentSessionShellCommandResult
   'agentSession.workflowAgentTranscript': AgentSessionWorkflowAgentTranscript
 }

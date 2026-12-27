@@ -1,5 +1,5 @@
-import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { detectLanguage } from '#shared/editor-language/editor-language-detect'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { browserFileUrlToAbsolutePath } from './browser-artifact-upload'
 
 // Chromium shows these file:// documents as raw source; the editor has a rendered view for each.

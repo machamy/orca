@@ -8,7 +8,7 @@ import { hostShellEnvironment } from '../../../runtime/agent-session/environment
 import { resolveProfileLoadingShell } from '../../../shell-environment/hydrate-shell-path'
 import { trackRunningNotebookKernel } from '../../../notebook/running-notebook-kernels'
 import { parseWslPath } from '../../../wsl/filesystem/unc-path-access'
-import { buildWslExecArgs } from '../../../../shared/shell/wsl/wsl-login-shell-command'
+import { buildWslExecArgs } from '#shared/shell/wsl/wsl-login-shell-command'
 import type { StructuredAgentSessionHost } from '../host/structured-agent-session-host'
 import { usageLimitAsleep } from '../recovery/structured-agent-session-usage-limit-disposition'
 import { writeStructuredAgentSessionOrcaNote } from '../structured-agent-session-orca-note'
@@ -18,17 +18,14 @@ import {
   nativeChatShellCommandClientMessageId,
   nativeChatShellCommandRowText,
   type NativeChatShellCommandResult
-} from '../../../../shared/native-chat/native-chat-shell-command'
-import { structuredAgentSessionMessageSendMutation } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
-import { createStructuredAgentSessionOperationId } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
-import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import type { AgentJournalTypedBy } from '../../../../shared/agent-session/journal/agent-journal-typed-by'
-import { stripInheritedAgentSessionEnv } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
-import {
-  getAppEnvironment,
-  hasAppEnvironment
-} from '../../../../shared/app-lifecycle/app-environment'
-import type { AgentSessionShellCommandResult } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
+} from '#shared/native-chat/native-chat-shell-command'
+import { structuredAgentSessionMessageSendMutation } from '#shared/agent-session/requests/structured-agent-session-send-mutation'
+import { createStructuredAgentSessionOperationId } from '#shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
+import type { AgentJournalTypedBy } from '#shared/agent-session/journal/agent-journal-typed-by'
+import { stripInheritedAgentSessionEnv } from '#shared/agent-launch/startup/parent-agent-session-env'
+import { getAppEnvironment, hasAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import type { AgentSessionShellCommandResult } from '#shared/rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
 
 const OUTPUT_CAPTURE_BYTES = 256 * 1024
 

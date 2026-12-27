@@ -23,7 +23,7 @@ import {
   AGENT_MODEL_BADGE_CORNERS,
   isAgentModelBadgeCorner,
   type AgentModelBadgeCorner
-} from '../../../../../shared/agent-model-badge-settings'
+} from '#shared/agent-model-badge-settings'
 import type { AgentModelBadgeReading } from './agent-model-badge-reading'
 
 const CORNER_CLASS: Record<AgentModelBadgeCorner, string> = {

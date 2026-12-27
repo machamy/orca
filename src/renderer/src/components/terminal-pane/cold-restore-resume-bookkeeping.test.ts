@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AgentProviderSessionMetadata } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import type { AgentProviderSessionMetadata } from '#shared/agent-session/lifecycle/agent-session-resume'
 import { applyResumedAgentBookkeeping } from './cold-restore-resume-bookkeeping'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import type { AppState } from '@/store/types'
-import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
+import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
 
 const SESSION: AgentProviderSessionMetadata = {
   key: 'session_id',

@@ -1,5 +1,5 @@
-import { normalizeBrowserNavigationUrl } from '../../../../../shared/browser/navigation/browser-url'
-import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import { normalizeBrowserNavigationUrl } from '#shared/browser/navigation/browser-url'
+import type { BrowserPage } from '#shared/browser/workspaces/browser-workspace-types'
 import type { BrowserTabPageState } from '../describe-page/browser-page-types'
 import { retryBrowserTabLoad as retryInGuest } from '../describe-page/browser-page-url-display'
 import { offerBrowserUrlToEditor } from './load-browser-guest-url'

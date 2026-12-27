@@ -2,8 +2,8 @@ import { useMemo } from 'react'
 import {
   dispatchStructuredAgentSessionShellCommand,
   type ShellCommandFailure
-} from '../../../../../../shared/agent-session/view/structured-agent-session-shell-command-dispatch'
-import { nativeChatShellCommandOfDraft } from '../../../../../../shared/native-chat/native-chat-shell-command'
+} from '#shared/agent-session/view/structured-agent-session-shell-command-dispatch'
+import { nativeChatShellCommandOfDraft } from '#shared/native-chat/native-chat-shell-command'
 import { forkTranslate } from '@/i18n/fork-translate'
 import { runStructuredAgentSessionShellCommand } from '@/runtime/native-chat/requests/structured-agent-session-shell-command'
 import type { NativeChatStructuredComposerTransport } from './native-chat-structured-composer-transport'

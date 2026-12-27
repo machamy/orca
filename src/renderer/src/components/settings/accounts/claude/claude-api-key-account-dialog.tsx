@@ -14,7 +14,7 @@ import {
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
-import { isAcceptableClaudeCredential } from '../../../../../../shared/agent-accounts/claude/claude-saved-credential'
+import { isAcceptableClaudeCredential } from '#shared/agent-accounts/claude/claude-saved-credential'
 
 /** A pasted credential is stored on this device, so web clients, remote owners and WSL distros keep using sign-in. */
 export function canPasteAccountCredential(

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { getAppEnvironment, setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { getDefaultSettings } from '../../shared/orca-profiles/constants'
+import { getAppEnvironment, setAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { settingsFileEnabled } from './settings-file-rollout'
 
 afterEach(() => vi.unstubAllEnvs())

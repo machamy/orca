@@ -4,8 +4,8 @@ import { act } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { ExperimentalPane } from './ExperimentalPane'
 import {
   getExperimentalPaneSearchEntries,

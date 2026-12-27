@@ -1,4 +1,4 @@
-import { IS_FORK_DESKTOP_BUILD } from '../../../../../shared/internal-build'
+import { IS_FORK_DESKTOP_BUILD } from '#shared/internal-build'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { getAgentModelBadgeSearchEntry } from './agent-model-badge-search-entry'
 import { getBrowserMarkdownHandoffSearchEntry } from './browser-markdown-handoff-search-entry'

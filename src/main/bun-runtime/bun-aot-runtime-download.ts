@@ -1,7 +1,7 @@
 import { access, chmod, constants as fsConstants, mkdir, rename, rm, stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import process from 'node:process'
-import { IS_FORK_DESKTOP_BUILD } from '../../shared/internal-build'
+import { IS_FORK_DESKTOP_BUILD } from '#shared/internal-build'
 import type { BunAotStagedHelper } from '#shared/runtime/bun-aot-rollout-policy'
 import { bunAotSqliteLibraryPath } from '#shared/runtime/bun-aot-sqlite-library'
 import {

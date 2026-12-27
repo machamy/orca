@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getModelBadgeWrapperScript } from '../../claude/hooks/statusline-model-badge-wrapper'
-import type { ClaudeStatusLineModelReport } from '../../../shared/claude-statusline-model-badge'
+import type { ClaudeStatusLineModelReport } from '#shared/claude-statusline-model-badge'
 import { AgentHookServer } from './agent-hook-server'
 import { setClaudeStatusLineModelListener } from './server-claude-model-badge-route'
 

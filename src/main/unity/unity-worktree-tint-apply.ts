@@ -1,6 +1,6 @@
 import { readUnityEditorVersion } from './unity-project-worktree'
 import { syncUnityWorktreeTint } from './unity-worktree-tint'
-import type { UnityTintApplyResult } from '../../shared/unity-worktree'
+import type { UnityTintApplyResult } from '#shared/unity-worktree'
 
 /**
  * Re-writes the tint script immediately after a colour choice in the worktree

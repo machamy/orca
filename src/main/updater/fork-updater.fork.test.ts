@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { compareAppVersions } from '../../shared/app-lifecycle/identity/app-version'
-import type { UpdateCheckOptions } from '../../shared/updater/update-status-types'
+import { compareAppVersions } from '#shared/app-lifecycle/identity/app-version'
+import type { UpdateCheckOptions } from '#shared/updater/update-status-types'
 import type { UpdaterSetupOptions } from './lifecycle/updater-setup'
 import type * as UpdaterService from './updater-service'
 

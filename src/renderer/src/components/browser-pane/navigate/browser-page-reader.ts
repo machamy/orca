@@ -1,8 +1,8 @@
 import { useAppStore } from '@/store'
 import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selection'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
-import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
-import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
+import type { BrowserPage } from '#shared/browser/workspaces/browser-workspace-types'
+import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
 
 /** The floating panel shows its own tabs whichever workspace is active. */
 export function isWorkspaceShown(worktreeId: string): boolean {

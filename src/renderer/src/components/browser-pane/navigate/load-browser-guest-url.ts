@@ -1,6 +1,6 @@
-import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
+import { detectLanguage } from '#shared/editor-language/editor-language-detect'
 import { getConnectionIdForFileFromState } from '@/lib/workspace/ownership/connection-owner-resolution'
-import { toWorktreeRelativePath } from '../../../../../shared/terminal/links/terminal-links'
+import { toWorktreeRelativePath } from '#shared/terminal/links/terminal-links'
 import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { canOpenMarkdownPreview } from '@/components/editor/view-mode/markdown-preview-controls'
@@ -10,12 +10,12 @@ import { readRuntimeFilePreview } from '@/runtime/files/reads/runtime-file-read-
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { requireRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-runtime-target'
-import { normalizeBrowserNavigationUrl } from '../../../../../shared/browser/navigation/browser-url'
-import { normalizeMarkdownDefaultViewMode } from '../../../../../shared/editor/markdown/markdown-default-view-mode'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
-import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
-import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { getBrowserPageRuntimeEnvironmentId } from '../../../../../shared/browser/browser-page-runtime-owner'
+import { normalizeBrowserNavigationUrl } from '#shared/browser/navigation/browser-url'
+import { normalizeMarkdownDefaultViewMode } from '#shared/editor/markdown/markdown-default-view-mode'
+import { ORCA_BROWSER_BLANK_URL } from '#shared/browser/browser-blank-page'
+import type { BrowserPage } from '#shared/browser/workspaces/browser-workspace-types'
+import { parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { getBrowserPageRuntimeEnvironmentId } from '#shared/browser/browser-page-runtime-owner'
 import {
   getEditorRenderedPathFromBrowserUrl,
   isBrowserMarkdownEditorHandoffEnabled

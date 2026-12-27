@@ -4,7 +4,7 @@ import { runProcess } from '@orca/process-host'
 import { execSecurityCommand, isKeychainNotFoundError } from '../macos-keychain/generic-password'
 import { updateClaudeAccountSettings } from './claude-account-settings-file'
 import { writeSecretFileAtomically } from './sign-in/claude-reauth-credentials'
-import { isAcceptableClaudeCredential } from '../../shared/agent-accounts/claude/claude-saved-credential'
+import { isAcceptableClaudeCredential } from '#shared/agent-accounts/claude/claude-saved-credential'
 
 /** Fork: where an API key account's key lives and how Claude's apiKeyHelper reads it back. */
 export const CLAUDE_API_KEY_KEYCHAIN_SERVICE = 'Orca Claude API key'

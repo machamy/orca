@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import {
   REMOTE_SERVER_UPDATE_CAPABILITY,
   REMOTE_SERVER_UPDATE_PINNED_CAPABILITY
-} from '../../../../shared/remote-runtime/host-catalog/remote-server-update'
+} from '#shared/remote-runtime/host-catalog/remote-server-update'
 import type { RemoteServerPolicyContext } from '../../../updater/releases/remote-server-release-policy'
 import {
   enforceRemoteServerUpdaterPolicy,

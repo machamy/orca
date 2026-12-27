@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { parseClaudeStatusLineModelBody } from '../../../shared/claude-statusline-model-badge'
+import { parseClaudeStatusLineModelBody } from '#shared/claude-statusline-model-badge'
 import {
   getModelBadgeWrapperCommand,
   getModelBadgeWrapperScript,

@@ -3,9 +3,9 @@
 import React, { type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import type { UnityRepo, UnitySidebarTintMode } from '../../../../shared/unity-repo-settings'
-import type { Worktree } from '../../../../shared/worktree/types'
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnityRepo, UnitySidebarTintMode } from '#shared/unity-repo-settings'
+import type { Worktree } from '#shared/worktree/types'
+import type { UnityWorktreeStatus } from '#shared/unity-worktree'
 
 vi.mock('@/i18n/i18n', () => ({
   getIntlLocale: () => 'en',
@@ -42,7 +42,7 @@ vi.mock('@/components/ui/button', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }))
 
-import { pickUnityWorktreeTint } from '../../../../shared/unity-worktree-tint-palette'
+import { pickUnityWorktreeTint } from '#shared/unity-worktree-tint-palette'
 import { useUnitySessionState, type UnityProjectRepoProbe } from './unity-session-state'
 import { useWorktreeSidebarUnityTint } from './use-worktree-sidebar-unity-tint'
 import { WorktreeCardUnityTint } from './worktree-card-unity-tint'

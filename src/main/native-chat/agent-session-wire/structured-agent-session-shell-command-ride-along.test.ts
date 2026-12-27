@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { AgentJournalMessageItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalMessageItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import {
   nativeChatShellCommandBody,
   nativeChatShellCommandClientMessageId
-} from '../../../shared/native-chat/native-chat-shell-command'
+} from '#shared/native-chat/native-chat-shell-command'
 import {
   createQueuedMessageTestRig,
   type QueuedMessageTestRig

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnityWorktreeStatus } from '#shared/unity-worktree'
 import {
   markUnityProjectRepoDetected,
   probeUnityProjectRepo,

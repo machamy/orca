@@ -6,6 +6,8 @@
 6 AGENTS.md
 160 README.md
 1 config/main-blocking-helper-baseline.txt
+1 config/oxlint-side-effect-imports.json
+2 config/scripts/static-analysis/README.md # upstream's link check wants a row here for every ratchet
 145 docs/readme/README.ko.md
 2 electron.vite.config.ts
 4 mobile/src/session/native-chat/composer/MobileNativeChatComposer.tsx
@@ -99,6 +101,7 @@
 2 src/shared/keybindings/types.ts
 2 src/shared/native-chat/input/queued-messages/queued-message-edit-command.ts
 2 src/shared/rpc-contract/rpc-params-catalog.generated.ts
+2 src/shared/rpc-contract/structured-agent-session/agent-session-rpc-results.ts # the reply type of every RPC method is listed only here
 2 src/shared/settings/default-experimental-settings.ts
 2 src/shared/settings/default-global-settings.ts
 2 src/shared/settings/global-settings-base.ts

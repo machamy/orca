@@ -10,12 +10,12 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { ForkTextKey } from '@/i18n/fork-translate'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
-import { isLocallyRunnableUnityRepo } from '../../../../../../shared/unity-repo-eligibility'
+import { isLocallyRunnableUnityRepo } from '#shared/unity-repo-eligibility'
 import {
   resolveUnitySidebarTintMode,
   type UnityRepo,
   type UnitySidebarTintMode
-} from '../../../../../../shared/unity-repo-settings'
+} from '#shared/unity-repo-settings'
 import { setUnityTintSidebarPreview } from '../../unity-session-state'
 import { updateUnityRepoSettings } from '../../update-unity-repo-settings'
 

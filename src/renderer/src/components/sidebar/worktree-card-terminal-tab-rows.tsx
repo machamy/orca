@@ -3,8 +3,8 @@ import { SquareTerminal } from 'lucide-react'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { activateTabAndFocusPane } from '@/lib/workspace/tabs/activate-tab-and-focus-pane'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
 import { useTerminalTabName } from './use-terminal-tab-name'
 
 const TERMINAL_TAB_ROW_CAP = 4

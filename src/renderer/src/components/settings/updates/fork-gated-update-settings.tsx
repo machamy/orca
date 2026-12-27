@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IS_INTERNAL_BUILD, IS_PUBLIC_FORK_BUILD } from '../../../../../shared/internal-build'
+import { IS_INTERNAL_BUILD, IS_PUBLIC_FORK_BUILD } from '#shared/internal-build'
 import { AutomaticUpdatesSetting as UpstreamAutomaticUpdatesSetting } from './AutomaticUpdatesSetting'
 import { ReleaseChannelSection as UpstreamReleaseChannelSection } from './ReleaseChannelSection'
 import { showsUpdateDelay } from './fork-update-search'

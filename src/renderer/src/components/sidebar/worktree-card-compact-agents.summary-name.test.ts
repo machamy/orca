@@ -6,7 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { CompactAgentSummaryButton } from './workspace-card/activity/worktree-card-compact-agents'
 import { SummaryFocusAgents } from './WorktreeCardSummaryFocus'
 import { dashboardAgentRowFixture } from './dashboard-agent-row.test-fixture'
-import type { AgentRowState } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
+import type { AgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 
 function makeAgent(state: AgentRowState, tabTitle: string, updatedAt = 0): DashboardAgentRowData {
   return dashboardAgentRowFixture({ state, tabTitle, updatedAt })

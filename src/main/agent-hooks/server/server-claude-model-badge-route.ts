@@ -2,7 +2,7 @@ import { LocalHookAdmission as UpstreamLocalHookAdmission } from './ingest/local
 import {
   parseClaudeStatusLineModelBody,
   type ClaudeStatusLineModelReport
-} from '../../../shared/claude-statusline-model-badge'
+} from '#shared/claude-statusline-model-badge'
 
 let listener: ((report: ClaudeStatusLineModelReport) => void) | null = null
 

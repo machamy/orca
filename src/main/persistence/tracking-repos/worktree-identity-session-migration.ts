@@ -14,7 +14,7 @@ import {
 } from '../../../shared/worktree/host-qualified-identity'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
 import { moveMarkdownPreviewOwner } from '../../../shared/workspace-layout/editor-tabs/markdown-preview-file-id'
-import { withMovedWorktreePaths } from '../../../shared/workspace-session/moved-worktree-session-paths'
+import { withMovedWorktreePaths } from '#shared/workspace-session/moved-worktree-session-paths'
 import { repointRowArrays, repointRowRecord } from './worktree-identity-row-repoint'
 
 /** A new session with the worktree moved, or null; published sessions are never edited. */

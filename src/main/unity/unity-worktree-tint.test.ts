@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { UNITY_TINT_OPT_OUT } from '../../shared/unity-worktree-tint-palette'
+import { UNITY_TINT_OPT_OUT } from '#shared/unity-worktree-tint-palette'
 import { pickUnityWorktreeTint, syncUnityWorktreeTint } from './unity-worktree-tint'
 
 let project: string

@@ -3,7 +3,7 @@ import {
   AGENT_MODEL_BADGE_SNAPSHOT_CHANNEL,
   AGENT_MODEL_BADGE_STATUSLINE_CHANNEL,
   type ClaudeStatusLineModelReport
-} from '../../shared/claude-statusline-model-badge'
+} from '#shared/claude-statusline-model-badge'
 
 /** Fork: live Claude model/effort per pane, from the statusLine wrapper. */
 export type AgentModelBadgeApi = {

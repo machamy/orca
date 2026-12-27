@@ -35,6 +35,7 @@
               "**/packaged-cli-interpreter",
               "**/mcp-host-list-epoch-sync",
               "**/orchestration-db",
+              "**/startup/fork-main-process",
               "**/github/api/rate-limit"
             ]
           }

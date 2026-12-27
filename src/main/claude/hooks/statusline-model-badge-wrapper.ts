@@ -9,7 +9,7 @@
  * POSIX only: Windows keeps upstream's behavior (no wrapper, badge falls back to hooks).
  */
 
-import { CLAUDE_STATUSLINE_PATHNAME } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
+import { CLAUDE_STATUSLINE_PATHNAME } from '#shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { getStatusLineScriptBaseName } from './hook-settings'

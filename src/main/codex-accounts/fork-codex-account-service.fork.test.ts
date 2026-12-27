@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { hasSwitchDestination } from '../../shared/agent-accounts/switch-destination'
+import { hasSwitchDestination } from '#shared/agent-accounts/switch-destination'
 import type { Store } from '../persistence/loading-store/store'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import { isCodexHostAccountBlocked } from '../codex/history/resume/codex-resume-account-eligibility'

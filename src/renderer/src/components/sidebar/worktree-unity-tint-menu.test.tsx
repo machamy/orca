@@ -8,7 +8,7 @@ import {
   UNITY_TINT_OPT_OUT,
   UNITY_TINT_PALETTE,
   pickUnityWorktreeTint
-} from '../../../../shared/unity-worktree-tint-palette'
+} from '#shared/unity-worktree-tint-palette'
 import {
   applyWorktreeTint,
   createAppStoreMock,

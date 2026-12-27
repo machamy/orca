@@ -1,9 +1,4 @@
-import {
-  getEditorRenderedPathFromBrowserUrl,
-  isBrowserMarkdownEditorHandoffEnabled
-} from '@/components/browser-pane/describe-page/editor-rendered-browser-url'
-import { openBrowserPathInEditor } from '@/components/browser-pane/navigate/load-browser-guest-url'
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import type { WorkspaceFilePreviewPlan } from './file-preview'
 
 type FilePreviewRequest = {
@@ -12,6 +7,25 @@ type FilePreviewRequest = {
   linkContext?: unknown
   /** Set on the second pass, after the editor declined the document. */
   skipEditorHandoff?: boolean
+}
+
+export type FilePreviewEditorOffer = {
+  url: string
+  workspaceId: string
+  settings: GlobalSettings | null | undefined
+  onDeclined: () => void
+}
+
+let offerToEditor: ((offer: FilePreviewEditorOffer) => boolean) | null = null
+
+/** The browser pane, a layer above, supplies the offer. */
+export function registerFilePreviewEditorOffer(
+  offer: (offer: FilePreviewEditorOffer) => boolean
+): () => void {
+  offerToEditor = offer
+  return () => {
+    offerToEditor = null
+  }
 }
 
 /**
@@ -25,28 +39,17 @@ export function handFilePreviewToEditor<Request extends FilePreviewRequest>(
   settings: GlobalSettings | null | undefined,
   openInBrowser: (request: Request) => unknown
 ): boolean {
-  const url =
-    plan.status === 'browser-tab' && !request.linkContext && !request.skipEditorHandoff
-      ? plan.url
-      : null
-  const path = url
-    ? getEditorRenderedPathFromBrowserUrl(url, {
-        markdownHandoff: isBrowserMarkdownEditorHandoffEnabled(settings)
-      })
-    : null
-  if (!path) {
+  if (plan.status !== 'browser-tab' || request.linkContext || request.skipEditorHandoff) {
     return false
   }
-  const openDeclined = (): void => {
-    openInBrowser({ ...request, skipEditorHandoff: true })
-  }
-  void openBrowserPathInEditor(path, request.placementWorkspaceId ?? request.worktreeId).then(
-    (handedOff) => {
-      if (!handedOff) {
-        openDeclined()
+  return (
+    offerToEditor?.({
+      url: plan.url,
+      workspaceId: request.placementWorkspaceId ?? request.worktreeId,
+      settings,
+      onDeclined: () => {
+        openInBrowser({ ...request, skipEditorHandoff: true })
       }
-    },
-    openDeclined
+    }) ?? false
   )
-  return true
 }

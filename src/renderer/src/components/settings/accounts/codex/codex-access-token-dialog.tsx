@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import type { ForkTranslate } from '@/i18n/fork-translate'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { useTranslate } from '@/i18n/use-translate'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -21,10 +22,10 @@ import {
   isAcceptableCodexAccessToken,
   MAX_CODEX_ACCESS_TOKEN_LABEL_LENGTH,
   type CodexAccessTokenFailure
-} from '../../../../../../shared/agent-accounts/codex/codex-access-token'
-import { CODEX_LOGIN_CANCELLED_MESSAGE } from '../../../../../../shared/agent-accounts/codex/codex-auth-errors'
-import type { CodexManagedAccountSummary } from '../../../../../../shared/agent-accounts/managed-account-types'
-import { getManagedAccountPrimaryLabel } from '../../../../../../shared/agent-accounts/managed-account-display-names'
+} from '#shared/agent-accounts/codex/codex-access-token'
+import { CODEX_LOGIN_CANCELLED_MESSAGE } from '#shared/agent-accounts/codex/codex-auth-errors'
+import type { CodexManagedAccountSummary } from '#shared/agent-accounts/managed-account-types'
+import { getManagedAccountPrimaryLabel } from '#shared/agent-accounts/managed-account-display-names'
 
 function failureText(failure: CodexAccessTokenFailure, forkT: ForkTranslate): string {
   switch (failure) {
@@ -243,9 +244,8 @@ export function CodexAccessTokenDialog({
           <Button
             type="button"
             variant="link-quiet"
-            size="inlineInherit"
-            className="text-xs"
-            onClick={() => void window.api.shell.openUrl(CODEX_ACCESS_TOKEN_PAGE_URL)}
+            size="inlineText"
+            onClick={(event) => openAppHttpLink(CODEX_ACCESS_TOKEN_PAGE_URL, { event })}
           >
             {forkT('accounts.codex.accessToken.openPage', 'Create or revoke tokens in ChatGPT')}
             <ExternalLink className="size-3" />

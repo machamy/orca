@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { forkTranslate } from '@/i18n/fork-translate'
 import { useAppStore } from '@/store'
-import { isRepoOnCatalogHost } from '../../../shared/execution-host/execution-host'
+import { isRepoOnCatalogHost } from '#shared/execution-host/execution-host'
 import { updateUnityRepoSettings } from '../components/sidebar/update-unity-repo-settings'
 
 /**

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { UnitySidebarTintMode } from '../../../../shared/unity-repo-settings'
+import type { UnitySidebarTintMode } from '#shared/unity-repo-settings'
 
 /** `'pending'` is a real state, not a placeholder for `'no'`: a caller must show
  *  nothing until the answer is `'yes'`, rather than guess colour on. */

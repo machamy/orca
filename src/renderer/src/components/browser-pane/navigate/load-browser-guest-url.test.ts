@@ -6,13 +6,13 @@ import {
   invalidateBrowserGuestUrlProbe,
   loadBrowserGuestUrl
 } from './load-browser-guest-url'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import { ORCA_BROWSER_BLANK_URL } from '#shared/browser/browser-blank-page'
 import { browserPageFixture, readerOnBrowserPage } from './browser-page.test-fixture'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import { makeFolderWorkspace } from '../../sidebar/workspace-creation/folder/folder-workspace-composer-submit-fixtures'
-import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
-import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { BrowserPage as BrowserPageState } from '#shared/browser/workspaces/browser-workspace-types'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
+import type { Repo } from '#shared/repository/repo-types'
 
 type PathStat = { isDirectory: boolean; escapesWorktree: boolean }
 

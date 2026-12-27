@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { UnitySeedResult, UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnitySeedResult, UnityWorktreeStatus } from '#shared/unity-worktree'
 import {
   READY_STATUS,
   createAppStoreMock,

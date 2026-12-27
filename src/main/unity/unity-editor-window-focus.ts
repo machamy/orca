@@ -1,7 +1,8 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { runProcess } from '@orca/process-host'
 import { isCommandOnLocalPath } from '../command-path/command-path-resolver'
 import { findUnityEditorProcess, type UnityProcessRow } from './unity-editor-process-lookup'
-import type { UnityOpenResult } from '../../shared/unity-worktree'
+import type { UnityOpenResult } from '#shared/unity-worktree'
 
 /**
  * Raise an already-running Unity editor's window, by pid.
@@ -136,8 +137,7 @@ function defaultRunCommand(file: string, argv: readonly string[]): Promise<Focus
           detail: (result.stderr || `Command failed: ${[file, ...argv].join(' ')}`).trim()
         })
       },
-      (error: unknown) =>
-        settle({ ok: false, detail: error instanceof Error ? error.message : String(error) })
+      (error: unknown) => settle({ ok: false, detail: errorMessage(error) })
     )
   })
 }

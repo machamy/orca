@@ -1,4 +1,4 @@
-import type { ClaudeStatusLineModelReport } from '../../../../../shared/claude-statusline-model-badge'
+import type { ClaudeStatusLineModelReport } from '#shared/claude-statusline-model-badge'
 
 // Fork: latest statusline model/effort per pane (see claude-statusline-model-badge.ts).
 // Module-level because each badge reads it when it resamples; a store slice would re-render

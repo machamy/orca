@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   ClaudeManagedAccount,
   ClaudeRateLimitAccountsState
-} from '../../shared/agent-accounts/managed-account-types'
+} from '#shared/agent-accounts/managed-account-types'
 import type { ClaudeAccountSettings } from './selection/claude-account-selection'
 import { ClaudeAccountSelection } from './selection/claude-account-selection'
 import { ClaudeApiKeyAccounts } from './claude-api-key-account'
@@ -15,7 +15,7 @@ import {
   writeClaudeApiKeyHelperSetting
 } from './claude-api-key-store'
 import { syncClaudeProfileSettings } from './profiles/setup/claude-profile-settings'
-import { isAcceptableClaudeCredential } from '../../shared/agent-accounts/claude/claude-saved-credential'
+import { isAcceptableClaudeCredential } from '#shared/agent-accounts/claude/claude-saved-credential'
 
 // Account removal and key storage must never reach the real Keychain.
 vi.mock('../macos-keychain/generic-password', () => ({

@@ -4,13 +4,13 @@
 
 import { defineMethod } from '../../../core'
 import { typedByOf } from '../../../callers/rpc-caller-typed-by'
-import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import {
   ensureStructuredHostInstalled,
   requireStructuredCapability,
   requireStructuredSessionHost
 } from '../creation/structured-agent-session-gate'
-import { ShellCommandParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
+import { ShellCommandParams } from '#shared/rpc-contract/structured-agent-session/structured-agent-session-shell-command-params'
 import { runStructuredAgentSessionShellCommand } from '../../../../../native-chat/agent-session-wire/operations/structured-agent-session-shell-command'
 import { STRUCTURED_AGENT_SESSION_THREAD_GOAL_METHODS as UPSTREAM_THREAD_GOAL_METHODS } from './structured-agent-session-thread-goal'
 

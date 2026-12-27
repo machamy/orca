@@ -10,11 +10,11 @@ import {
 import { markUnityProjectRepoDetected } from './unity-session-state'
 import { useUnityWorktreeOpenActions } from './unity-worktree-open-actions'
 import { useUnityWorktreeTintMenu } from './worktree-unity-tint-menu'
-import { isLocallyRunnableUnityWorkspace } from '../../../../shared/unity-repo-eligibility'
-import { isProjectPathCheckout } from '../../../../shared/worktree/project-path-checkout'
-import type { UnityRepo } from '../../../../shared/unity-repo-settings'
-import type { Worktree } from '../../../../shared/worktree/types'
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import { isLocallyRunnableUnityWorkspace } from '#shared/unity-repo-eligibility'
+import { isProjectPathCheckout } from '#shared/worktree/project-path-checkout'
+import type { UnityRepo } from '#shared/unity-repo-settings'
+import type { Worktree } from '#shared/worktree/types'
+import type { UnityWorktreeStatus } from '#shared/unity-worktree'
 
 /**
  * Fork: the per-worktree Unity entries of the worktree context menu — cache

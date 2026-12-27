@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { UnityRepo } from '../../shared/unity-repo-settings'
-import type { WorktreeMeta } from '../../shared/worktree/meta-types'
+import type { UnityRepo } from '#shared/unity-repo-settings'
+import type { WorktreeMeta } from '#shared/worktree/meta-types'
 import { AgentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { createSharedOrcaRuntime } from '../backend/shared-runtime-construction'
 import { StatsCollector } from '../stats/collector'

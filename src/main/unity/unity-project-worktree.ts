@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import {
   mkdir,
   readFile,
@@ -24,11 +25,7 @@ import {
 } from './unity-recent-launch-stamp'
 import { markFirebaseDesktopJsonUpToDate } from './unity-firebase-config-timestamps'
 import { syncUnityWorktreeTint } from './unity-worktree-tint'
-import type {
-  UnityOpenResult,
-  UnitySeedResult,
-  UnityWorktreeStatus
-} from '../../shared/unity-worktree'
+import type { UnityOpenResult, UnitySeedResult, UnityWorktreeStatus } from '#shared/unity-worktree'
 
 /**
  * Per-worktree Unity support: seed the (gitignored) `Library` cache from the
@@ -204,7 +201,7 @@ export async function seedUnityWorktreeCache(args: {
       }
       return { seeded: true }
     } catch (error) {
-      let detail = error instanceof Error ? error.message : String(error)
+      let detail = errorMessage(error)
       try {
         await rm(stagingRoot, { recursive: true, force: true })
       } catch {

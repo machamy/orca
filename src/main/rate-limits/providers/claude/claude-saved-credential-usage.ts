@@ -1,7 +1,7 @@
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import type { ClaudeRuntimeAuthPreparation } from '../../../claude-accounts/runtime-auth/runtime-auth-types'
-import { savedClaudeCredentialOf } from '../../../../shared/agent-accounts/claude/claude-saved-credential'
-import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { savedClaudeCredentialOf } from '#shared/agent-accounts/claude/claude-saved-credential'
+import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { CLAUDE_NON_SUBSCRIPTION_USAGE_MESSAGE, makeClaudeUsageResult } from './claude-usage-result'
 
 /** Fork: a pasted key or token works, though its folder holds no login to read usage with. */

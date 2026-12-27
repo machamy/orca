@@ -1,9 +1,9 @@
 import { ipcRenderer } from 'electron'
-import type { ClaudeRateLimitAccountsState } from '../../shared/agent-accounts/managed-account-types'
+import type { ClaudeRateLimitAccountsState } from '#shared/agent-accounts/managed-account-types'
 import type {
   CodexAccessTokenRequest,
   CodexAccessTokenResult
-} from '../../shared/agent-accounts/codex/codex-access-token'
+} from '#shared/agent-accounts/codex/codex-access-token'
 import { agentModelBadgeApi, type AgentModelBadgeApi } from './agent-model-badge-bridge'
 import type { UnityApi } from './unity-api'
 

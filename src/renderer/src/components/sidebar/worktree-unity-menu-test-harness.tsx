@@ -10,9 +10,9 @@
 import React, { type ReactNode } from 'react'
 import { type Mock, vi } from 'vitest'
 import { act } from '@testing-library/react'
-import type { UnityRepo } from '../../../../shared/unity-repo-settings'
-import type { Worktree } from '../../../../shared/worktree/types'
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnityRepo } from '#shared/unity-repo-settings'
+import type { Worktree } from '#shared/worktree/types'
+import type { UnityWorktreeStatus } from '#shared/unity-worktree'
 import type { UnityApi } from '../../../../preload/api/unity-api'
 // Type-only: a runtime import here would pull the mocked modules in while this
 // module is still initializing, and every `vi.mock` factory that reads an export

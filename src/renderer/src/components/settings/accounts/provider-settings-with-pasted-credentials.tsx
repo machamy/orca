@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { isPastedCredentialAccount } from '../../../../../shared/agent-accounts/pasted-credential'
+import { isPastedCredentialAccount } from '#shared/agent-accounts/pasted-credential'
 import { ProviderSettings as UpstreamProviderSettings } from './account-switching-behavior'
 import { ClaudeApiKeyAddButton } from './claude/claude-api-key-add-button'
 import { CodexAccessTokenAddButton } from './codex/codex-access-token-add-button'

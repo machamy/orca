@@ -4,9 +4,9 @@ import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
-import { getPtyExecutionHost } from '../../../../shared/terminal/pty/lifecycle/terminal-execution-host'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
+import { getPtyExecutionHost } from '#shared/terminal/pty/lifecycle/terminal-execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
 import WorktreeCardAgents from './workspace-card/activity/WorktreeCardAgents'
 import {
   useAgentPresentation,

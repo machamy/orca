@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { nativeChatShellCommandBody } from '../../../shared/native-chat/native-chat-shell-command'
+import { nativeChatShellCommandBody } from '#shared/native-chat/native-chat-shell-command'
 import { storedItemBody } from './durable-rows/journal-storage-schema'
 import { storageVerdict, strictStorage } from './durable-rows/journal-storage-strict'
 

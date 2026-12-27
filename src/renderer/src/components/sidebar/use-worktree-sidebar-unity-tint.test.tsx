@@ -2,18 +2,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
-import type { UnityRepo, UnitySidebarTintMode } from '../../../../shared/unity-repo-settings'
-import type { Worktree } from '../../../../shared/worktree/types'
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnityRepo, UnitySidebarTintMode } from '#shared/unity-repo-settings'
+import type { Worktree } from '#shared/worktree/types'
+import type { UnityWorktreeStatus } from '#shared/unity-worktree'
 const worktreesForRepo = vi.fn<(repoId: string | null) => readonly Worktree[]>()
 vi.mock('@/store/slices/worktrees/listing/use-worktree-catalog', () => ({
   useWorktreesForRepo: (repoId: string | null) => worktreesForRepo(repoId)
 }))
 
-import {
-  UNITY_TINT_OPT_OUT,
-  pickUnityWorktreeTint
-} from '../../../../shared/unity-worktree-tint-palette'
+import { UNITY_TINT_OPT_OUT, pickUnityWorktreeTint } from '#shared/unity-worktree-tint-palette'
 import {
   markUnityProjectRepoDetected,
   setUnityTintSidebarPreview,

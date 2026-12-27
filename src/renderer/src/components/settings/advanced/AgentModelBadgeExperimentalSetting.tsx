@@ -1,9 +1,9 @@
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import {
   AGENT_MODEL_BADGE_CORNERS,
   resolveAgentModelBadgeSettings,
   type AgentModelBadgeCorner
-} from '../../../../../shared/agent-model-badge-settings'
+} from '#shared/agent-model-badge-settings'
 import type { ForkTranslate } from '@/i18n/fork-translate'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { useTranslate } from '@/i18n/use-translate'

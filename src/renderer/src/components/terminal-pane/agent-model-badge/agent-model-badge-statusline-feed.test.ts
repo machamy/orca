@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { parseClaudeStatusLineModelBody } from '../../../../../shared/claude-statusline-model-badge'
+import { parseClaudeStatusLineModelBody } from '#shared/claude-statusline-model-badge'
 import { readAgentModelBadge } from './agent-model-badge-reading'
 import {
   ensureAgentModelBadgeStatusLineFeed,

@@ -6,7 +6,7 @@ import {
   AGENT_MODEL_BADGE_STATUSLINE_CHANNEL,
   parseClaudeStatusLineModelBody,
   type ClaudeStatusLineModelReport
-} from '../../shared/claude-statusline-model-badge'
+} from '#shared/claude-statusline-model-badge'
 
 // Why remember: the wrapper posts only on change, so a renderer that subscribes late
 // (badge not mounted yet, or a reload) would otherwise wait for the next model switch.

@@ -4,7 +4,7 @@ import type {
   UnitySeedResult,
   UnityTintApplyResult,
   UnityWorktreeStatus
-} from '../../shared/unity-worktree'
+} from '#shared/unity-worktree'
 
 /** Fork feature: per-worktree Unity actions (seed the Library cache from the
  *  default checkout, open a worktree in its exact editor version). */

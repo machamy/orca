@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
-import { parseJsonWithoutByteOrderMark } from '../../shared/text/byte-order-mark'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { parseJsonWithoutByteOrderMark } from '#shared/text/byte-order-mark'
 import { observeFilePublication } from '../filesystem/file-content-observation'
 import { writeSecretFileAtomically } from './sign-in/claude-reauth-credentials'
 

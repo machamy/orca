@@ -14,17 +14,17 @@
  * usually lands on the third source — truthful to show, but not a readback.
  */
 
-import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
+import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
 import {
   findCatalogModel,
   findCatalogOption,
   getAgentSessionOptionCatalog
-} from '../../../../../shared/agent-session/options/agent-session-option-catalog'
+} from '#shared/agent-session/options/agent-session-option-catalog'
 import type {
   AgentSessionOptionCatalog,
   CatalogModel
-} from '../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
-import type { PersistedNativeChatSessionOptions } from '../../../../../shared/native-chat/input/native-chat-session-options'
+} from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
+import type { PersistedNativeChatSessionOptions } from '#shared/native-chat/input/native-chat-session-options'
 import { readClaudeSessionOptionsFromTerminalScreen } from './claude-terminal-screen-options'
 
 export type AgentModelBadgeReading = {

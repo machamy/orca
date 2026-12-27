@@ -4,16 +4,16 @@ import {
   AGENT_JOURNAL_THREAD_SCOPE,
   type AgentJournalMessageItem,
   type AgentJournalSubmission
-} from '../../../shared/agent-session/journal/agent-session-journal-types'
-import type { AgentJournalTurnScope } from '../../../shared/agent-session/journal/agent-session-journal-turn-scope'
-import { refusedBeforeWrite } from '../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
+} from '#shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalTurnScope } from '#shared/agent-session/journal/agent-session-journal-turn-scope'
+import { refusedBeforeWrite } from '#shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
 import {
   nativeChatShellCommandAgentContext,
   nativeChatShellCommandBody,
   nativeChatShellCommandClientMessageId,
   nativeChatShellCommandOf,
   type NativeChatShellCommandRun
-} from '../../../shared/native-chat/native-chat-shell-command'
+} from '#shared/native-chat/native-chat-shell-command'
 import type { AgentSessionJournal } from '../agent-session-journal/store/journal-store'
 import { sendCarriesRideAlong, withRideAlong } from './structured-agent-session-automation-results'
 import {

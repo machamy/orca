@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ClaudeRateLimitAccountsState } from '../../shared/agent-accounts/managed-account-types'
+import type { ClaudeRateLimitAccountsState } from '#shared/agent-accounts/managed-account-types'
 import type {
   ClaudeAccountRuntime,
   ClaudeAccountSelection,
@@ -17,7 +17,7 @@ import { withClaudeOAuthToken } from './claude-oauth-token-setting'
 import {
   claudeSavedCredentialKind,
   isAcceptableClaudeCredential
-} from '../../shared/agent-accounts/claude/claude-saved-credential'
+} from '#shared/agent-accounts/claude/claude-saved-credential'
 
 export type ClaudeApiKeyAccountRequest = { label: string; apiKey: string }
 

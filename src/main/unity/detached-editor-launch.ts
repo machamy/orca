@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { spawnProcess } from '@orca/process-host'
 
 export type EditorLaunchResult = { ok: true } | { ok: false; detail: string }
@@ -18,7 +19,7 @@ export function launchDetachedEditor(binary: string, argv: string[]): Promise<Ed
       resolve({ ok: true })
     })
     child.once('error', (error) => {
-      resolve({ ok: false, detail: error instanceof Error ? error.message : String(error) })
+      resolve({ ok: false, detail: errorMessage(error) })
     })
   })
 }

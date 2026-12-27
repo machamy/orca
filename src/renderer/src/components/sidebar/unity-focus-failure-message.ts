@@ -1,5 +1,5 @@
 import { forkTranslate } from '@/i18n/fork-translate'
-import type { UnityOpenResult } from '../../../../shared/unity-worktree'
+import type { UnityOpenResult } from '#shared/unity-worktree'
 
 type FocusFailureReason = Extract<UnityOpenResult, { opened: false }>['focusFailureReason']
 

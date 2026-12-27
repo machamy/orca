@@ -1,5 +1,5 @@
-import { INTERNAL_UPDATE_FEED_URL } from '../../shared/internal-build'
-import type { ReleaseBuild } from '../../shared/updater/release-channel'
+import { INTERNAL_UPDATE_FEED_URL } from '#shared/internal-build'
+import type { ReleaseBuild } from '#shared/updater/release-channel'
 import { mainProcessState } from '../startup/main-process-state'
 import { ChosenBuildChecks as UpstreamChosenBuildChecks } from './checks/chosen-build-checks'
 import { TeamUpdateRules as UpstreamTeamUpdateRules } from './lifecycle/team-update-rules'

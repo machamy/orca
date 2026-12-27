@@ -1,6 +1,6 @@
 import type { MutableRefObject, RefObject } from 'react'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
-import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import { ORCA_BROWSER_BLANK_URL } from '#shared/browser/browser-blank-page'
+import type { BrowserPage } from '#shared/browser/workspaces/browser-workspace-types'
 import { issueBrowserGuestNavigation } from '@/lib/browser/guest/browser-guest-metadata-cache'
 import { offerBrowserUrlToEditor } from './load-browser-guest-url'
 

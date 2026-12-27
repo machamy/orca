@@ -11,7 +11,7 @@ import { test as base } from './desktop/electron-fixtures/orca-app'
 import { waitForSessionReady } from './desktop/renderer-probes/store'
 import { cleanupTestRepository } from './global-teardown'
 import { createSeededTestRepo } from './workspaces/repository-fixtures/seeded-test-repo'
-import { worktreeRow, worktreeRowSurface } from './workspaces/sidebar/worktree-row-locators'
+import { worktreeRow } from './workspaces/sidebar/worktree-row-locators'
 
 const test = base.extend({
   // oxlint-disable-next-line no-empty-pattern -- Playwright requires a destructured first argument.
@@ -74,6 +74,9 @@ test('a workspace made in the window gets the Unity cache, colour and menu', asy
   await expect(worktreeRow(orcaPage, second.id).locator('[data-worktree-unity-tint]')).toHaveCount(
     1
   )
-  await worktreeRowSurface(orcaPage, second.id).click({ button: 'right' })
+  await worktreeRow(orcaPage, second.id)
+    .locator('[data-worktree-card-surface]')
+    .first()
+    .click({ button: 'right' })
   await expect(orcaPage.getByRole('menuitem', { name: 'Open in Unity' })).toBeVisible()
 })

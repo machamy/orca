@@ -1,7 +1,7 @@
 import type { Options as ReactMarkdownOptions } from 'react-markdown'
 import rehypeSanitize, { type Options as SanitizeSchema } from 'rehype-sanitize'
-import { remarkGitHubCallouts } from '../../../../shared/markdown/remark-github-callouts'
-import { remarkLineBreaks } from '../../../../shared/markdown/remark-line-breaks'
+import { remarkGitHubCallouts } from '#shared/markdown/remark-github-callouts'
+import { remarkLineBreaks } from '#shared/markdown/remark-line-breaks'
 import { MARKDOWN_GITHUB_ALERT_TYPES, remarkGithubAlerts } from './markdown-github-alerts'
 import {
   MARKDOWN_REHYPE_EXPANSION_PLUGINS,

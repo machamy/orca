@@ -26,10 +26,10 @@ import {
   isValidUnityTintHex,
   pickUnityWorktreeTint,
   unityToolbarPreviewHex
-} from '../../../../shared/unity-worktree-tint-palette'
-import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
-import type { UnityRepo } from '../../../../shared/unity-repo-settings'
-import type { Worktree } from '../../../../shared/worktree/types'
+} from '#shared/unity-worktree-tint-palette'
+import { getRuntimePathBasename } from '#shared/file-access/cross-platform-path'
+import type { UnityRepo } from '#shared/unity-repo-settings'
+import type { Worktree } from '#shared/worktree/types'
 import { updateUnityRepoSettings } from './update-unity-repo-settings'
 
 /**

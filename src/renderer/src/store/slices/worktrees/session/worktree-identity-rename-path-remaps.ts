@@ -1,5 +1,5 @@
-import { rebasePathInsideRoot } from '../../../../../../shared/file-access/cross-platform-path'
-import { splitWorktreeIdForFilesystem } from '../../../../../../shared/worktree/id'
+import { rebasePathInsideRoot } from '#shared/file-access/cross-platform-path'
+import { splitWorktreeIdForFilesystem } from '#shared/worktree/id'
 import { replaceTabBuckets } from '../../../record-transitions/keyed-record-transitions'
 import type { AppState } from '../../../types'
 import { buildWorktreeRenameState as buildRenameState } from './worktree-identity-rename-state'

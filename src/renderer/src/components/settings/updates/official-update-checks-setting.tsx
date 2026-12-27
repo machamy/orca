@@ -7,7 +7,7 @@ import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { Button } from '../../ui/button'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { IS_INTERNAL_BUILD, IS_PUBLIC_FORK_BUILD } from '../../../../../shared/internal-build'
+import { IS_INTERNAL_BUILD, IS_PUBLIC_FORK_BUILD } from '#shared/internal-build'
 import { getOfficialUpdateChecksSearchEntry } from './fork-update-search'
 
 const FORK_GITHUB_URL = 'https://github.com/machamy/orca'

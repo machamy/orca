@@ -1,8 +1,8 @@
 // Fork: upstream stopped reading Claude's startup frame (#46818); the pane badge still falls back to it.
-import { getAgentSessionOptionCatalog } from '../../../../../shared/agent-session/options/agent-session-option-catalog'
-import type { CatalogModel } from '../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
-import { withoutClaudeVendor } from '../../../../../shared/agent-session/options/model-catalog/model-id-label'
-import type { SessionOptionValue } from '../../../../../shared/native-chat/input/native-chat-session-options'
+import { getAgentSessionOptionCatalog } from '#shared/agent-session/options/agent-session-option-catalog'
+import type { CatalogModel } from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-types'
+import { withoutClaudeVendor } from '#shared/agent-session/options/model-catalog/model-id-label'
+import type { SessionOptionValue } from '#shared/native-chat/input/native-chat-session-options'
 import { stripScrollbackAnsi } from '../../native-chat/session/terminal/assembly/native-chat-scrape-fallback'
 
 const EFFORT_ID_BY_LABEL: Record<string, string> = {

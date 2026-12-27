@@ -1,4 +1,4 @@
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
+import type { UnityWorktreeStatus } from '#shared/unity-worktree'
 
 /**
  * Whether opening should stop and offer to copy the default checkout's Library

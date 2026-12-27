@@ -3,11 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { rmSync, mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { getDefaultWorkspaceSession } from '../../shared/orca-profiles/constants'
-import { worktreeWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import { getDefaultWorkspaceSession } from '#shared/orca-profiles/constants'
+import { worktreeWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import './profile-state/startup/profile-state-store-factory'
-import { hostWorktreeTarget } from '../../shared/worktree/host-qualified-identity'
-import type { TerminalTab } from '../../shared/workspace-layout/terminal-tab-types'
+import { hostWorktreeTarget } from '#shared/worktree/host-qualified-identity'
+import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
 
 const localTarget = (id: string) => hostWorktreeTarget({ id, hostId: 'local' })
 

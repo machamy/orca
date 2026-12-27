@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   CODEX_ACCESS_TOKEN_KIND,
@@ -7,8 +7,8 @@ import {
   MAX_CODEX_ACCESS_TOKEN_LABEL_LENGTH,
   type CodexAccessTokenRequest,
   type CodexAccessTokenResult
-} from '../../shared/agent-accounts/codex/codex-access-token'
-import type { CodexRateLimitAccountsState } from '../../shared/agent-accounts/managed-account-types'
+} from '#shared/agent-accounts/codex/codex-access-token'
+import type { CodexRateLimitAccountsState } from '#shared/agent-accounts/managed-account-types'
 import { CodexAccountRegistration } from './account-management/codex-account-registration'
 import {
   CodexAccessTokenError,
@@ -75,7 +75,7 @@ export class ForkCodexAccountService extends CodexAccountService {
     } catch (error) {
       // Upstream keeps a home it couldn't read; the token in it must still go.
       if (accountHome) {
-        rmSync(join(accountHome, 'auth.json'), { force: true })
+        await rm(join(accountHome, 'auth.json'), { force: true })
       }
       throw error
     }
@@ -100,7 +100,9 @@ export class ForkCodexAccountService extends CodexAccountService {
     return new CodexAccountRegistration({
       ...this['registration']['dependencies'],
       readIdentityFromHome: async (home, accountId) => {
-        if (!holdsCodexAccessToken(await this['managedHomePaths'].assert(home, accountId))) {
+        if (
+          !(await holdsCodexAccessToken(await this['managedHomePaths'].assert(home, accountId)))
+        ) {
           throw new CodexAccessTokenError('failed')
         }
         return {

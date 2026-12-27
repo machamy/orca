@@ -1,7 +1,7 @@
 import { app, systemPreferences, type BrowserWindow } from 'electron'
-import { INTERNAL_UPDATE_FEED_URL } from '../../shared/internal-build'
-import type { RemoteServerUpdaterSnapshot } from '../../shared/remote-runtime/host-catalog/remote-server-update'
-import type { UpdateCheckOptions } from '../../shared/updater/update-status-types'
+import { INTERNAL_UPDATE_FEED_URL } from '#shared/internal-build'
+import type { RemoteServerUpdaterSnapshot } from '#shared/remote-runtime/host-catalog/remote-server-update'
+import type { UpdateCheckOptions } from '#shared/updater/update-status-types'
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
 
 /** Internal builds update only from their build-time folder; other fork builds, only when asked. */

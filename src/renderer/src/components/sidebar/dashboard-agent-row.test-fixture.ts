@@ -1,5 +1,5 @@
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
-import type { AgentRowState } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
+import type { AgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 
 export function dashboardAgentRowFixture(args: {
   state: AgentRowState

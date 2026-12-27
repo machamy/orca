@@ -9,8 +9,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
-import type { AgentType } from '../../../../../shared/agent-status/contracts/agent-status-types'
-import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
+import { makePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import { useAppStore } from '@/store/index'
 import { readAgentModelBadge, type AgentModelBadgeReading } from './agent-model-badge-reading'
 import {

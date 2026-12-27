@@ -10,7 +10,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   resolveAgentModelBadgeSettings,
   type AgentModelBadgeCorner
-} from '../../../../../shared/agent-model-badge-settings'
+} from '#shared/agent-model-badge-settings'
 import { AgentModelBadge } from './AgentModelBadge'
 import { useAgentModelBadgeReadings } from './use-agent-model-badge-readings'
 import type { TerminalPaneGroups } from '../controller/terminal-pane-groups'

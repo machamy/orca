@@ -1,4 +1,4 @@
-import type { AgentProviderSessionMetadata } from '../../../shared/agent-session/lifecycle/agent-session-resume'
+import type { AgentProviderSessionMetadata } from '#shared/agent-session/lifecycle/agent-session-resume'
 
 /** Resume claims in flight: taken synchronously before the spawn, so only one pane resumes a session. */
 const inFlightResumeClaims = new Map<string, number>()

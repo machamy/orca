@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { cn } from '@/lib/class-names'
-import type { UnitySidebarTintMode } from '../../../../shared/unity-repo-settings'
+import type { UnitySidebarTintMode } from '#shared/unity-repo-settings'
 import { useWorktreeSidebarUnityTint } from './use-worktree-sidebar-unity-tint'
 import type { WorktreeCardController } from './workspace-card/controller/use-worktree-card-controller'
 import './worktree-card-unity-tint.css'

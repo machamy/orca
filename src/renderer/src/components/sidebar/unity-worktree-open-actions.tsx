@@ -13,9 +13,9 @@ import { forkTranslate } from '@/i18n/fork-translate'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { shouldOfferUnityCacheCopy } from './unity-cache-copy-offer'
 import { unityFocusFailureMessage } from './unity-focus-failure-message'
-import type { UnityRepo } from '../../../../shared/unity-repo-settings'
-import type { UnityWorktreeStatus } from '../../../../shared/unity-worktree'
-import type { Worktree } from '../../../../shared/worktree/types'
+import type { UnityRepo } from '#shared/unity-repo-settings'
+import type { UnityWorktreeStatus } from '#shared/unity-worktree'
+import type { Worktree } from '#shared/worktree/types'
 
 /**
  * Fork: the "Open in Unity" / "Open in Rider" / "Copy Unity Cache" actions and

@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { launchDetachedEditor, type EditorLauncher } from './detached-editor-launch'
 import { unityPathExists } from './unity-path-exists'
-import type { UnityRiderOpenResult } from '../../shared/unity-worktree'
+import type { UnityRiderOpenResult } from '#shared/unity-worktree'
 
 /**
  * "Open in Rider" for Unity worktrees (fork feature).

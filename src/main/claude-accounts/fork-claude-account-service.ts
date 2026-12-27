@@ -1,4 +1,4 @@
-import type { ClaudeRateLimitAccountsState } from '../../shared/agent-accounts/managed-account-types'
+import type { ClaudeRateLimitAccountsState } from '#shared/agent-accounts/managed-account-types'
 import { ClaudeApiKeyAccounts, type ClaudeApiKeyAccountRequest } from './claude-api-key-account'
 import { CLAUDE_API_KEY_KEYCHAIN_SERVICE, deleteClaudeApiKey } from './claude-api-key-store'
 import { ClaudeAccountService } from './service'

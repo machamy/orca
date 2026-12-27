@@ -1,6 +1,6 @@
-import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
-import { areRuntimePathsEqual } from '../../../../shared/worktree/visibility/ownership'
-import type { Worktree } from '../../../../shared/worktree/types'
+import { getRuntimePathBasename } from '#shared/file-access/cross-platform-path'
+import { areRuntimePathsEqual } from '#shared/worktree/visibility/ownership'
+import type { Worktree } from '#shared/worktree/types'
 
 /**
  * Fork: the worktrees whose Unity editor tints must stay distinct from this

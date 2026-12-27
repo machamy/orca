@@ -1,4 +1,4 @@
-import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserPage } from '#shared/browser/workspaces/browser-workspace-types'
 
 export function browserPageFixture(
   overrides: Partial<BrowserPage> & Pick<BrowserPage, 'id' | 'url'>

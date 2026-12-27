@@ -1,6 +1,6 @@
 import { cn } from '@/lib/class-names'
 import { useLatestHandler } from '@/lib/use-latest-handler'
-import { isNativeChatShellCommandDraft } from '../../../../../../shared/native-chat/native-chat-shell-command'
+import { isNativeChatShellCommandDraft } from '#shared/native-chat/native-chat-shell-command'
 import type { NativeChatComposerFieldProps } from '../../native-chat-composer-field-props'
 import { structuredAgentSessionIdOfDraftScope } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatShellModeContext } from '../native-chat-shell-mode-context'

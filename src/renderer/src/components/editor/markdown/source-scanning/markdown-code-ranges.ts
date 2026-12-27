@@ -1,14 +1,14 @@
 import {
   createMarkdownCodeSpanScanner,
   skipMarkdownBacktickRun
-} from '../../../../../../shared/markdown/markdown-code-span-scanner'
+} from '#shared/markdown/markdown-code-span-scanner'
 import {
   forEachMarkdownLine,
   getMarkdownFenceRanges as getFencedRanges,
   isInsideMarkdownFenceRange,
   type MarkdownFenceRanges
-} from '../../../../../../shared/markdown/markdown-fence-scanner'
-import { createMarkdownIndentedCodeCursor } from '../../../../../../shared/markdown/markdown-indented-code-cursor'
+} from '#shared/markdown/markdown-fence-scanner'
+import { createMarkdownIndentedCodeCursor } from '#shared/markdown/markdown-indented-code-cursor'
 
 export { isInsideMarkdownFenceRange, type MarkdownFenceRanges }
 

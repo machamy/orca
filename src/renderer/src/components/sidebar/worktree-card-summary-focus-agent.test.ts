@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { selectSummaryFocusAgent } from './worktree-card-summary-focus-agent'
 import { dashboardAgentRowFixture } from './dashboard-agent-row.test-fixture'
-import type { AgentRowState } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
+import type { AgentRowState } from '#shared/agent-status/presentation/agent-row-decay-state'
 
 function makeAgent(
   overrides: {

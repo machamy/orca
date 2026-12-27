@@ -1,21 +1,21 @@
 import { useEffect, useMemo } from 'react'
 
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
-import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
-import { isLocallyRunnableUnityRepo } from '../../../../shared/unity-repo-eligibility'
-import { isProjectPathCheckout } from '../../../../shared/worktree/project-path-checkout'
+import { getRuntimePathBasename } from '#shared/file-access/cross-platform-path'
+import { isLocallyRunnableUnityRepo } from '#shared/unity-repo-eligibility'
+import { isProjectPathCheckout } from '#shared/worktree/project-path-checkout'
 import {
   getUnityWorktreeTintAssignment,
   isUnityTintOptOut,
   pickUnityWorktreeTint
-} from '../../../../shared/unity-worktree-tint-palette'
+} from '#shared/unity-worktree-tint-palette'
 import {
   resolveUnitySidebarTintMode,
   type UnityRepo,
   type UnitySidebarTintMode
-} from '../../../../shared/unity-repo-settings'
-import { areRuntimePathsEqual } from '../../../../shared/worktree/visibility/ownership'
-import type { Worktree } from '../../../../shared/worktree/types'
+} from '#shared/unity-repo-settings'
+import { areRuntimePathsEqual } from '#shared/worktree/visibility/ownership'
+import type { Worktree } from '#shared/worktree/types'
 import { probeUnityProjectRepo, useUnitySessionState } from './unity-session-state'
 
 /** `mode` is `'off'` exactly when `hex` is null, so a row can switch on it alone. */
