@@ -45,6 +45,7 @@ export type CodexAccessTokenFailure =
   | 'keyring-only'
   | 'cancelled'
   | 'unrestored'
+  | 'overtaken'
   | 'failed'
 
 export type CodexAccessTokenRequest = {

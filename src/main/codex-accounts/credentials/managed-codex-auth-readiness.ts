@@ -112,7 +112,7 @@ export function readStoredCodexCredentialState(authPath: string): StoredCodexCre
   return storedCredentialState(raw)
 }
 
-export function storedCredentialState(raw: string): StoredCodexCredentialState {
+function storedCredentialState(raw: string): StoredCodexCredentialState {
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)

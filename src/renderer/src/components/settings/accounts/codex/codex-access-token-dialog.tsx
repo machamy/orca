@@ -81,6 +81,11 @@ function failureText(failure: CodexAccessTokenFailure, forkT: ForkTranslate): st
         'accounts.codex.accessToken.unrestored',
         'Codex could not save this token, and the account could not be put back as it was. Its saved token may have changed. Replace the token again.'
       )
+    case 'overtaken':
+      return forkT(
+        'accounts.codex.accessToken.overtaken',
+        'This token was not saved. Something else changed this account’s sign-in meanwhile, and that change was kept. Check that the account works.'
+      )
     case 'cancelled':
     case 'failed':
       return forkT(
@@ -158,7 +163,7 @@ export function CodexAccessTokenDialog({
     })
     if (request.current !== requestId) {
       // The dialog was closed, so this can only be said outside it.
-      if (outcome.is === 'unrestored') {
+      if (outcome.is === 'unrestored' || outcome.is === 'overtaken') {
         toast.error(failureText(outcome.is, forkT))
       }
       return

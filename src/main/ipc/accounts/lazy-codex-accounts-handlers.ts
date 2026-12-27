@@ -2,6 +2,7 @@ import type { CodexAccountService } from '../../codex-accounts/service'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { broadcastCodexPendingLoginUrl } from './codex-pending-login-url-broadcast'
 import { openAccountSignInLink } from './account-sign-in-link-opener'
+import { forEachSignInWindow } from './codex-sign-in-window'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 
 const CODEX_ACCOUNT_IPC_CHANNELS = [
@@ -28,7 +29,7 @@ export function registerLazyCodexAccountHandlers(
 
   registerLazyIpcHandleGroup(CODEX_ACCOUNT_IPC_CHANNELS, async (ipc) => {
     const { registerCodexAccountHandlers } = await import('./codex-accounts')
-    registerCodexAccountHandlers(codexAccounts, getSettings, ipc, {
+    registerCodexAccountHandlers(codexAccounts, getSettings, forEachSignInWindow(ipc), {
       registerStartupListeners: false
     })
   })

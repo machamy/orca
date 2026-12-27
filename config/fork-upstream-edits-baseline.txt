@@ -23,10 +23,10 @@
 3 src/main/claude/hook-service.ts
 1 src/main/codex-accounts/account-management/codex-account-service-types.ts
 1 src/main/codex-accounts/credentials/codex-auth-identity.ts
-2 src/main/codex-accounts/credentials/managed-codex-auth-readiness.ts
 1 src/main/codex-accounts/credentials/saved-codex-user.ts
 4 src/main/codex/history/resume/codex-resume-account-eligibility.ts
 1 src/main/index.ts
+3 src/main/ipc/accounts/lazy-codex-accounts-handlers.ts # only these handlers see which window asks for or cancels a sign-in
 3 src/main/native-chat/agent-session-journal/durable-rows/journal-storage-bot-schema.ts
 2 src/main/native-chat/agent-session-wire/delivery/structured-agent-session-handover.ts
 1 src/main/native-chat/checkpoints/rewind-checkpoint-concurrency.test.ts

@@ -5,17 +5,17 @@ import {
   isCodexPersonalAccessToken,
   type CodexAccessTokenFailure
 } from '#shared/agent-accounts/codex/codex-access-token'
+import { isPlainRecord } from '#shared/validation/plain-record'
 import { withCliRuntimeOnPathAsync } from '#shared/shell/command-resolution/node-cli-command-async-resolution'
 import { resolveCodexCommandAsync } from '../../codex-cli/command'
 import { readCodexTopLevelString } from '../../codex/configuration/toml/config-toml-top-level-string'
 import { resolveStoredAuthMode } from '../credentials/codex-account-identity'
-import { storedCredentialState } from '../credentials/managed-codex-auth-readiness'
+import { readSavedCodexLogin } from './codex-saved-login-file'
 
 const LOGIN_TIMEOUT_MS = 60_000
 const MAX_OUTPUT_BYTES = 8_192
 // The file store is forced: a token in the OS keyring would outlive its account.
 const LOGIN_ARGS = ['login', '--with-access-token', '-c', 'cli_auth_credentials_store=file']
-const TOKEN_AUTH_MODES = new Set(['personalAccessToken', 'agentIdentity'])
 
 export class CodexAccessTokenError extends Error {
   constructor(readonly failure: CodexAccessTokenFailure) {
@@ -52,12 +52,12 @@ export function classifyCodexAccessTokenOutput(
     : 'failed'
 }
 
-/** Has the Codex CLI check the token and save it in `home`, or throws. The token travels only over stdin. */
+/** Has the Codex CLI check the token and save it in `home`; returns that login, or throws. The token travels only over stdin. */
 export async function logInWithCodexAccessToken(
   home: string,
   token: string,
   signal: AbortSignal
-): Promise<void> {
+): Promise<string> {
   await assertHomeReadsAuthFile(home)
   const program = await resolveCodexCommandAsync()
   const env = await withCliRuntimeOnPathAsync(program, {
@@ -92,26 +92,26 @@ export async function logInWithCodexAccessToken(
       classifyCodexAccessTokenOutput(`${result.stdout}\n${result.stderr}`, token)
     )
   }
-  if (!(await holdsCodexAccessToken(home))) {
+  const login = await readSavedCodexLogin(home)
+  if (login === null || !isLoginWithCodexAccessToken(login, token)) {
     throw new CodexAccessTokenError('failed')
   }
   await chmod(join(home, 'auth.json'), 0o600)
+  return login
 }
 
-/** Whether `home` holds a login made from an access token, with the token in it. */
-export async function holdsCodexAccessToken(home: string): Promise<boolean> {
+/** Whether auth.json text is the login the Codex CLI saves for `token`: both kinds are kept as they were given. */
+function isLoginWithCodexAccessToken(login: string, token: string): boolean {
+  let auth: unknown
   try {
-    const auth: unknown = JSON.parse(await readFile(join(home, 'auth.json'), 'utf8'))
-    const mode = resolveStoredAuthMode(auth)
-    if (mode === null || !TOKEN_AUTH_MODES.has(mode)) {
-      return false
-    }
-    // Naming the mode makes its own credential count, not another one beside it.
-    const declared = JSON.stringify({ ...Object(auth), auth_mode: mode })
-    return storedCredentialState(declared) === 'present'
+    auth = JSON.parse(login)
   } catch {
     return false
   }
+  const [mode, saved] = isCodexPersonalAccessToken(token)
+    ? ['personalAccessToken', 'personal_access_token']
+    : ['agentIdentity', 'agent_identity']
+  return isPlainRecord(auth) && resolveStoredAuthMode(auth) === mode && auth[saved] === token
 }
 
 async function assertHomeReadsAuthFile(home: string): Promise<void> {

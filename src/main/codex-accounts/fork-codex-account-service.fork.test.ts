@@ -10,12 +10,15 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { IpcMainInvokeEvent } from 'electron'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CODEX_TOKEN_ACCOUNT_SIGN_IN_MESSAGE,
   type CodexAccessTokenRequest
 } from '#shared/agent-accounts/codex/codex-access-token'
 import { hasSwitchDestination } from '#shared/agent-accounts/switch-destination'
+import { CODEX_LOGIN_CANCELLED_MESSAGE } from '#shared/agent-accounts/codex/codex-auth-errors'
+import type { IpcHandleListener } from '../ipc/lazy-ipc-group'
 import type { Store } from '../persistence/loading-store/store'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import { isCodexHostAccountBlocked } from '../codex/history/resume/codex-resume-account-eligibility'
@@ -84,14 +87,49 @@ async function tokenAccountFixture() {
 }
 
 const writeLogin = (text: string): string => `printf '%s' '${text}' > "$CODEX_HOME/auth.json"`
+const JWT = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJvbGRlciJ9.c2lnbmF0dXJl'
 const BROKEN_LOGINS = [
   ['no file', 'exit 0'],
   ['an empty file', writeLogin('')],
   ['a cut file', writeLogin('{"personal_access_token":"at-')],
   ['an empty token', writeLogin('{"personal_access_token":""}')],
   ['a mode alone', writeLogin('{"auth_mode":"personalAccessToken"}')],
-  ['another credential', writeLogin('{"auth_mode":"agentIdentity","OPENAI_API_KEY":"sk-x"}')]
+  ['another credential', writeLogin('{"auth_mode":"agentIdentity","OPENAI_API_KEY":"sk-x"}')],
+  ['a one-letter token', writeLogin('{"personal_access_token":"x"}')],
+  ['another token', writeLogin('{"personal_access_token":"at-fork-test-token-9999"}')],
+  [
+    'an unknown identity',
+    writeLogin('{"auth_mode":"agentIdentity","agent_identity":{"unknown":1}}')
+  ]
 ]
+const BROKEN_JWT_LOGINS = [
+  ['another JWT', writeLogin(`{"auth_mode":"agentIdentity","agent_identity":"${JWT}x"}`)],
+  [
+    'an unknown identity',
+    writeLogin('{"auth_mode":"agentIdentity","agent_identity":{"unknown":1}}')
+  ],
+  ['it as a personal token', writeLogin(`{"personal_access_token":"${JWT}"}`)]
+]
+/** A CLI that waits for `release` before it saves the token. */
+function heldCodex() {
+  const root = mkdtempSync(join(tmpdir(), 'fake-codex-gate-'))
+  roots.push(root)
+  const codex = fakeCodex(
+    `touch '${root}/started'; while [ ! -e '${root}/go' ]; do sleep 0.02; done; save`
+  )
+  return {
+    ...codex,
+    started: () => vi.waitFor(() => expect(existsSync(join(root, 'started'))).toBe(true), 5_000),
+    release: () => writeFileSync(join(root, 'go'), '')
+  }
+}
+
+type Accounts = Awaited<ReturnType<typeof accountsFixture>>['accounts']
+const deviceChannel = (signal = new AbortController().signal) => ({
+  signal,
+  onPrompt: () => {},
+  nextCode: async () => ''
+})
 
 describe.skipIf(process.platform === 'win32')('Codex access token accounts', () => {
   it('hands the token to the CLI over stdin only and keeps it out of settings and the account list', async () => {
@@ -185,6 +223,80 @@ describe.skipIf(process.platform === 'win32')('Codex access token accounts', () 
     }
   )
 
+  it('takes the older JWT kind only as it was given', async () => {
+    const { save, held, replacement } = await tokenAccountFixture()
+    const before = held()
+    for (const [, ending] of BROKEN_JWT_LOGINS) {
+      fakeCodex(ending)
+      expect(await save({ ...replacement, token: JWT })).toEqual({ ok: false, failure: 'failed' })
+      expect(held()).toEqual(before)
+    }
+    const saved = `{"auth_mode":"agentIdentity","OPENAI_API_KEY":null,"agent_identity":"${JWT}"}`
+    fakeCodex(writeLogin(saved))
+    expect(await save({ ...replacement, token: JWT })).toMatchObject({ ok: true })
+    expect(held().login).toBe(saved)
+  })
+
+  it('saves the text it checked even if the staged file changes afterwards', async () => {
+    const { accounts, save, held, managedHomePath, replacement } = await tokenAccountFixture()
+    const staged = join(managedHomePath, '.orca-reauth-login', 'auth.json')
+    const paths = accounts['managedHomePaths']
+    const assertHome = paths.assert.bind(paths)
+    vi.spyOn(paths, 'assert').mockImplementation(async (...args) => {
+      if (existsSync(staged)) {
+        writeFileSync(staged, '{"personal_access_token":"x"}')
+      }
+      return assertHome(...args)
+    })
+    expect(await save(replacement)).toMatchObject({ ok: true })
+    expect(held().login).toContain(NEW_TOKEN)
+  })
+
+  it('keeps a login another writer saves before a cancel or a failure is undone', async () => {
+    const { accounts, runtimeHome, save, held, managedHomePath, replacement } =
+      await tokenAccountFixture()
+    const before = held()
+    const other = '{"OPENAI_API_KEY":"sk-another-writer"}'
+    const file = join(managedHomePath, 'auth.json')
+    const cancel = new AbortController()
+    const paths = accounts['managedHomePaths']
+    const assertHome = paths.assert.bind(paths)
+    const spy = vi.spyOn(paths, 'assert').mockImplementation(async (...args) => {
+      if (readFileSync(file, 'utf8').includes(NEW_TOKEN)) {
+        writeFileSync(file, other)
+        cancel.abort()
+      }
+      return assertHome(...args)
+    })
+    expect(await save(replacement, cancel)).toEqual({ ok: false, failure: 'overtaken' })
+    expect(held()).toEqual({ ...before, login: other })
+    spy.mockRestore()
+
+    writeFileSync(file, before.login)
+    vi.spyOn(runtimeHome, 'syncForCurrentSelection').mockImplementationOnce(() => {
+      writeFileSync(file, other)
+      throw new Error('not synced')
+    })
+    expect(await save(replacement)).toEqual({ ok: false, failure: 'overtaken' })
+    expect(held()).toEqual({ ...before, login: other })
+  })
+
+  it('keeps an account row another writer changes before a failure is undone', async () => {
+    const { store, runtimeHome, save, held, id, replacement } = await tokenAccountFixture()
+    const before = held()
+    const renamed = () =>
+      store
+        .getSettings()
+        .codexManagedAccounts.map((row) => (row.id === id ? { ...row, email: 'Renamed' } : row))
+    vi.spyOn(runtimeHome, 'syncForCurrentSelection').mockImplementationOnce(() => {
+      store.updateSettings({ codexManagedAccounts: renamed() })
+      throw new Error('not synced')
+    })
+    expect(await save(replacement)).toEqual({ ok: false, failure: 'overtaken' })
+    expect(held().login).toBe(before.login)
+    expect(store.getSettings().codexManagedAccounts.at(-1)!.email).toBe('Renamed')
+  })
+
   it('puts the token and its settings back when saving them fails', async () => {
     const { store, runtimeHome, save, held, replacement } = await tokenAccountFixture()
     const before = held()
@@ -212,25 +324,105 @@ describe.skipIf(process.platform === 'win32')('Codex access token accounts', () 
   })
 
   it('skips a request cancelled while another one runs, and leaves that one alone', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'fake-codex-gate-'))
-    roots.push(root)
-    const codex = fakeCodex(
-      `touch '${root}/started'; while [ ! -e '${root}/go' ]; do sleep 0.02; done; save`
-    )
+    const codex = heldCodex()
     const { accounts, store, save } = await accountsFixture()
     const createHome = vi.spyOn(accounts['managedHomes'], 'create')
     const cancel = new AbortController()
     const first = save({ label: 'First', token: TOKEN })
-    await vi.waitFor(() => expect(existsSync(join(root, 'started'))).toBe(true), 5_000)
+    await codex.started()
     const second = save({ label: 'Second', token: NEW_TOKEN }, cancel)
     cancel.abort()
-    writeFileSync(join(root, 'go'), '')
+    codex.release()
 
     expect(await first).toMatchObject({ ok: true })
     expect(await second).toEqual({ ok: false, failure: 'cancelled' })
     expect(store.getSettings().codexManagedAccounts.at(-1)!.email).toBe('First')
     expect(codex.calls().match(/args:/g)).toHaveLength(1)
     expect(createHome).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['an added account', 'add', (accounts: Accounts) => accounts.addAccount()],
+    [
+      'a repeated sign-in',
+      'reauthenticate',
+      (accounts: Accounts) => accounts.reauthenticateAccount(aId)
+    ],
+    ['a device code', 'add', (accounts: Accounts) => accounts.signInWithDeviceCode(deviceChannel())]
+  ] as const)('never starts %s cancelled behind a token', async (_, method, signIn) => {
+    const codex = heldCodex()
+    const { accounts, store, save } = await accountsFixture()
+    const started = vi.spyOn(accounts['registration'], method)
+    const token = save({ label: 'First', token: TOKEN })
+    await codex.started()
+    const waiting = signIn(accounts)
+    expect(accounts.cancelPendingLogin()).toBe(true)
+    await expect(waiting).rejects.toThrow(CODEX_LOGIN_CANCELLED_MESSAGE)
+    const gone = accounts.signInWithDeviceCode(deviceChannel(AbortSignal.abort()))
+    await expect(gone).rejects.toThrow(CODEX_LOGIN_CANCELLED_MESSAGE)
+    codex.release()
+
+    expect(await token).toMatchObject({ ok: true })
+    await vi.waitFor(() => expect(accounts.accountMutationIdle()).toBe(true))
+    expect(started).not.toHaveBeenCalled()
+    expect(store.getSettings().codexManagedAccounts.at(-1)!.email).toBe('First')
+  })
+
+  it("cancels only the asking window's sign-in, waiting or running", async () => {
+    const codex = heldCodex()
+    const { accounts, save } = await accountsFixture()
+    const { forEachSignInWindow } = await import('../ipc/accounts/codex-sign-in-window')
+    const handlers = new Map<string, IpcHandleListener>()
+    const ipc = forEachSignInWindow({
+      handle: (channel, listener) => void handlers.set(channel, listener)
+    })
+    ipc.handle('add', () => accounts.addAccount())
+    ipc.handle('cancel', () => accounts.cancelPendingLogin())
+    const call = (channel: string, id: number) => {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the wrapper reads only the sender's id.
+      const event = { sender: { id } } as unknown as IpcMainInvokeEvent
+      return handlers.get(channel)!(event)
+    }
+    let finish = (): void => {}
+    const stop = vi.fn(() => true)
+    const add = vi.spyOn(accounts['registration'], 'add').mockImplementation(async () => {
+      accounts['signIn'].setCancel(stop)
+      await new Promise<void>((resolve) => (finish = resolve))
+      accounts['signIn'].setCancel(null)
+      return accounts.listAccounts()
+    })
+    const token = save({ label: 'First', token: TOKEN })
+    await codex.started()
+    const [first, second] = [call('add', 1), call('add', 2)]
+    expect(call('cancel', 3)).toBe(false)
+    codex.release()
+    await token
+    await vi.waitFor(() => expect(add).toHaveBeenCalledTimes(1))
+
+    expect(call('cancel', 2)).toBe(true)
+    await expect(second).rejects.toThrow(CODEX_LOGIN_CANCELLED_MESSAGE)
+    expect(stop).not.toHaveBeenCalled()
+    finish()
+    await expect(first).resolves.toBeDefined()
+    await vi.waitFor(() => expect(accounts.accountMutationIdle()).toBe(true))
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(call('cancel', 1)).toBe(false)
+  })
+
+  it('opens no sign-in cancelled while its account folder is being made', async () => {
+    const codex = fakeCodex('save')
+    const { accounts, homes } = await accountsFixture()
+    const before = homes()
+    const managedHomes = accounts['managedHomes']
+    const create = managedHomes.create.bind(managedHomes)
+    vi.spyOn(managedHomes, 'create').mockImplementation(async (...args) => {
+      expect(accounts.cancelPendingLogin()).toBe(true)
+      return create(...args)
+    })
+    await expect(accounts.addAccount()).rejects.toThrow(CODEX_LOGIN_CANCELLED_MESSAGE)
+    await vi.waitFor(() => expect(accounts.accountMutationIdle()).toBe(true))
+    expect(codex.calls).toThrow()
+    expect(homes()).toEqual(before)
   })
 
   it('still cancels a replacement whose token is already in the account folder', async () => {
@@ -255,12 +447,7 @@ describe.skipIf(process.platform === 'win32')('Codex access token accounts', () 
     fakeCodex(writeLogin('{"OPENAI_API_KEY":"sk-another-login"}'))
     const refusal = CODEX_TOKEN_ACCOUNT_SIGN_IN_MESSAGE
     await expect(accounts.reauthenticateAccount(id)).rejects.toThrow(refusal)
-    const channel = {
-      signal: new AbortController().signal,
-      onPrompt: () => {},
-      nextCode: async () => ''
-    }
-    await expect(accounts.signInWithDeviceCode(channel, id)).rejects.toThrow(refusal)
+    await expect(accounts.signInWithDeviceCode(deviceChannel(), id)).rejects.toThrow(refusal)
     expect(held()).toEqual(before)
   })
 
