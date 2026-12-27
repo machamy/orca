@@ -23,6 +23,7 @@ import {
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { codexDeviceCodeFailureText } from './codex-device-code-failure-text'
 import type { CodexDeviceSignIn } from './use-codex-device-sign-in'
+import { useReturnFocusToOpener } from './use-return-focus-to-opener'
 
 const SLOW_CODE_MS = 20_000
 
@@ -37,12 +38,14 @@ export function CodexDeviceCodeDialog({
   const t = useTranslate()
   const forkT = useForkTranslate()
   const { status } = signIn
+  const returnFocus = useReturnFocusToOpener(status !== null)
   return (
     <Dialog open={status !== null} onOpenChange={(open) => !open && signIn.close()}>
       <DialogContent
         className="sm:max-w-md"
         // Coming back from the browser with a click beside the dialog must not throw the code away.
         onInteractOutside={(event) => event.preventDefault()}
+        onCloseAutoFocus={returnFocus}
       >
         <DialogHeader>
           <DialogTitle>

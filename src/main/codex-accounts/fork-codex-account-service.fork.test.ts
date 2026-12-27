@@ -57,11 +57,22 @@ function fakeCodex(ending: string): { calls: () => string } {
 async function accountsFixture() {
   const { store, service, a, desktop } = await fixture(false)
   const { ForkCodexAccountService } = await import('./fork-codex-account-service')
+  /** The settings a crash would leave. */
+  const disk = { settings: store.getSettings(), full: false }
+  const flushPendingOrThrowAsync = async (): Promise<void> => {
+    if (disk.full) {
+      throw new Error('disk full')
+    }
+    disk.settings = store.getSettings()
+  }
+  const refreshCodexForTarget = vi.fn(async () => {})
   const accounts = new ForkCodexAccountService(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fixture implements settings reads and writes.
-    { ...store, parts: {} } as unknown as Store,
+    { ...store, parts: {}, flushPendingOrThrowAsync } as unknown as Store,
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the account service only refreshes usage here.
     {
+      getState: async () => ({ codexTarget: { runtime: 'host' } }),
+      refreshCodexForTarget,
       refreshForCodexAccountChange: async () => {},
       evictInactiveCodexCache: () => {}
     } as unknown as RateLimitService,
@@ -70,7 +81,17 @@ async function accountsFixture() {
   const homes = (): string[] => readdirSync(join(a, '..', '..')).sort()
   const save = (request: CodexAccessTokenRequest, cancel = new AbortController()) =>
     accounts.saveAccessToken(request, cancel.signal)
-  return { accounts, store, homes, desktop, save, runtimeHome: service }
+  return {
+    accounts,
+    store,
+    homes,
+    desktop,
+    save,
+    runtimeHome: service,
+    home: a,
+    disk,
+    refreshCodexForTarget
+  }
 }
 
 /** A saved token account and what its files and settings hold now. */
@@ -135,6 +156,51 @@ const deviceChannel = (signal = new AbortController().signal) => ({
 })
 
 describe.skipIf(process.platform === 'win32')('Codex access token accounts', () => {
+  it('has an added, replaced or removed account on disk before the change settles', async () => {
+    fakeCodex('save')
+    const { accounts, store, save, disk } = await accountsFixture()
+    const saved = () => disk.settings.codexManagedAccounts
+    const current = () => store.getSettings().codexManagedAccounts
+
+    await save({ label: 'Team token', token: TOKEN })
+    const { id } = current().at(-1)!
+    expect(saved().at(-1)?.id).toBe(id)
+    const { managedHomePath } = current()[0]
+    await accounts.addAccountFromHome(managedHomePath)
+    expect(saved()).toEqual(current())
+    await save({ label: 'Team token', token: NEW_TOKEN, accountId: id })
+    expect(saved()).toEqual(current())
+    const before = disk.settings
+    await accounts.selectAccount(id)
+    expect(disk.settings).toBe(before)
+    await accounts.removeAccount(id)
+    expect(saved().some((account) => account.id === id)).toBe(false)
+
+    disk.full = true
+    expect(await save({ label: 'Another', token: TOKEN })).toMatchObject({ ok: true })
+  })
+
+  it('rereads usage once when the active account lost its login outside Orca, and once it is back', async () => {
+    const { accounts, store, home, refreshCodexForTarget } = await accountsFixture()
+    const authFile = join(home, 'auth.json')
+    const login = readFileSync(authFile, 'utf8')
+    await accounts.selectAccount(aId)
+    const listTwice = async (): Promise<void> => {
+      await accounts.listAccounts()
+      await accounts.listAccounts()
+      await Promise.resolve()
+    }
+    await listTwice()
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(0)
+    rmSync(authFile)
+    await listTwice()
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(1)
+    writeFileSync(authFile, login)
+    await listTwice()
+    expect(refreshCodexForTarget).toHaveBeenCalledTimes(2)
+    expect(store.getSettings().activeCodexManagedAccountIdsByRuntime?.host).toBe(aId)
+  })
+
   it('hands the token to the CLI over stdin only and keeps it out of settings and the account list', async () => {
     process.env.CODEX_ACCESS_TOKEN = 'at-another-login'
     const codex = fakeCodex('save')

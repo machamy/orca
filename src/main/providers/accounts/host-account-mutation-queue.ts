@@ -7,6 +7,7 @@ import {
   type AutomaticAccountSwitchSettings
 } from '../../../shared/settings/host-owned-settings'
 import { startSpan } from '../../observability/tracer'
+import { saveAccountChangesNow } from './save-account-changes-now'
 
 type FloorSettings = Pick<
   AutomaticAccountSwitchSettings,
@@ -95,7 +96,7 @@ export class HostAccountMutationQueue {
       const before = hostSelectionId(this.provider, this.store.getSettings())
       let committed = false
       try {
-        const result = await change()
+        const result = await saveAccountChangesNow(this.store, change)
         committed = true
         return result
       } finally {

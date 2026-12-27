@@ -29,6 +29,7 @@ import { CODEX_LOGIN_CANCELLED_MESSAGE } from '#shared/agent-accounts/codex/code
 import type { CodexManagedAccountSummary } from '#shared/agent-accounts/managed-account-types'
 import { getManagedAccountPrimaryLabel } from '#shared/agent-accounts/managed-account-display-names'
 import { codexSignInSavedAnywayText } from './codex-device-code-failure-text'
+import { useReturnFocusToOpener } from './use-return-focus-to-opener'
 
 function failureText(failure: CodexAccessTokenFailure, forkT: ForkTranslate): string {
   switch (failure) {
@@ -116,6 +117,7 @@ export function CodexAccessTokenDialog({
   const checking = phase !== 'editing'
   const [failure, setFailure] = useState<CodexAccessTokenFailure | null>(null)
   const request = useRef<string | null>(null)
+  const returnFocus = useReturnFocusToOpener(open)
   const canSave = !checking && token.trim().length > 0 && (account || label.trim().length > 0)
 
   const close = (): void => {
@@ -204,7 +206,7 @@ export function CodexAccessTokenDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : cancel())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={returnFocus}>
         <DialogHeader>
           <DialogTitle>
             {account

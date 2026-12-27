@@ -33,7 +33,9 @@ export function compareCodexLogin(
     // An email alone can't tell whose login the home holds.
     return result === 'same' && !row.userId ? 'unclear' : result
   }
-  if (compare(saved, row) === 'other') {
+  // An id is one exact text, so even another case makes it doubtful whose login the home holds.
+  const otherUserId = row.userId && saved.chatgptUserId && row.userId !== saved.chatgptUserId
+  if (otherUserId || compare(saved, row) === 'other') {
     return 'unclear'
   }
   return compare(approved, {

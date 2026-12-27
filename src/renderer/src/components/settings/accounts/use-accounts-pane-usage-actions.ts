@@ -172,6 +172,9 @@ export function useAccountsPaneUsageActions(
     const scopeAtStart = refreshScopeKey
     activeSet.add(scopeAtStart)
     setRefreshing((current) => ({ ...current, [provider]: true }))
+    if (!isRemoteAccountScope) {
+      roster.reloadRoster()
+    }
     void executeProviderUsageRefresh({
       provider,
       isRemoteAccountScope,

@@ -265,6 +265,10 @@ describe.skipIf(process.platform === 'win32')('Codex device code sign-in on this
     ['a file of someone else', { row: known, file: you, approved: me, failure: 'unclear-account' }],
     ['that someone else', { row: known, file: you, approved: you, failure: 'unclear-account' }],
     [
+      "a file with the row's user in another case",
+      { row: known, file: loginOf(own, aId, 'ME'), approved: me, failure: 'unclear-account' }
+    ],
+    [
       'a cut file',
       { file: '{"auth_mode":"chatgpt","tok', approved: me, failure: 'unclear-account' }
     ],

@@ -25,6 +25,7 @@ export const FORK_ADDED_TESTS = [
   'src/main/claude-accounts/fork-claude-account-service.fork.test.ts',
   'src/main/codex-accounts/fork-codex-account-service.fork.test.ts',
   'src/main/codex-accounts/fork-codex-device-code.fork.test.ts',
+  'src/main/codex-accounts/runtime-home/routing/codex-sign-in-required.fork.test.ts',
   'src/main/ipc/accounts/codex-access-token-accounts.fork.test.ts',
   'src/main/rate-limits/providers/codex/codex-usage-agent-identity-hold.fork.test.ts',
   'src/shared/agent-accounts/codex/codex-access-token.fork.test.ts',

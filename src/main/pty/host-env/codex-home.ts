@@ -88,7 +88,7 @@ export function getCompatibleSelectedCodexHomePath(
 export const MANAGED_CODEX_AUTH_UNAVAILABLE_MESSAGE =
   'The selected Codex account credentials are temporarily unavailable. Try opening the terminal again.'
 export const CODEX_RESUME_AUTH_UNAVAILABLE_MESSAGE =
-  'The Codex account credentials for this session are temporarily unavailable. Try opening the terminal again.'
+  'The Codex account credentials for this session are unavailable. Sign in to that account again in Settings > AI Provider Accounts, or try opening the terminal again.'
 
 type ManagedCodexAuthResolutionArgs = {
   selectedCodexHomePath: string | null

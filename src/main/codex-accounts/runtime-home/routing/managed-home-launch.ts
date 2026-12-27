@@ -13,11 +13,12 @@ import type {
   CodexHomeLaunchOptions,
   CodexSelfContainedManagedHomeResolution
 } from '../runtime-home-service-types'
+import { CodexSignInRequiredError, LAUNCH_ABSENCE_GRACE_MS } from './codex-sign-in-required'
 import type { HostAccountSelection } from './host-account-selection'
 
 /** Readies an account's own home for a launch, or deselects an account whose home cannot be used. */
 export class ManagedHomeLaunch {
-  private readonly credentialAbsenceGrace = new CodexCredentialAbsenceGrace()
+  private readonly credentialAbsenceGrace = new CodexCredentialAbsenceGrace(LAUNCH_ABSENCE_GRACE_MS)
 
   constructor(
     private readonly selection: Pick<HostAccountSelection, 'resolveHomeAsync' | 'clear'>,
@@ -51,8 +52,7 @@ export class ManagedHomeLaunch {
     ) {
       const absence = this.credentialAbsenceGrace.assess(join(perAccountHome, 'auth.json'))
       if (absence.state !== 'present' && absence.durable) {
-        this.selection.clear(account, 'credential remained unavailable')
-        return null
+        throw new CodexSignInRequiredError(account)
       }
       // Allow auth rotation to settle; Codex re-reads the file after launch.
     }

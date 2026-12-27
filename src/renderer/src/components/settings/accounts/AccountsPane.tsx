@@ -45,6 +45,7 @@ import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
 import { useProviderSummaryUsage } from './use-provider-summary-usage'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
+import { useRosterFollowsChanges } from './use-roster-follows-changes'
 import { useAccountsPaneUsageActions } from './use-accounts-pane-usage-actions'
 import { useAccountsPaneCodexStatus } from './use-accounts-pane-codex-status'
 import { CodexResetConfirmation } from '../../status-bar/accounts/CodexResetCredits'
@@ -110,6 +111,7 @@ export function AccountsPane({
     : getRuntimeSentenceLabel(accountRuntime)
   const localAccountRuntimeSentenceLabel = getRuntimeSentenceLabel(localAccountRuntime)
   const roster = useAccountsPaneRoster(scopeEnvironmentId)
+  useRosterFollowsChanges(roster, settings, isRemoteAccountScope)
   const remoteRateLimits =
     scopeEnvironmentId && roster.ownerUsage?.environmentId === scopeEnvironmentId
       ? roster.ownerUsage.rateLimits

@@ -16,6 +16,7 @@ import type {
 import type { HostAccountSignInChannel } from '#shared/agent-accounts/host-account-sign-in-types'
 import type { CodexRateLimitAccountsState } from '#shared/agent-accounts/managed-account-types'
 import { onHostShutdown } from '../host/host-shutdown-state'
+import { CodexActiveLoginWatch } from './account-management/codex-active-login-watch'
 import {
   CodexCheckedRegistration,
   type CodexCheckedSignIn
@@ -33,7 +34,17 @@ import { CodexAccountService } from './service'
 export class ForkCodexAccountService extends CodexAccountService {
   private readonly signInRequests = new CodexSignInRequests(this['mutations'], this['signIn'])
   private readonly checked = new CodexCheckedRegistration(this['registration'])
+  private readonly activeLogin = new CodexActiveLoginWatch(
+    this['store'],
+    this['selection']['dependencies'].rateLimits
+  )
   private readonly quitting = this.stopSignInsOnQuit()
+
+  override async listAccounts(): Promise<CodexRateLimitAccountsState> {
+    const state = await super.listAccounts()
+    await this.activeLogin.check()
+    return state
+  }
 
   /** Adds an account on this device from a pasted token, or replaces `accountId`'s token. */
   async saveAccessToken(

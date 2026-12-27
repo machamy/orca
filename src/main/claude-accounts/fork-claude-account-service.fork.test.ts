@@ -46,13 +46,18 @@ function serviceWith(saved: Pick<ClaudeManagedAccount, 'id' | 'authMethod' | 'ap
   // Leaves the folder in place, so only the key's own deletion can take the key file.
   const removeAccountFolder = vi.fn(async () => {})
   const syncForCurrentSelection = vi.fn(async () => {})
-  const service = new ForkClaudeAccountService(
-    {
-      getSettings: () => settings,
-      updateSettings: (patch) => {
-        settings = { ...settings, ...patch }
-      }
+  const disk = { settings }
+  const store = {
+    getSettings: () => settings,
+    updateSettings: (patch: Partial<GlobalSettings>) => {
+      settings = { ...settings, ...patch }
     },
+    flushPendingOrThrowAsync: async () => {
+      disk.settings = settings
+    }
+  }
+  const service = new ForkClaudeAccountService(
+    store,
     {
       evictInactiveClaudeCache: vi.fn(),
       refreshForClaudeAccountChange: vi.fn(async () => createEmptyRateLimitState())
@@ -75,11 +80,11 @@ function serviceWith(saved: Pick<ClaudeManagedAccount, 'id' | 'authMethod' | 'ap
       getRuntimeConfigDir: () => '/unused'
     }
   )
-  return { service, accountHome, removeAccountFolder, syncForCurrentSelection }
+  return { service, accountHome, removeAccountFolder, syncForCurrentSelection, disk }
 }
 
 it('deletes a removed account key, but only once the account is gone', async () => {
-  const { service, accountHome, removeAccountFolder, syncForCurrentSelection } = serviceWith([
+  const { service, accountHome, removeAccountFolder, syncForCurrentSelection, disk } = serviceWith([
     { id: 'key', authMethod: 'api-key' }
   ])
   const keyFile = claudeApiKeyFile(accountHome('key'))
@@ -96,6 +101,8 @@ it('deletes a removed account key, but only once the account is gone', async () 
   await expect(service.removeAccount('key')).rejects.toThrow('publish failed')
   expect(service.listAccounts().accounts).toEqual([])
   expect(existsSync(keyFile)).toBe(false)
+  // A crash now must not bring the removed account back.
+  expect(disk.settings.claudeManagedAccounts).toEqual([])
 })
 
 it('says so when a removed account leaves its key behind, and tries again when asked', async () => {
