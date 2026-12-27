@@ -14,7 +14,7 @@ import {
   nativeChatShellCommandOf,
   type NativeChatShellCommandRun
 } from '../../../shared/native-chat/native-chat-shell-command'
-import type { AgentSessionJournal } from '../agent-session-journal/journal-store'
+import type { AgentSessionJournal } from '../agent-session-journal/store/journal-store'
 import { sendCarriesRideAlong, withRideAlong } from './structured-agent-session-automation-results'
 import {
   structuredAgentSessionRideAlong as upstreamRideAlong,

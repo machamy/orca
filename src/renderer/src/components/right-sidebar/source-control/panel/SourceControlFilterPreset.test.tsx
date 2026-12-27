@@ -8,7 +8,7 @@ import {
 } from './SourceControlFilterPreset'
 import { parseSourceControlExtensionFilter } from '../listing/file-filter-by-extension'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 
 let root: Root | null = null
 let container: HTMLDivElement | null = null

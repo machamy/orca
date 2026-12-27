@@ -20,6 +20,7 @@ const SHELL_COMMAND_METHODS = [
     permission: 'workspace',
     // No share link reaches it; a teammate of the workspace may run it, as in its terminals.
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: ShellCommandParams,
     handler: async (params, ctx) => {
       requireStructuredCapability(ctx)

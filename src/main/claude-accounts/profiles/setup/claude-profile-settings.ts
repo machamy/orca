@@ -17,7 +17,6 @@ import { writeFileAtomically } from '../../../filesystem/atomic-file-publication
 import { readClaudeProfileObject, type ClaudeProfileRead } from '../claude-profile-paths'
 import { privateProfileFiles } from './claude-profile-sharing'
 import { lstatIfPresent } from './claude-profile-prompt-history'
-import { hasClaudeOAuthToken } from '../../claude-oauth-token-setting'
 import {
   ClaudeProfileSurfaceError,
   type ClaudeProfileSurfaceOutcome
@@ -213,8 +212,10 @@ export async function syncClaudeProfileSettings(
   if (await isPrivateFile(source, 'settings')) {
     return 'absent'
   }
-  const input = readClaudeProfileObject(source)
-  if (input.kind === 'unavailable') {
+  const sourceEntry = statSync(source, { throwIfNoEntry: false })
+  // Reading a FIFO would block until something writes to it.
+  const input = sourceEntry && !sourceEntry.isFile() ? undefined : readClaudeProfileObject(source)
+  if (!input || input.kind === 'unavailable') {
     throw new ClaudeProfileSurfaceError('unreadable', 'Personal Claude settings are unreadable')
   }
   if (input.kind === 'absent' && basename(source) === 'settings.local.json') {
@@ -257,10 +258,7 @@ export async function syncClaudeProfileSettings(
           : `unparsed:${current.text}`
     if (planned?.read === read) {
       writeFileAtomically(target, `${JSON.stringify(planned.settings, null, 2)}\n`, {
-        mode:
-          input.kind === 'present' && !hasClaudeOAuthToken(planned.settings)
-            ? statSync(source).mode & 0o777
-            : 0o600
+        mode: 0o600
       })
       outcome = 'synced'
       continue

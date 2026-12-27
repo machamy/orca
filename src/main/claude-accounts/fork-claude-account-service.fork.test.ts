@@ -63,6 +63,7 @@ function serviceWith(saved: Pick<ClaudeManagedAccount, 'id' | 'authMethod' | 'ap
         userConfigDir: () => join(root, 'personal'),
         systemDefaultHome: () => join(root, 'personal'),
         copiedLoginIntoSystemDefault: () => false,
+        copiedLoginIntoSystemDefaultAsync: async () => false,
         coveredBySystemDefault: () => false,
         userHome: '/unused',
         systemDefaultLoginAsync: async () => null

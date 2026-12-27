@@ -33,10 +33,10 @@ describe('Claude statusLine model badge (fork)', () => {
 
   it.skipIf(process.platform === 'win32')(
     'wraps a user statusLine with the model badge and restores it on remove',
-    () => {
+    async () => {
       mkdirSync(join(tmpHome, '.claude'), { recursive: true })
       writeFileSync(settingsPath, JSON.stringify({ statusLine: USER_STATUS_LINE }))
-      new ClaudeHookService().install({ claudeVersion: '2.1.261' })
+      await new ClaudeHookService().install({ claudeVersion: '2.1.261' })
       const wrapper = '"${HOME-}/.orca/agent-hooks/claude-model-badge-statusline.sh"'
       expect(readSettings().statusLine).toEqual({
         type: 'command',

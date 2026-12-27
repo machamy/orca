@@ -54,7 +54,7 @@ describe('useUnityWorktreeMenu probe', () => {
     await flush()
     expect(worktreeStatus).not.toHaveBeenCalled()
 
-    rerender(<Harness menuOpen={true} />)
+    rerender(<Harness menuOpen />)
     await flush()
     expect(worktreeStatus).toHaveBeenCalledTimes(1)
     expect(worktreeStatus).toHaveBeenCalledWith({
@@ -64,7 +64,7 @@ describe('useUnityWorktreeMenu probe', () => {
   })
 
   it('reports a sighted Unity project to the sidebar tint cache', async () => {
-    render(<Harness menuOpen={true} />)
+    render(<Harness menuOpen />)
     await flush()
     // Keyed on the REPO, not the worktree: the sidebar caches one answer per repo.
     expect(useUnitySessionState.getState().projectProbeByRepoId).toEqual({
@@ -74,7 +74,7 @@ describe('useUnityWorktreeMenu probe', () => {
 
   it('never reports a no, since this branch may simply lack the Unity files', async () => {
     worktreeStatus.mockResolvedValue({ ...READY_STATUS, isUnityProject: false })
-    render(<Harness menuOpen={true} />)
+    render(<Harness menuOpen />)
     await flush()
     expect(useUnitySessionState.getState().projectProbeByRepoId).toEqual({})
   })
@@ -84,9 +84,9 @@ describe('useUnityWorktreeMenu probe', () => {
     const second = deferred<UnityWorktreeStatus>()
     worktreeStatus.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
 
-    const { rerender } = render(<Harness menuOpen={true} />)
+    const { rerender } = render(<Harness menuOpen />)
     rerender(<Harness menuOpen={false} />)
-    rerender(<Harness menuOpen={true} />)
+    rerender(<Harness menuOpen />)
     // Reopened: second probe pending. NOW the stale first answer arrives.
     await act(async () => {
       first.resolve({ ...READY_STATUS, riderInstalled: false })
@@ -309,7 +309,7 @@ describe('useUnityWorktreeMenu item combinations', () => {
 
 describe('useUnityWorktreeMenu disabled contract', () => {
   it('disables every item while deleting', async () => {
-    render(<Harness isDeleting={true} />)
+    render(<Harness isDeleting />)
     await flush()
     for (const item of items()) {
       expect(item.getAttribute('aria-disabled')).toBe('true')

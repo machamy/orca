@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   loadMarkdownTableColumnWidths,
   saveMarkdownTableColumnWidths
@@ -12,7 +12,7 @@ import {
   useMarkdownPreviewTableColumnResize
 } from './use-markdown-preview-table-column-resize'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 
 const FILE = '/repo/doc.md'
 let root: Root | null = null

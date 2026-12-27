@@ -5,7 +5,7 @@
  * Two consumers read this list:
  *  - `config/vitest.fork.config.ts` runs exactly these files (`pnpm test:fork`),
  *    the fast post-merge gate before the full suite.
- *  - `src/shared/fork-contract-manifest.test.ts` asserts every entry still
+ *  - `config/scripts/fork-contract-manifest.fork.test.mjs` asserts every entry still
  *    exists, so a merge that deletes or renames one fails loudly instead of
  *    silently shrinking the contract.
  *
@@ -52,7 +52,7 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/components/right-sidebar/source-control/panel/SourceControlFilterPreset.test.tsx',
   'src/main/runtime/runtime-local-worktree-unity-seed.fork.test.ts',
   'src/main/updater/fork-updater.fork.test.ts',
-  'src/main/ipc/runtime-environments/connectivity/remote-server-updater-policy-gate.fork.test.ts',
+  'src/main/runtime/environments/connectivity/remote-server-updater-policy-gate.fork.test.ts',
   'src/main/native-chat/agent-session-journal/journal-storage-shell-command.fork.test.ts',
   'src/main/native-chat/agent-session-wire/structured-agent-session-shell-command-ride-along.test.ts',
   'src/main/native-chat/agent-session-wire/operations/structured-agent-session-shell-command-turn.fork.test.ts',
@@ -78,7 +78,7 @@ export const FORK_ADDED_TESTS = [
   'src/renderer/src/lib/agent-provider-session-single-owner.test.ts',
   'src/renderer/src/components/sidebar/unity-session-state.fork.test.ts',
   'src/shared/workspace-session/moved-worktree-session-paths.fork.test.ts',
-  'src/shared/fork-contract-manifest.test.ts',
+  'config/scripts/fork-contract-manifest.fork.test.mjs',
   'src/shared/unity-repo-settings.fork.test.ts',
   'src/shared/unity-worktree-tint-palette.test.ts',
   'src/shared/constants.fork.test.ts',
@@ -89,10 +89,7 @@ export const FORK_ADDED_TESTS = [
 
 /** Upstream test files carrying fork-added cases or fork-adjusted expectations. */
 export const FORK_CARRYING_TESTS = [
-  'src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-unsent-codex.test.ts',
-  'src/main/native-chat/checkpoints/rewind-checkpoint-concurrency.test.ts',
-  'src/main/rate-limits/providers/grok/grok-fetcher.test.ts',
-  'src/main/runtime/rpc/layout-write-reply-contract.test.ts'
+  'src/main/native-chat/checkpoints/rewind-checkpoint-concurrency.test.ts'
 ]
 
 export const FORK_CONTRACT_TESTS = [...FORK_ADDED_TESTS, ...FORK_CARRYING_TESTS]

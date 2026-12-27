@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
-import { structuredAgentSessionDraftScopeKey } from '../../drafts/native-chat-draft-scope'
+import { structuredAgentSessionDraftScopeKey } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import { NativeChatComposerField } from './NativeChatComposerFieldWithShellMode'
 

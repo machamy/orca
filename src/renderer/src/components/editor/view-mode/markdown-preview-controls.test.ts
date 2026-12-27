@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import {
-  canOpenMarkdownPreview,
   getDefaultMarkdownViewMode,
+  getMarkdownViewModes
+} from '@/lib/editor/view-state/markdown-view-modes'
+import {
+  canOpenMarkdownPreview,
   getEditorToggleModes,
-  getMarkdownViewModes,
   isMarkdownPreviewShortcut
 } from './markdown-preview-controls'
 

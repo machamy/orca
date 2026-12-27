@@ -98,7 +98,7 @@ export function seedUnityWorktreesOnCreate(
   runtime: OrcaRuntimeService,
   store: CreatedWorktreeStore
 ): void {
-  runtime.onWorktreeLifecycle((event) => seedOnCreate(runtime, store, event))
+  runtime.parts.events.onWorktreeLifecycle((event) => seedOnCreate(runtime, store, event))
 }
 
 /** Covers worktrees the app window creates, which the runtime's listeners never hear about. */

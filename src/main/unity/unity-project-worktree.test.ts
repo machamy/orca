@@ -15,7 +15,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cloneWorktreePathWithApfs } from '../ipc/worktrees/linked-paths/worktree-apfs-clone'
+import { cloneWorktreePathWithApfs } from '../workspaces/linked-paths/worktree-apfs-clone'
 import { applyUnityWorktreeTint } from './unity-worktree-tint-apply'
 import { autoSeedUnityCacheAfterWorktreeCreate } from './unity-auto-seed'
 import {
@@ -26,7 +26,7 @@ import {
   unityEditorBinaryPath
 } from './unity-project-worktree'
 
-vi.mock('../ipc/worktrees/linked-paths/worktree-apfs-clone', { spy: true })
+vi.mock('../workspaces/linked-paths/worktree-apfs-clone', { spy: true })
 
 const roots: string[] = []
 

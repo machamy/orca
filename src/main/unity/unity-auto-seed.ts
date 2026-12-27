@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { canCloneWithApfs } from '../ipc/worktrees/linked-paths/worktree-apfs-clone'
+import { canCloneWithApfs } from '../workspaces/linked-paths/worktree-apfs-clone'
 import type { UnitySeedResult } from '../../shared/unity-worktree'
 import { unityDirectoryHasEntries } from './unity-path-exists'
 import { readUnityEditorVersion, seedUnityWorktreeCache } from './unity-project-worktree'

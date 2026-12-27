@@ -24,7 +24,7 @@ const readRuntimeFilePreview = vi.fn(async (..._args: unknown[]) => ({
   content: '# plain markdown',
   isBinary: false
 }))
-const getMarkdownRichModeUnsupportedMessage = vi.fn((_content: string): string | null => null)
+const getMarkdownRichModeUnsupportedReason = vi.fn((_content: string): string | null => null)
 const openFile = vi.fn()
 const openMarkdownPreview = vi.fn()
 const setActiveTabType = vi.fn()
@@ -69,8 +69,8 @@ vi.mock('@/lib/workspace/ownership/worktree-runtime-owner', async (importOrigina
 // Why: the real detector drags TipTap's round-trip editor into a node-env test;
 // its behavior is pinned by markdown-rich-mode.test.ts.
 vi.mock('@/components/editor/markdown/render-mode/markdown-rich-mode', () => ({
-  getMarkdownRichModeUnsupportedMessage: (content: string) =>
-    getMarkdownRichModeUnsupportedMessage(content)
+  getMarkdownRichModeUnsupportedReason: (content: string) =>
+    getMarkdownRichModeUnsupportedReason(content)
 }))
 
 vi.mock('@/store', () => ({
@@ -138,7 +138,7 @@ describe('loadBrowserGuestUrl', () => {
     vi.clearAllMocks()
     statUserOpenedPath.mockResolvedValue({ isDirectory: false, escapesWorktree: false })
     readRuntimeFilePreview.mockResolvedValue({ content: '# plain markdown', isBinary: false })
-    getMarkdownRichModeUnsupportedMessage.mockReturnValue(null)
+    getMarkdownRichModeUnsupportedReason.mockReturnValue(null)
     // The page under test exists by default; individual tests override the URL or close it.
     browserPagesByWorkspace = { 'workspace-1': [page('https://example.com/elsewhere')] }
     repos = [localRepoFixture()]
@@ -200,7 +200,7 @@ describe('loadBrowserGuestUrl', () => {
       content: '# Doc\n\n<Component prop="x" />',
       isBinary: false
     })
-    getMarkdownRichModeUnsupportedMessage.mockReturnValue('unsupported: HTML, JSX, or MDX')
+    getMarkdownRichModeUnsupportedReason.mockReturnValue('unsupported: HTML, JSX, or MDX')
 
     const { loaded } = load('file:///workspace/sample-project/docs/guide.mdx')
 
@@ -235,7 +235,7 @@ describe('loadBrowserGuestUrl', () => {
       content: '# Doc\n\n<details><summary>ok</summary>body</details>',
       isBinary: false
     })
-    getMarkdownRichModeUnsupportedMessage.mockReturnValue(null)
+    getMarkdownRichModeUnsupportedReason.mockReturnValue(null)
 
     load('file:///workspace/sample-project/docs/guide.md')
 
@@ -245,7 +245,7 @@ describe('loadBrowserGuestUrl', () => {
 
   it('reads the preview probe through the same ownership context as the stat probe', async () => {
     settings = { markdownDefaultViewMode: 'rich' }
-    getMarkdownRichModeUnsupportedMessage.mockReturnValue('unsupported')
+    getMarkdownRichModeUnsupportedReason.mockReturnValue('unsupported')
 
     load('file:///workspace/sample-project/docs/guide.md')
 
@@ -735,12 +735,18 @@ describe('loadBrowserGuestUrl', () => {
 
 // Why: the guard only holds while every guest navigation keeps funnelling through this module.
 describe('browser pane guest navigation entry points', () => {
-  const paneRoot = join(import.meta.dirname, '..')
-  const sources = readdirSync(paneRoot, { recursive: true, encoding: 'utf8' })
+  const roots = [
+    join(import.meta.dirname, '..'),
+    join(import.meta.dirname, '../../../lib/browser/guest')
+  ]
+  const sources = roots
+    .flatMap((root) =>
+      readdirSync(root, { recursive: true, encoding: 'utf8' }).map((file) => join(root, file))
+    )
     // Extension side panels load their own panel URL, never a page the person navigated to.
     .filter((file) => !/(?:^|[\\/])extension-side-panel[\\/]|\.test\./.test(file))
     .filter((file) => /\.tsx?$/.test(file))
-    .map((file) => ({ name: basename(file), text: readFileSync(join(paneRoot, file), 'utf8') }))
+    .map((file) => ({ name: basename(file), text: readFileSync(file, 'utf8') }))
   const namesMatching = (pattern: RegExp): string[] =>
     sources
       .filter(({ text }) => pattern.test(text))

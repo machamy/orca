@@ -5,7 +5,7 @@ import { IS_INTERNAL_BUILD, IS_PUBLIC_FORK_BUILD } from '../../../../../shared/i
 import { normalizeUpdateDelayDays } from '../../../../../shared/updater/update-delay'
 import { forkSearchKeyword } from '../search/fork-search-keyword'
 import type { SettingsSearchEntry } from '../search/settings-search'
-import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { searchKeywords } from '../search/settings-search-keywords'
 import { getAutomaticUpdatesSearchEntry, getUpdateDelaySearchEntry } from './updates-search'
 
 export const getOfficialUpdateChecksSearchEntry = createLocalizedCatalog(
@@ -19,7 +19,7 @@ export const getOfficialUpdateChecksSearchEntry = createLocalizedCatalog(
       'Checks for official Orca releases in the background and shows an update card. Off by default in this fork build, because installing one replaces the fork. Check for Updates still works.'
     ),
     keywords: [
-      ...translateSearchKeyword('settings.general.search.keywords.update', 'update'),
+      ...searchKeywords([['settings.general.search.keywords.update', 'update']]),
       ...forkSearchKeyword(
         'auto.components.settings.OfficialUpdateChecksSetting.officialKeyword',
         'official'

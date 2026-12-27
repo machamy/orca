@@ -7,24 +7,6 @@ import {
 } from '../../../agent-session/view/structured-agent-session-composer'
 import { nativeChatShellCommandOfDraft } from '../../native-chat-shell-command'
 
-/** Provider prompt commands remain content; host actions cannot replace a queued body. */
-export function queuedMessageEditAcceptsText(
-  text: string,
-  agent: AgentType,
-  reported: readonly AgentSessionSlashCommand[] | undefined,
-  hostSetsGoals: boolean,
-  hostSetsInteractionMode: boolean,
-  opensMcpPanel = false
-): boolean {
-  return prepareQueuedMessageEditText(
-    agent,
-    reported,
-    hostSetsGoals,
-    hostSetsInteractionMode,
-    opensMcpPanel
-  )(text)
-}
-
 export function prepareQueuedMessageEditText(
   agent: AgentType,
   reported: readonly AgentSessionSlashCommand[] | undefined,

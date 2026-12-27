@@ -1,5 +1,4 @@
 import { closeTestStores, testState, createStore } from './persistence-test-harness'
-import { makeTerminalTab } from './persistence-session-fixtures'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { rmSync, mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
@@ -8,8 +7,21 @@ import { getDefaultWorkspaceSession } from '../../shared/orca-profiles/constants
 import { worktreeWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import './profile-state/startup/profile-state-store-factory'
 import { hostWorktreeTarget } from '../../shared/worktree/host-qualified-identity'
+import type { TerminalTab } from '../../shared/workspace-layout/terminal-tab-types'
 
 const localTarget = (id: string) => hostWorktreeTarget({ id, hostId: 'local' })
+
+const makeTerminalTab = (
+  tab: Pick<TerminalTab, 'id' | 'worktreeId' | 'startupCwd'>
+): TerminalTab => ({
+  ptyId: null,
+  title: 'Terminal',
+  customTitle: null,
+  color: null,
+  sortOrder: 0,
+  createdAt: 1,
+  ...tab
+})
 
 const { loadUserSshConfigMock, sshConfigHostsToTargetsMock } = vi.hoisted(() => ({
   loadUserSshConfigMock: vi.fn(),
@@ -50,7 +62,7 @@ vi.mock('../telemetry/cohort-classifier', () => ({
   getCohortAtEmit: getCohortAtEmitMock
 }))
 
-describe('Store.migrateWorktreeIdentity (fork)', () => {
+describe('migrateWorktreeIdentity (fork)', () => {
   const OLD = 'repo1::/ws/cunner'
   const NEW = 'repo1::/ws/worktree-creation-spinner'
   const OTHER = 'repo1::/ws/other'
@@ -66,7 +78,7 @@ describe('Store.migrateWorktreeIdentity (fork)', () => {
 
   it('moves the absolute paths saved in the session into the renamed folder', async () => {
     const store = await createStore()
-    store.setWorkspaceSession({
+    store.parts.sessionSnapshots.setWorkspaceSession({
       ...getDefaultWorkspaceSession(),
       activeRepoId: 'repo1',
       activeWorkspaceKey: worktreeWorkspaceKey(OLD),
@@ -92,7 +104,7 @@ describe('Store.migrateWorktreeIdentity (fork)', () => {
       activeFileIdByWorktree: { [OLD]: '/ws/cunner/a.ts' }
     })
 
-    store.migrateWorktreeIdentity(localTarget(OLD), NEW)
+    store.parts.metadata.migrateWorktreeIdentity(localTarget(OLD), NEW)
 
     const session = store.getWorkspaceSession()
     const startupCwds = (id: string) => session.tabsByWorktree[id]?.map((tab) => tab.startupCwd)

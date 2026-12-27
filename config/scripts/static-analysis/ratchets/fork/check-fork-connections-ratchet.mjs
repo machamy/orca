@@ -39,8 +39,8 @@ function isProductScript(file) {
 
 /** The path a module name points at, without its extension; null for a package. */
 export function modulePath(fromFile, specifier) {
-  const target = /^(?:@|@renderer)\//.test(specifier)
-    ? `src/renderer/src/${specifier.slice(specifier.indexOf('/') + 1)}`
+  const target = /^(?:@|@renderer|#shared)\//.test(specifier)
+    ? `src/${specifier.startsWith('#') ? 'shared' : 'renderer/src'}/${specifier.slice(specifier.indexOf('/') + 1)}`
     : specifier.startsWith('.')
       ? path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), specifier))
       : null

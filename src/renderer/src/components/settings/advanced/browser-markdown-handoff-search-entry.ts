@@ -1,7 +1,7 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { forkTranslate } from '@/i18n/fork-translate'
 import { forkSearchKeyword } from '../search/fork-search-keyword'
-import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { searchKeywords } from '../search/settings-search-keywords'
 
 export function getBrowserMarkdownHandoffSearchEntry(): SettingsSearchEntry {
   return {
@@ -14,10 +14,9 @@ export function getBrowserMarkdownHandoffSearchEntry(): SettingsSearchEntry {
       'Open markdown file URLs from the embedded browser in the editor instead of as raw source.'
     ),
     keywords: [
-      ...translateSearchKeyword(
-        'auto.components.settings.experimental.search.0d24759f14',
-        'experimental'
-      ),
+      ...searchKeywords([
+        ['auto.components.settings.experimental.search.0d24759f14', 'experimental']
+      ]),
       ...forkSearchKeyword(
         'auto.components.settings.experimental.search.browserMarkdownHandoff.markdown',
         'markdown'

@@ -147,7 +147,7 @@ describe('a !cmd turn', () => {
 
   it('starts no agent in a chat closed meanwhile', async () => {
     const sent = await sentAfter(async ({ rig }) => {
-      await rig.host.setSessionTabVisibility(HOST_TEST_SESSION, false)
+      await rig.host.tabs.setSessionTabVisibility(HOST_TEST_SESSION, false)
       await rig.host.close(HOST_TEST_SESSION, 'user-close')
     })
     expect(sent).toEqual([])

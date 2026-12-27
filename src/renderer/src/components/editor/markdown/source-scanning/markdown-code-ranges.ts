@@ -35,14 +35,3 @@ export function getMarkdownFenceRanges(content: string): MarkdownFenceRanges {
   }
   return [...blocks, ...spans]
 }
-
-/** Fork: turns a toggle body's paragraph and break tags into Markdown, leaving those inside code alone. */
-export function paragraphTagsToMarkdown(body: string): string {
-  const code = getMarkdownFenceRanges(body)
-  return body.replace(/<p\b[^>]*>|<\/p>|<br\s*\/?>/gi, (tag, offset: number) => {
-    if (isInsideMarkdownFenceRange(offset, code)) {
-      return tag
-    }
-    return /^<br/i.test(tag) ? '\n' : tag.startsWith('</') ? '\n\n' : ''
-  })
-}

@@ -1,7 +1,7 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { forkTranslate } from '@/i18n/fork-translate'
 import { forkSearchKeyword } from '../search/fork-search-keyword'
-import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { searchKeywords } from '../search/settings-search-keywords'
 
 /** Fork: the pane-corner model/effort badge. Searchable because hiding it from
  *  its own menu leaves Settings as the only way back. */
@@ -16,10 +16,9 @@ export function getAgentModelBadgeSearchEntry(): SettingsSearchEntry {
       "Show the agent's current model and reasoning effort in a corner of its pane."
     ),
     keywords: [
-      ...translateSearchKeyword(
-        'auto.components.settings.experimental.search.0d24759f14',
-        'experimental'
-      ),
+      ...searchKeywords([
+        ['auto.components.settings.experimental.search.0d24759f14', 'experimental']
+      ]),
       ...forkSearchKeyword(
         'auto.components.settings.experimental.search.agentModelBadge.model',
         'model'

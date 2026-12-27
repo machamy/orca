@@ -13,21 +13,22 @@ import {
 } from '../../../../../shared/agent-model-badge-settings'
 import { AgentModelBadge } from './AgentModelBadge'
 import { useAgentModelBadgeReadings } from './use-agent-model-badge-readings'
-import type { TerminalPaneController } from '../controller/use-terminal-pane-controller'
+import type { TerminalPaneGroups } from '../controller/terminal-pane-groups'
 
 export function AgentModelBadgePortals({
-  controller
-}: {
-  controller: TerminalPaneController
-}): React.JSX.Element | null {
-  const { isVisible, managedPanes, tabAgentTypeByLeaf, tabId } = controller
+  tabSurface,
+  activeView,
+  chat
+}: Pick<TerminalPaneGroups, 'tabSurface' | 'activeView' | 'chat'>): React.JSX.Element | null {
+  const { isVisible, tabId } = tabSurface
+  const { managedPanes } = activeView
   const stored = useAppStoreKey('settings', (settings) => settings?.agentModelBadge)
   const updateSettings = appStoreActions.updateSettings
   const badge = resolveAgentModelBadgeSettings(stored)
   const readings = useAgentModelBadgeReadings({
     tabId,
     managedPanes,
-    agentByLeaf: tabAgentTypeByLeaf,
+    agentByLeaf: chat.tabAgentTypeByLeaf,
     enabled: badge.enabled && isVisible
   })
 

@@ -120,7 +120,7 @@ describe('worktrees created through the shared runtime', () => {
       stats: new StatsCollector(),
       agentHookServer: new AgentHookServer()
     })
-    Reflect.get(runtime, 'emitWorktreeLifecycle').call(runtime, event)
+    runtime.parts.events.emitWorktreeLifecycle(event)
     await new Promise((resolve) => setImmediate(resolve))
     return runtime
   }

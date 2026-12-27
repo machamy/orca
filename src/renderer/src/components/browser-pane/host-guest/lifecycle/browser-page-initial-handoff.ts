@@ -1,12 +1,12 @@
 import { useAppStore } from '@/store'
 import { findBrowserPage, loadBrowserGuestUrl } from '../../navigate/load-browser-guest-url'
-import { startBrowserPageDeferredAttach as attachGuest } from './browser-page-deferred-attach'
+import { startBrowserPageDeferredAttach as attachGuest } from '@/lib/browser/guest/browser-page-deferred-attach'
 
 export {
   bindBrowserPageDeferredAttachHandlers,
   failedBrowserPageAttachments,
   resumeMountedBrowserPageAttach
-} from './browser-page-deferred-attach'
+} from '@/lib/browser/guest/browser-page-deferred-attach'
 
 /** A markdown or notebook address opens in the editor instead of attaching the guest to it. */
 export function startBrowserPageDeferredAttach(attach: Parameters<typeof attachGuest>[0]): void {

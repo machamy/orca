@@ -5,7 +5,7 @@ import {
   selectUnityTintSiblingWorktrees,
   unityTintSiblingLabelsOf
 } from '../components/sidebar/unity-tint-sibling-worktrees'
-import { getDeleteStateForWorktreeHost } from '../components/sidebar/workspace-actions/deletion/worktree-delete-state-host-match'
+import { getDeleteStateForWorktreeHost } from '@/store/slices/worktrees/teardown/worktree-delete-state-host-match'
 import { markUnityProjectRepoDetected } from '../components/sidebar/unity-session-state'
 import { useUnityWorktreeOpenActions } from '../components/sidebar/unity-worktree-open-actions'
 import { findPluginCommandForKeybinding } from '../lib/plugins/commands/plugin-command-keybindings'
@@ -19,7 +19,7 @@ import { isLocallyRunnableUnityWorkspace } from '../../../shared/unity-repo-elig
 import { isProjectPathCheckout } from '../../../shared/worktree/project-path-checkout'
 import type { UnityRepo } from '../../../shared/unity-repo-settings'
 import type { Worktree } from '../../../shared/worktree/types'
-import { getKeybindingContext } from '../lib/app-commands/app-command-handlers'
+import { getKeybindingContext } from '@/lib/app-commands/app-command-input'
 import { matchUnityEditorShortcut, type UnityEditorShortcut } from './unity-editor-shortcut-match'
 
 /**

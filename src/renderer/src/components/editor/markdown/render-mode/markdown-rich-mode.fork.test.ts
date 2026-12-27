@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getMarkdownRichModeUnsupportedMessage } from './markdown-rich-mode'
+import { getMarkdownRichModeUnsupportedReason } from './markdown-rich-mode'
 
-describe('getMarkdownRichModeUnsupportedMessage with details toggles', () => {
+describe('getMarkdownRichModeUnsupportedReason with details toggles', () => {
   it('allows details/summary toggle blocks', () => {
     expect(
-      getMarkdownRichModeUnsupportedMessage(
+      getMarkdownRichModeUnsupportedReason(
         '# t\n\n<details>\n<summary>a</summary>\n\nb\n\n</details>\n'
       )
     ).toBeNull()
@@ -35,31 +35,29 @@ describe('getMarkdownRichModeUnsupportedMessage with details toggles', () => {
       '</details>',
       ''
     ].join('\n')
-    expect(getMarkdownRichModeUnsupportedMessage(content)).toBeNull()
+    expect(getMarkdownRichModeUnsupportedReason(content)).toBeNull()
   })
 
   it('allows details blocks whose body carries other raw html as verbatim passthrough', () => {
     expect(
-      getMarkdownRichModeUnsupportedMessage(
+      getMarkdownRichModeUnsupportedReason(
         '<details>\n<summary>a</summary>\n\n<video src="x"></video>\n\n</details>\n'
       )
     ).toBeNull()
   })
 
   it('still blocks reference-style links', () => {
-    expect(getMarkdownRichModeUnsupportedMessage('[a]: https://example.com\n\n[a]\n')).toBe(
-      'Editable only in code mode because this file contains reference-style links.'
+    expect(getMarkdownRichModeUnsupportedReason('[a]: https://example.com\n\n[a]\n')).toBe(
+      'reference-links'
     )
   })
 
   it('still blocks footnote definitions', () => {
-    expect(getMarkdownRichModeUnsupportedMessage('x[^1]\n\n[^1]: note\n')).not.toBeNull()
+    expect(getMarkdownRichModeUnsupportedReason('x[^1]\n\n[^1]: note\n')).not.toBeNull()
   })
 
   it('still blocks html files above the round-trip size threshold', () => {
     const content = `<details>\n<summary>a</summary>\n\n${'b'.repeat(50_001)}\n\n</details>\n`
-    expect(getMarkdownRichModeUnsupportedMessage(content)).toBe(
-      'Editable only in code mode because this file contains HTML, JSX, or MDX.'
-    )
+    expect(getMarkdownRichModeUnsupportedReason(content)).toBe('html-or-jsx')
   })
 })

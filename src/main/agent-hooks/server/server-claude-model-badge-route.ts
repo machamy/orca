@@ -1,4 +1,4 @@
-import { AgentHookServerClaudeStatusLineModel as UpstreamStatusLineModel } from './server-claude-statusline-model'
+import { LocalHookAdmission as UpstreamLocalHookAdmission } from './ingest/local-hook-admission'
 import {
   parseClaudeStatusLineModelBody,
   type ClaudeStatusLineModelReport
@@ -13,9 +13,9 @@ export function setClaudeStatusLineModelListener(
   listener = next
 }
 
-export abstract class AgentHookServerClaudeStatusLineModel extends UpstreamStatusLineModel {
+export class LocalHookAdmission extends UpstreamLocalHookAdmission {
   /** Upstream asks this about every statusline post, so the badge needs no line in its router. */
-  protected override acceptsClaudeRoute(body: unknown): boolean {
+  override acceptsClaudeRoute(body: unknown): boolean {
     const accepted = super.acceptsClaudeRoute(body)
     const report = accepted ? parseClaudeStatusLineModelBody(body) : null
     if (report) {

@@ -11,7 +11,7 @@ import { claudeRoutedHomeAsync } from './claude-profile-routed-home'
 
 vi.mock('@orca/process-host', () => ({ runProcess: vi.fn() }))
 vi.mock('../../../codex-cli/command', () => ({ resolveClaudeCommand: () => '/unused-claude' }))
-vi.mock('../../../startup/shell-environment/login-shell-environment', () => ({
+vi.mock('../../../shell-environment/login-shell-environment', () => ({
   resolveLoginShellEnvironment: () => Promise.resolve({ CLAUDE_CONFIG_DIR: resolve('/shell/own') })
 }))
 

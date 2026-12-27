@@ -1,4 +1,4 @@
-import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
+import type { DashboardAgentRow as DashboardAgentRowData } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { agentRowDisplayDotState as getAgentDotState } from '../../../../shared/agent-row-dot-state'
 

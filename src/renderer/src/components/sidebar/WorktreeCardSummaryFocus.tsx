@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
+import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { useTerminalTabName } from './use-terminal-tab-name'
 import { selectSummaryFocusAgent } from './worktree-card-summary-focus-agent'
 

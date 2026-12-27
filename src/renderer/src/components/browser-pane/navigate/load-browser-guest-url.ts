@@ -306,9 +306,9 @@ async function handedOffMarkdownLandsInSource(
       return false
     }
     // Dynamic import keeps TipTap's round-trip checker out of the browser-pane chunk.
-    const { getMarkdownRichModeUnsupportedMessage } =
+    const { getMarkdownRichModeUnsupportedReason } =
       await import('@/components/editor/markdown/render-mode/markdown-rich-mode')
-    return getMarkdownRichModeUnsupportedMessage(preview.content) !== null
+    return getMarkdownRichModeUnsupportedReason(preview.content) !== null
   } catch {
     // A failed read downgrades only the landing view, never the handoff itself.
     return false

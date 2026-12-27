@@ -16,7 +16,3 @@ export function withClaudeOAuthToken(
 ): Record<string, unknown> {
   return { ...settings, env: { ...envOf(settings), [OAUTH_TOKEN_ENV]: token } }
 }
-
-export function hasClaudeOAuthToken(settings: Record<string, unknown>): boolean {
-  return typeof envOf(settings)[OAUTH_TOKEN_ENV] === 'string'
-}
