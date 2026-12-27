@@ -36,7 +36,7 @@ function gate(
       authoritativeWindowId: null,
       liveTabCount: 0,
       liveLeafCount: 0,
-      appVersion: '1.4.321-machamy.40.internal.1798000000000.0123456789ab',
+      appVersion: '1.4.324-machamy.41.0.internal.1798000000000.0123456789ab',
       hostPlatform: 'darwin',
       capabilities: [REMOTE_SERVER_UPDATE_CAPABILITY, REMOTE_SERVER_UPDATE_PINNED_CAPABILITY],
       remoteUpdateSupport: { installMode: 'interactive', automatic: true, reason: 'available' }
@@ -52,7 +52,7 @@ it('leaves an internal host to its own folder', async () => {
   await expect(check.decision).resolves.toMatchObject({ kind: 'forward', params: {} })
   expect(check.askGitHub).not.toHaveBeenCalled()
 
-  const install = { expectedVersion: '1.4.322-machamy.41.internal.1798100000000.ba9876543210' }
+  const install = { expectedVersion: '1.4.325-machamy.41.1.internal.1798100000000.ba9876543210' }
   await expect(gate('updater.install', install).decision).resolves.toMatchObject({
     kind: 'forward',
     params: install

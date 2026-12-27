@@ -6,7 +6,7 @@ import { settingsFileEnabled } from './settings-file-rollout'
 afterEach(() => vi.unstubAllEnvs())
 
 it('keeps settings out of the file that official Orca shares unless a machine asks for it', async () => {
-  setAppEnvironment({ ...getAppEnvironment(), getVersion: () => '1.4.321-machamy.40.local' })
+  setAppEnvironment({ ...getAppEnvironment(), getVersion: () => '1.4.324-machamy.41.0.local' })
   const store = { getSettings: () => getDefaultSettings('/unused') }
 
   for (const value of [undefined, '', 'false']) {

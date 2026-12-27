@@ -10,9 +10,12 @@ import {
 const UPSTREAM_CONFIG = 'config/electron-builder.config.cjs'
 const FORK_CONFIG = 'config/electron-builder-fork.config.cjs'
 
-/** Upstream's local version naming the fork: `1.4.321-machamy.40.local.<timestamp>.<commit>`. */
+// Always two numbers: without the second, `41` followed by `internal` would sort above `41.1`.
+const FORK_REVISION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/
+
+/** Upstream's local version naming the fork: `1.4.324-machamy.41.0.local.<timestamp>.<commit>`. */
 export function createForkBuildVersion({ upstreamRelease, revision, internal, timestamp, commit }) {
-  if (!/^\d+\.\d+\.\d+$/.test(upstreamRelease) || !/^\d+$/.test(revision)) {
+  if (!/^\d+\.\d+\.\d+$/.test(upstreamRelease) || !FORK_REVISION.test(revision)) {
     throw new Error(`Unusable fork version: release "${upstreamRelease}", revision "${revision}"`)
   }
   // Internal builds say so in the version shown in Settings and About.

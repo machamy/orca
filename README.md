@@ -38,10 +38,10 @@
 > - **Changelog**: [`FORK_CHANGELOG.md`](FORK_CHANGELOG.md) (Korean, canonical) ·
 >   [`FORK_CHANGELOG.en.md`](FORK_CHANGELOG.en.md) (English translation). Per-step
 >   detail and commit hashes live there, not in this README.
-> - **Version scheme**: `<upstream release>-machamy.<N>.local.<timestamp>.<commit12>` —
->   e.g. `1.4.321-machamy.40.local.…`. The upstream release is in
->   [`FORK_UPSTREAM_RELEASE`](FORK_UPSTREAM_RELEASE) and `N` in
->   [`FORK_VERSION`](FORK_VERSION), which goes up on each fork milestone.
+> - **Version scheme**: `<upstream release>-machamy.<N>.<M>.local.<timestamp>.<commit12>` —
+>   e.g. `1.4.324-machamy.41.0.local.…`. The upstream release is in
+>   [`FORK_UPSTREAM_RELEASE`](FORK_UPSTREAM_RELEASE) and `N.M` in
+>   [`FORK_VERSION`](FORK_VERSION): a fork feature raises `N`, following upstream raises `M`.
 > - **Not distributable — build it yourself.** Local builds are self-signed
 >   (`Orca Local Signing`), with no Apple Developer ID and no notarization, so a
 >   build handed to someone else is refused by their Gatekeeper (`spctl`

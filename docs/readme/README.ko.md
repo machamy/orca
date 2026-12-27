@@ -38,10 +38,10 @@
 > - **변경 이력**: [`FORK_CHANGELOG.md`](../../FORK_CHANGELOG.md)(한국어 원본) ·
 >   [`FORK_CHANGELOG.en.md`](../../FORK_CHANGELOG.en.md)(영어 번역). 단계별 상세와 커밋
 >   해시는 이 README가 아니라 변경 이력에만 둡니다.
-> - **버전 표기**: `<원본 릴리스>-machamy.<N>.local.<타임스탬프>.<커밋12자리>` — 예:
->   `1.4.321-machamy.40.local.…`. 원본 릴리스는
->   [`FORK_UPSTREAM_RELEASE`](../../FORK_UPSTREAM_RELEASE), `N`은
->   [`FORK_VERSION`](../../FORK_VERSION) 값이고 포크 기능 마일스톤마다 오릅니다.
+> - **버전 표기**: `<원본 릴리스>-machamy.<앞>.<뒤>.local.<타임스탬프>.<커밋12자리>` — 예:
+>   `1.4.324-machamy.41.0.local.…`. 원본 릴리스는
+>   [`FORK_UPSTREAM_RELEASE`](../../FORK_UPSTREAM_RELEASE), `앞.뒤`는
+>   [`FORK_VERSION`](../../FORK_VERSION) 값입니다. 포크 기능은 앞을, 원본 따라가기는 뒤를 올립니다.
 > - **배포 불가 — 각자 직접 빌드하세요.** 로컬 빌드는 자체 서명(`Orca Local Signing`)이라
 >   Apple Developer ID도 공증도 없습니다. 빌드본을 남에게 전달하면 받는 쪽 Gatekeeper가
 >   거부합니다(`spctl` rejected). → [이 포크 빌드하기](#이-포크-빌드하기)

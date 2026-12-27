@@ -11,14 +11,19 @@ source.
 ## Version scheme
 
 ```
-1.4.321   -   machamy.40   .   local . <timestamp> . <commit12>
-└─ upstream release  └─ fork rev  └─ build metadata (internal builds say internal)
+1.4.324   -   machamy.41.0   .   local . <timestamp> . <commit12>
+└─ upstream release  └─ fork rev  └─ build metadata (internal for company builds)
 ```
 
-- **Upstream release**: the `FORK_UPSTREAM_RELEASE` file at the repo root, the newest upstream
-  release that is merged.
-- **Fork rev (`machamy.N`)**: the `FORK_VERSION` file at the repo root; bumped per fork
-  milestone. When a newer upstream is merged, the release changes and the rev continues.
+- **Upstream release**: the `FORK_UPSTREAM_RELEASE` file at the repo root; the latest release
+  of the upstream that was merged.
+- **Fork rev (`machamy.<front>.<back>`)**: the `FORK_VERSION` file at the repo root.
+  - Following upstream only raises the back number: `41.0` → `41.1` → `41.2`.
+  - Any fork feature raises the front number and returns the back to 0: `41.2` → `42.0`, also
+    when upstream is merged along with it.
+  - The 0 is never left out. `machamy.41` would sort above `machamy.41.1`, and the update would
+    not arrive. The build refuses a single number such as `41`.
+  - Up to version 40 there was one number.
 - The commit hash is part of the version, so an installed build is traceable to its source.
 - Windows and Linux builds use upstream's packaging unchanged and show the version of
   `package.json` instead.
