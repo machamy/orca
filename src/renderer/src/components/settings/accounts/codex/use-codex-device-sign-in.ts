@@ -84,26 +84,30 @@ export function useCodexDeviceSignIn(
         throw new Error(CODEX_LOGIN_CANCELLED_MESSAGE)
       }
       outcome.is = 'saved'
+      // What the runner refreshes next must not hold the dialog open.
+      if (request.current === requestId) {
+        request.current = null
+        setStatus(null)
+      } else {
+        toast.info(codexSignInSavedAnywayText(forkTranslate))
+      }
       return result.state
     })
+    if (outcome.is === 'saved') {
+      return
+    }
     if (request.current !== requestId) {
       // The dialog was closed, so this can only be said outside it.
       if (outcome.is === 'unrestored' || outcome.is === 'overtaken') {
         toast.error(codexDeviceCodeFailureText(outcome.is, forkTranslate))
-      } else if (outcome.is === 'saved') {
-        toast.info(codexSignInSavedAnywayText(forkTranslate))
       }
       return
     }
     request.current = null
-    setStatus(
-      outcome.is === 'saved'
-        ? null
-        : {
-            phase: 'failed',
-            failure: outcome.is === 'cancelled' && expired.current ? 'expired' : outcome.is
-          }
-    )
+    setStatus({
+      phase: 'failed',
+      failure: outcome.is === 'cancelled' && expired.current ? 'expired' : outcome.is
+    })
   }
 
   // Leaving Settings takes the code off the screen, so nobody could finish this sign-in.

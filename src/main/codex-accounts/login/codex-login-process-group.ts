@@ -9,12 +9,14 @@ const FIRST_END_CHECK_MS = 50
 /**
  * Fork: owns the process group of a Codex CLI started `detached` for a sign-in. When Orca quits, the
  * whole group is killed at once, also one that was asked to stop and still has a process left.
+ * So is what a CLI that failed by itself leaves behind; after a success, the rest may go on.
  */
 export function ownCodexLoginGroup(
   child: ChildProcess
 ): NonNullable<LaunchedProcess['ownedGroup']> {
   const listeners: (() => void)[] = []
   let released = false
+  let stopping = false
   let endCheck: ReturnType<typeof setTimeout> | undefined
   const release = (): void => {
     released = true
@@ -43,15 +45,23 @@ export function ownCodexLoginGroup(
       onTerminated: () => {}
     }
   }
+  const stop = (): Promise<boolean> => {
+    stopping = true
+    const stopped = group.stop()
+    if (!released && !endCheck) {
+      checkEnded(FIRST_END_CHECK_MS)
+    }
+    void stopped.then(release)
+    return stopped
+  }
+  child.once('exit', (code) => {
+    if (code !== 0 && !stopping) {
+      void signalProcessTree(child, 'SIGKILL')
+      void stop()
+    }
+  })
   return {
-    stop: () => {
-      const stopped = group.stop()
-      if (!released && !endCheck) {
-        checkEnded(FIRST_END_CHECK_MS)
-      }
-      void stopped.then(release)
-      return stopped
-    },
+    stop,
     close: group.close,
     onTerminated: (listener) => void listeners.push(listener)
   }

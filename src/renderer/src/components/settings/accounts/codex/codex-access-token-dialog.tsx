@@ -172,24 +172,27 @@ export function CodexAccessTokenDialog({
         throw new Error(CODEX_LOGIN_CANCELLED_MESSAGE)
       }
       outcome.is = 'saved'
+      // What the runner refreshes next must not hold the dialog open.
+      if (request.current === requestId) {
+        close()
+      } else {
+        toast.info(codexSignInSavedAnywayText(forkT))
+      }
       return result.state
     })
+    if (outcome.is === 'saved') {
+      return
+    }
     if (request.current !== requestId) {
       // The dialog was closed, so this can only be said outside it.
       if (outcome.is === 'unrestored' || outcome.is === 'overtaken') {
         toast.error(failureText(outcome.is, forkT))
-      } else if (outcome.is === 'saved') {
-        toast.info(codexSignInSavedAnywayText(forkT))
       }
       return
     }
     request.current = null
-    if (outcome.is === 'saved') {
-      close()
-    } else {
-      setPhase('editing')
-      setFailure(outcome.is)
-    }
+    setPhase('editing')
+    setFailure(outcome.is)
   }
 
   const nameRefused = failure === 'token-as-name'

@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CodexDeviceCodePrompt } from '#shared/agent-accounts/codex/codex-device-code'
 import { CODEX_LOGIN_CANCELLED_MESSAGE } from '#shared/agent-accounts/codex/codex-auth-errors'
+import type { CodexManagedAccount } from '#shared/agent-accounts/managed-account-types'
 import type { Store } from '../persistence/loading-store/store'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import { classifyCodexDeviceCodeFailure } from './login/codex-device-code-login'
@@ -74,7 +75,7 @@ const PROMPT = [
 const NEW_LOGIN = auth('new')
 /** The login of the account being signed in again, renewed. */
 const RENEWED = auth(aId).replace('"refresh_token":"test"', '"refresh_token":"renewed"')
-const loginOf = (email: string, workspace: string, user?: string): string => {
+const loginOf = (email: string, workspace?: string, user?: string): string => {
   const claims = { email, 'https://api.openai.com/auth': { chatgpt_user_id: user } }
   const token = `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.`
   const tokens = { id_token: token, access_token: 'fake', refresh_token: 'fake' }
@@ -88,8 +89,9 @@ const refuse = (line: string): string =>
  * Stands in for `codex login --device-auth`: prints the code, waits to be approved, then runs
  * `ending`. The waiting part is a child that ignores a polite stop, as behind a wrapper script;
  * `outlived` makes that child let go of the output, so the CLI counts as closed without it.
+ * `abandoned` runs `ending` while the child still waits.
  */
-function fakeCodex(ending: string, { outlived = false } = {}) {
+function fakeCodex(ending: string, { outlived = false, abandoned = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'fake-codex-device-'))
   roots.push(root)
   cli.path = join(root, 'codex')
@@ -99,7 +101,7 @@ function fakeCodex(ending: string, { outlived = false } = {}) {
   writeFileSync(
     cli.path,
     `#!/bin/sh\necho "$*" >> '${root}/calls'\ncat <<'EOF'\n${PROMPT}\nEOF\n` +
-      `sh -c '${wait}' ${outlived ? '>/dev/null 2>&1 ' : ''}&\nwait $!\n${ending}\n`
+      `sh -c '${wait}' ${outlived ? '>/dev/null 2>&1 ' : ''}&\n${abandoned ? `while [ ! -s '${root}/pids' ]; do sleep 0.02; done` : 'wait $!'}\n${ending}\n`
   )
   chmodSync(cli.path, 0o755)
   const read = (file: string): string =>
@@ -214,6 +216,122 @@ describe.skipIf(process.platform === 'win32')('Codex device code sign-in on this
       expect(await again.done).toMatchObject({ ok: true })
       expect(held().login).toBe(login)
     }
+  })
+
+  type Case = {
+    row?: Partial<CodexManagedAccount>
+    /** What the account's home holds; null for no file. */
+    file: string | null
+    approved: string
+    failure?: 'other-account' | 'unclear-account'
+  }
+  const signedOut = { signedOutAt: 1 }
+  const noWorkspace = { providerAccountId: null, workspaceAccountId: null }
+  const me = loginOf(own, aId, 'me')
+  const you = loginOf(own, aId, 'you')
+  const known = {
+    chatgptUser: {
+      id: 'me',
+      email: own,
+      providerAccountId: aId,
+      workspaceAccountId: aId,
+      lastAuthenticatedAt: 1
+    },
+    workspaceAccountId: aId,
+    lastAuthenticatedAt: 1
+  }
+  it.each<[string, Case]>([
+    ['a known user', { row: known, file: me, approved: you, failure: 'other-account' }],
+    ['a user listing learns', { file: me, approved: you, failure: 'other-account' }],
+    ['a signed-out row', { row: signedOut, file: me, approved: you, failure: 'other-account' }],
+    [
+      'no workspace anywhere',
+      {
+        row: noWorkspace,
+        file: loginOf(own, undefined, 'me'),
+        approved: loginOf(own, undefined, 'you'),
+        failure: 'other-account'
+      }
+    ],
+    [
+      'a workspace only the file has',
+      {
+        row: { ...noWorkspace, ...signedOut },
+        file: me,
+        approved: loginOf(own, 'org-else', 'me'),
+        failure: 'other-account'
+      }
+    ],
+    ['a file of someone else', { row: known, file: you, approved: me, failure: 'unclear-account' }],
+    ['that someone else', { row: known, file: you, approved: you, failure: 'unclear-account' }],
+    [
+      'a cut file',
+      { file: '{"auth_mode":"chatgpt","tok', approved: me, failure: 'unclear-account' }
+    ],
+    ['an API key', { file: '{"OPENAI_API_KEY":"sk-x"}', approved: me, failure: 'unclear-account' }],
+    [
+      'another user once signed out',
+      { row: { ...known, ...signedOut }, file: null, approved: you, failure: 'other-account' }
+    ],
+    ['the user of a known row', { row: known, file: me, approved: me }],
+    ['the user of a cut file', { row: known, file: '{"auth_mode":"chatgpt","tok', approved: me }],
+    ['the user of a signed-out row', { row: signedOut, file: me, approved: me }],
+    [
+      'that user under a new email',
+      { row: signedOut, file: me, approved: loginOf('new@x.test', aId, 'me') }
+    ],
+    [
+      'the user without a workspace',
+      {
+        row: noWorkspace,
+        file: loginOf(own, undefined, 'me'),
+        approved: loginOf(own, undefined, 'me')
+      }
+    ],
+    ['a signed-out user', { row: { ...known, ...signedOut }, file: null, approved: me }],
+    ['a signed-out user no row knows', { row: signedOut, file: null, approved: me }],
+    ['a signed-out user with an empty file', { row: signedOut, file: '', approved: me }],
+    [
+      'a signed-out user with an emptied file',
+      { row: signedOut, file: '{"auth_mode":"chatgpt","tokens":null}', approved: me }
+    ]
+  ])('goes by the row and its file to sign in %s', async (_, { row, file, approved, failure }) => {
+    fakeCodex(save(approved)).approve()
+    const { store, home, signIn, accounts } = await accountsFixture()
+    store.updateSettings({
+      codexManagedAccounts: store
+        .getSettings()
+        .codexManagedAccounts.map((entry) => (entry.id === aId ? { ...entry, ...row } : entry))
+    })
+    const path = join(home, 'auth.json')
+    if (file === null) {
+      rmSync(path)
+    } else {
+      writeFileSync(path, file)
+    }
+    await accounts.listAccounts()
+    const before = store.getSettings()
+    const result = await signIn(aId).done
+    if (failure) {
+      expect(result).toEqual({ ok: false, failure })
+      expect(existsSync(path) ? readFileSync(path, 'utf8') : null).toBe(file)
+      expect(store.getSettings()).toEqual(before)
+    } else {
+      expect(result).toMatchObject({ ok: true })
+      expect(readFileSync(path, 'utf8')).toBe(approved)
+    }
+  })
+
+  it('checks the home again right before it replaces the login', async () => {
+    fakeCodex(save(me)).approve()
+    const { home, signIn, accounts } = await accountsFixture()
+    const path = join(home, 'auth.json')
+    writeFileSync(path, me)
+    await accounts.listAccounts()
+    const again = signIn(aId)
+    again.onSaving.mockImplementation(() => writeFileSync(path, you))
+    expect(await again.done).toEqual({ ok: false, failure: 'unclear-account' })
+    expect(readFileSync(path, 'utf8')).toBe(you)
   })
 
   it.each(['cancelled', 'unreadable'])(
@@ -367,6 +485,35 @@ describe.skipIf(process.platform === 'win32')('Codex device code sign-in on this
       expect(await running.done).toEqual({ ok: false, failure: 'cancelled' })
     }
   )
+
+  it.each([
+    ['device code', true],
+    ['device code', false],
+    ['token', true],
+    ['token', false]
+  ])('ends what a failed %s sign-in leaves behind (output let go: %s)', async (kind, outlived) => {
+    const codex = fakeCodex('exit 1', { outlived, abandoned: true })
+    const { accounts, signIn } = await accountsFixture()
+    const idle = cli.shutdown.size
+    const request = { label: 'Team token', token: 'at-fork-test-token-0001' }
+    const signal = new AbortController().signal
+    const running = kind === 'token' ? accounts.saveAccessToken(request, signal) : signIn().done
+    const [, child] = await codex.processes()
+    expect(await running).toEqual({ ok: false, failure: 'failed' })
+    await vi.waitFor(() => expect(alive(child)).toBe(false), 500)
+    await vi.waitFor(() => expect(cli.shutdown.size).toBe(idle), 1_000)
+  })
+
+  it('leaves what a finished sign-in started alone', async () => {
+    const codex = fakeCodex(save(RENEWED), { outlived: true, abandoned: true })
+    const { signIn } = await accountsFixture()
+    const idle = cli.shutdown.size
+    const running = signIn(aId)
+    const [, child] = await codex.processes()
+    expect(await running.done).toMatchObject({ ok: true })
+    expect(cli.shutdown.size).toBe(idle)
+    expect(alive(child)).toBe(true)
+  })
 
   it('ends a browser sign-in too when quitting', async () => {
     const codex = fakeCodex('exit 0')

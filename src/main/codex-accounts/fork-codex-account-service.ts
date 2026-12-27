@@ -111,8 +111,8 @@ export class ForkCodexAccountService extends CodexAccountService {
     try {
       const state = await this.signInByDeviceCode({ signal }, accountId, {
         ...on,
-        assertReplaces: (identity, account) => {
-          const login = compareCodexLogin(identity, account)
+        assertReplaces: (identity, account, savedLogin) => {
+          const login = compareCodexLogin(identity, account, savedLogin)
           if (login !== 'same') {
             throw new CodexDeviceCodeError(login === 'other' ? 'other-account' : 'unclear-account')
           }

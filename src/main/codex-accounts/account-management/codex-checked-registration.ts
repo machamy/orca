@@ -25,8 +25,15 @@ export type CodexCheckedSignIn = {
   logIn: (home: string) => Promise<string>
   /** Who a login that proved good belongs to. */
   identify: (login: string) => CodexAuthIdentity
-  /** Throws when a login must not take the place of `account`'s. */
-  assertReplaces?: (identity: CodexAuthIdentity, account: CodexManagedAccount) => void
+  /**
+   * Throws when a login must not take the place of `account`'s. `savedLogin` is the auth.json text
+   * in its home: null without one, undefined when it can't be read.
+   */
+  assertReplaces?: (
+    identity: CodexAuthIdentity,
+    account: CodexManagedAccount,
+    savedLogin: string | null | undefined
+  ) => void
   /** The login is good and is being saved now, so a cancel can come too late from here on. */
   onSaving?: () => void
   error: (failure: CodexRegistrationFailure) => Error
@@ -84,7 +91,10 @@ export class CodexCheckedRegistration {
         // Upstream reads the staged file again here; only the text that was checked may be saved.
         importAuthFromHome: async (_stagingHome, managedHomePath) => {
           const home = await managedHomePaths.assert(managedHomePath, account.id)
-          await applyCodexLogin(home, checked.is!.login, (login) => {
+          const { login: approved, identity } = checked.is!
+          await applyCodexLogin(home, approved, (login) => {
+            // The home may have got another login since the check below.
+            signIn.assertReplaces?.(identity, selection.requireAccount(account.id), login.before)
             applied.login = login
           })
         }
@@ -105,7 +115,9 @@ export class CodexCheckedRegistration {
         const login = await signIn.logIn(stagingHome)
         const identity = signIn.identify(login)
         this.replacing = account.id
-        signIn.assertReplaces?.(identity, selection.requireAccount(account.id))
+        const home = await managedHomePaths.assert(account.managedHomePath, account.id)
+        const saved = await readSavedCodexLogin(home).catch(() => undefined)
+        signIn.assertReplaces?.(identity, selection.requireAccount(account.id), saved)
         checked.is = { login, identity }
         this.startSaving(signIn)
       })
