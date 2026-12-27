@@ -233,6 +233,7 @@
 1 src/main/codex-accounts/credentials/codex-credential-absence-grace.ts
 5 src/main/codex-accounts/credentials/managed-codex-auth-readiness.ts
 1 src/main/codex-accounts/legacy-wsl-auth-drain/legacy-wsl-auth-look.ts # once per distro and launch: runWslProcess, and a pane registry already warmed off the event loop
+1 src/main/codex-accounts/login/codex-device-code-login.ts # fork: runs upstream's login session, as service.ts does; it reads one small auth.json twice per sign-in
 6 src/main/codex-accounts/login/codex-login-session.ts
 2 src/main/codex-accounts/managed-homes/codex-config-mirror.ts
 3 src/main/codex-accounts/managed-homes/codex-managed-home-lifecycle.ts

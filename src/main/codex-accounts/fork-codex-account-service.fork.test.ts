@@ -22,6 +22,7 @@ import type { IpcHandleListener } from '../ipc/lazy-ipc-group'
 import type { Store } from '../persistence/loading-store/store'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import { isCodexHostAccountBlocked } from '../codex/history/resume/codex-resume-account-eligibility'
+import { CodexAccountRegistration } from './account-management/codex-account-registration'
 import { classifyCodexAccessTokenOutput } from './login/codex-access-token-login'
 import { aId, fixture, target } from './runtime-home/routing/named-codex-launch-home.test-fixture'
 
@@ -114,8 +115,10 @@ const BROKEN_JWT_LOGINS = [
 function heldCodex() {
   const root = mkdtempSync(join(tmpdir(), 'fake-codex-gate-'))
   roots.push(root)
+  // A test that fails first never releases it, and nothing else would end it once the test run is gone.
   const codex = fakeCodex(
-    `touch '${root}/started'; while [ ! -e '${root}/go' ]; do sleep 0.02; done; save`
+    `touch '${root}/started'; n=0; while [ ! -e '${root}/go' ]; do ` +
+      `[ -d '${root}' ] && [ $((n += 1)) -lt 1000 ] || exit 1; sleep 0.02; done; save`
   )
   return {
     ...codex,
@@ -352,7 +355,7 @@ describe.skipIf(process.platform === 'win32')('Codex access token accounts', () 
   ] as const)('never starts %s cancelled behind a token', async (_, method, signIn) => {
     const codex = heldCodex()
     const { accounts, store, save } = await accountsFixture()
-    const started = vi.spyOn(accounts['registration'], method)
+    const started = vi.spyOn(CodexAccountRegistration.prototype, method)
     const token = save({ label: 'First', token: TOKEN })
     await codex.started()
     const waiting = signIn(accounts)

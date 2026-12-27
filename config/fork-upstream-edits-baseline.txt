@@ -5,7 +5,7 @@
 # upstream b7cef53d024f1911aa07c356d5a609d3f9f711e1
 6 AGENTS.md
 160 README.md
-1 config/main-blocking-helper-baseline.txt
+2 config/main-blocking-helper-baseline.txt # each fork file that calls a blocking upstream helper needs its own row
 1 config/oxlint-side-effect-imports.json
 2 config/scripts/static-analysis/README.md # upstream's link check wants a row here for every ratchet
 145 docs/readme/README.ko.md
@@ -68,6 +68,7 @@
 3 src/renderer/src/components/right-sidebar/source-control/panel/file-filter-controls.tsx
 3 src/renderer/src/components/settings/accounts/account-directory.tsx
 2 src/renderer/src/components/settings/accounts/account-provider.tsx
+5 src/renderer/src/components/settings/accounts/account-row-more-menu.tsx # the menu takes no other item: its type, prop, argument and place are four spots
 9 src/renderer/src/components/settings/accounts/claude/accounts-pane-claude-account-row.tsx # one import, and one line for the usage cell and the buttons, which do not know the account
 5 src/renderer/src/components/settings/accounts/codex/accounts-pane-codex-account-row.tsx # two imports swapped where they stand, and the row passes its account and model on
 3 src/renderer/src/components/settings/advanced/ExperimentalPane.tsx

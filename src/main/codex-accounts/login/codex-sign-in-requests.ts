@@ -8,6 +8,8 @@ type SignInRequest = {
   /** Only `signing-in` can be cancelled through upstream; it has no handle before and none after. */
   stage: 'waiting' | 'signing-in' | 'signed-in'
   cancelled: boolean
+  /** Holds the account queue for up to 15 minutes, so later account changes don't wait behind it. */
+  deviceCode: boolean
   /** Set until upstream holds a handle: ends the request and keeps its sign-in from starting. */
   drop: () => void
 }
@@ -51,12 +53,17 @@ export class CodexSignInRequests {
   }
 
   /** `request` must reach the account queue before it first waits. */
-  async track<T>(request: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  async track<T>(
+    request: () => Promise<T>,
+    { signal, deviceCode = false }: { signal?: AbortSignal; deviceCode?: boolean } = {}
+  ): Promise<T> {
+    this.dropWaitingDeviceCodes()
     const dropped = Promise.withResolvers<never>()
     const entry: SignInRequest = {
       window: requestingWindow.getStore(),
       stage: 'waiting',
       cancelled: false,
+      deviceCode,
       drop: () => {
         entry.cancelled = true
         dropped.reject(new Error(CODEX_LOGIN_CANCELLED_MESSAGE))
@@ -98,6 +105,25 @@ export class CodexSignInRequests {
       }
     }
     return cancelled
+  }
+
+  /** A later account change replaces a device code still waiting its turn, as upstream does with a running sign-in. */
+  dropWaitingDeviceCodes(): void {
+    this.dropWaiting((request) => request.deviceCode)
+  }
+
+  /** For quitting: ends the running sign-in and lets no waiting one start. */
+  stopAll(): void {
+    this.dropWaiting(() => true)
+    this.login.cancel()
+  }
+
+  private dropWaiting(which: (request: SignInRequest) => boolean): void {
+    for (const request of this.requests) {
+      if (request.stage === 'waiting' && !request.cancelled && which(request)) {
+        request.drop()
+      }
+    }
   }
 
   private async start<T>(request: SignInRequest, change: () => Promise<T>): Promise<T> {

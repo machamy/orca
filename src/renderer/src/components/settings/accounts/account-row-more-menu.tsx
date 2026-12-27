@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 
 export type AccountRowMenuItems = Pick<
   ComponentProps<typeof AccountRowMoreMenu>,
-  'accountLabel' | 'reapply' | 'rename' | 'pause' | 'remove'
+  'accountLabel' | 'reapply' | 'rename' | 'pause' | 'remove' | 'extraItem'
 >
 
 /** Signing in again: a button on the row when required, otherwise an item in its menu. */
@@ -32,6 +32,7 @@ export function AccountRowMoreMenu({
   rename,
   signInAgain,
   copySignInLink,
+  extraItem,
   pause,
   remove,
   t = translate
@@ -53,6 +54,7 @@ export function AccountRowMoreMenu({
     disabled: boolean
     onCopyLink: () => void
   }
+  extraItem?: React.ReactNode
   pause?: {
     paused: boolean
     disabled: boolean
@@ -163,6 +165,7 @@ export function AccountRowMoreMenu({
             {t('accounts.claude.copySignInLink', 'Copy sign-in link instead')}
           </DropdownMenuItem>
         ) : null}
+        {extraItem}
         {pause ? (
           <DropdownMenuItem disabled={pause.disabled} onSelect={pause.onToggle}>
             {pause.paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}

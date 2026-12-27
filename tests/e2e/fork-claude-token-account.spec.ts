@@ -45,6 +45,8 @@ test('every call on the fork bridge has a handler', async ({ orcaPage }) => {
       codexAccessTokens: () =>
         window.api.codexAccessTokens.save('probe', { label: 'Bad', token: 'too short' }),
       codexAccessTokenCancel: () => window.api.codexAccessTokens.cancel('probe'),
+      codexDeviceCodes: () => window.api.codexDeviceCodes.signIn('probe', () => {}, 'no-account'),
+      codexDeviceCodeCancel: () => window.api.codexDeviceCodes.cancel('probe'),
       modelBadge: () => window.api.agentModelBadge.snapshot(),
       unityStatus: () => window.api.unity.worktreeStatus(nowhere),
       unitySeed: () => window.api.unity.seedWorktreeCache(nowhere),

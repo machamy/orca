@@ -6,7 +6,7 @@ import { registerCodexAccessTokenHandler } from './codex-access-token-accounts'
 
 vi.mock('electron', () => ({ ipcMain: {} }))
 
-it('stops only the request of the window that cancels or closes', async () => {
+it('stops only the request of the window that cancels, closes or reloads', async () => {
   const handlers = new Map<string, Parameters<IpcMain['handle']>[1]>()
   const cancelled: string[] = []
   registerCodexAccessTokenHandler(
@@ -32,13 +32,20 @@ it('stops only the request of the window that cancels or closes', async () => {
       cancel: () => handlers.get('codexAccounts:cancelAccessToken')!(event, 'same-id')
     }
   }
-  const [first, second, third] = [openWindow(1), openWindow(2), openWindow(3)]
-  const saves = [first.save('first'), second.save('second'), third.save('third')]
+  const [first, second, third, fourth] = [1, 2, 3, 4].map(openWindow)
+  const saves = [
+    first.save('first'),
+    second.save('second'),
+    third.save('third'),
+    fourth.save('fourth')
+  ]
 
   first.cancel()
   expect(cancelled).toEqual(['first'])
   second.sender.emit('destroyed')
   expect(cancelled).toEqual(['first', 'second'])
+  fourth.sender.emit('did-navigate')
+  expect(cancelled).toEqual(['first', 'second', 'fourth'])
   third.cancel()
   await Promise.all(saves)
   expect(third.sender.listenerCount('destroyed')).toBe(0)

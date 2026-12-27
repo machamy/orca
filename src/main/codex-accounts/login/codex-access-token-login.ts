@@ -1,4 +1,4 @@
-import { chmod, readFile } from 'node:fs/promises'
+import { chmod } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import {
@@ -8,14 +8,13 @@ import {
 import { isPlainRecord } from '#shared/validation/plain-record'
 import { withCliRuntimeOnPathAsync } from '#shared/shell/command-resolution/node-cli-command-async-resolution'
 import { resolveCodexCommandAsync } from '../../codex-cli/command'
-import { readCodexTopLevelString } from '../../codex/configuration/toml/config-toml-top-level-string'
 import { resolveStoredAuthMode } from '../credentials/codex-account-identity'
+import { CODEX_AUTH_FILE_STORE_ARGS, codexHomeReadsAuthFile } from './codex-auth-file-store'
 import { readSavedCodexLogin } from './codex-saved-login-file'
 
 const LOGIN_TIMEOUT_MS = 60_000
 const MAX_OUTPUT_BYTES = 8_192
-// The file store is forced: a token in the OS keyring would outlive its account.
-const LOGIN_ARGS = ['login', '--with-access-token', '-c', 'cli_auth_credentials_store=file']
+const LOGIN_ARGS = ['login', '--with-access-token', ...CODEX_AUTH_FILE_STORE_ARGS]
 
 export class CodexAccessTokenError extends Error {
   constructor(readonly failure: CodexAccessTokenFailure) {
@@ -58,7 +57,9 @@ export async function logInWithCodexAccessToken(
   token: string,
   signal: AbortSignal
 ): Promise<string> {
-  await assertHomeReadsAuthFile(home)
+  if (!(await codexHomeReadsAuthFile(home))) {
+    throw new CodexAccessTokenError('keyring-only')
+  }
   const program = await resolveCodexCommandAsync()
   const env = await withCliRuntimeOnPathAsync(program, {
     ...process.env,
@@ -112,12 +113,4 @@ function isLoginWithCodexAccessToken(login: string, token: string): boolean {
     ? ['personalAccessToken', 'personal_access_token']
     : ['agentIdentity', 'agent_identity']
   return isPlainRecord(auth) && resolveStoredAuthMode(auth) === mode && auth[saved] === token
-}
-
-async function assertHomeReadsAuthFile(home: string): Promise<void> {
-  const config = await readFile(join(home, 'config.toml'), 'utf8').catch(() => '')
-  const store = readCodexTopLevelString(config, 'cli_auth_credentials_store')
-  if (store && store !== 'file' && store !== 'auto') {
-    throw new CodexAccessTokenError('keyring-only')
-  }
 }

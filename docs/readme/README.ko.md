@@ -39,7 +39,7 @@
 >   [`FORK_CHANGELOG.en.md`](../../FORK_CHANGELOG.en.md)(영어 번역). 단계별 상세와 커밋
 >   해시는 이 README가 아니라 변경 이력에만 둡니다.
 > - **버전 표기**: `<원본 릴리스>-machamy.<앞>.<뒤>.local.<타임스탬프>.<커밋12자리>` — 예:
->   `1.4.324-machamy.41.0.local.…`. 원본 릴리스는
+>   `1.4.324-machamy.42.0.local.…`. 원본 릴리스는
 >   [`FORK_UPSTREAM_RELEASE`](../../FORK_UPSTREAM_RELEASE), `앞.뒤`는
 >   [`FORK_VERSION`](../../FORK_VERSION) 값입니다. 포크 기능은 앞을, 원본 따라가기는 뒤를 올립니다.
 > - **배포 불가 — 각자 직접 빌드하세요.** 로컬 빌드는 자체 서명(`Orca Local Signing`)이라
