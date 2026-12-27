@@ -1,6 +1,7 @@
 import { chmod } from 'node:fs/promises'
 import { join } from 'node:path'
-import { runProcess } from '@orca/process-host'
+import { runProcess, spawnProcess } from '@orca/process-host'
+import type { LaunchedProcess, ProcessSpec } from '@orca/process-host/process-spec'
 import {
   isCodexPersonalAccessToken,
   type CodexAccessTokenFailure
@@ -10,6 +11,7 @@ import { withCliRuntimeOnPathAsync } from '#shared/shell/command-resolution/node
 import { resolveCodexCommandAsync } from '../../codex-cli/command'
 import { resolveStoredAuthMode } from '../credentials/codex-account-identity'
 import { CODEX_AUTH_FILE_STORE_ARGS, codexHomeReadsAuthFile } from './codex-auth-file-store'
+import { ownCodexLoginGroup } from './codex-login-process-group'
 import { readSavedCodexLogin } from './codex-saved-login-file'
 
 const LOGIN_TIMEOUT_MS = 60_000
@@ -76,7 +78,8 @@ export async function logInWithCodexAccessToken(
       maxOutputBytes: MAX_OUTPUT_BYTES,
       signal,
       // The caller deletes the home next, so nothing that could still write there may be left.
-      terminationBarrier: true
+      terminationBarrier: true,
+      ...(process.platform === 'win32' ? {} : { launch: launchOwned })
     },
     'tail'
   ).catch((error: NodeJS.ErrnoException) => {
@@ -99,6 +102,11 @@ export async function logInWithCodexAccessToken(
   }
   await chmod(join(home, 'auth.json'), 0o600)
   return login
+}
+
+function launchOwned(spec: ProcessSpec): LaunchedProcess {
+  const child = spawnProcess(spec)
+  return { child, withdrawPendingLaunch: () => {}, ownedGroup: ownCodexLoginGroup(child) }
 }
 
 /** Whether auth.json text is the login the Codex CLI saves for `token`: both kinds are kept as they were given. */

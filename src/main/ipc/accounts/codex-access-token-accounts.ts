@@ -12,7 +12,9 @@ export function registerCodexAccessTokenHandler(
   ipc.handle(
     'codexAccounts:saveAccessToken',
     ({ sender }, requestId: string, request: CodexAccessTokenRequest) =>
-      requests.run(sender, requestId, (signal) => codexAccounts.saveAccessToken(request, signal))
+      requests.run(sender, requestId, (signal, onSaving) =>
+        codexAccounts.saveAccessToken(request, signal, onSaving)
+      )
   )
   ipc.handle('codexAccounts:cancelAccessToken', ({ sender }, requestId: string) =>
     requests.cancel(sender, requestId)

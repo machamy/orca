@@ -6,6 +6,7 @@ import type {
 } from '#shared/agent-accounts/codex/codex-access-token'
 import {
   CODEX_DEVICE_CODE_PROMPT_CHANNEL,
+  CODEX_SIGN_IN_SAVING_CHANNEL,
   type CodexDeviceCodePrompt,
   type CodexDeviceCodeResult
 } from '#shared/agent-accounts/codex/codex-device-code'
@@ -21,8 +22,12 @@ export type ForkPreloadApi = {
     add: (account: { label: string; apiKey: string }) => Promise<ClaudeRateLimitAccountsState>
   }
   codexAccessTokens: {
-    /** Saves a pasted Codex access token as an account on this device, or replaces one's token. */
-    save: (requestId: string, request: CodexAccessTokenRequest) => Promise<CodexAccessTokenResult>
+    /** Saves a pasted Codex access token as an account on this device, or replaces one's token. `onSaving`: it was accepted, and a cancel can come too late. */
+    save: (
+      requestId: string,
+      request: CodexAccessTokenRequest,
+      onSaving?: () => void
+    ) => Promise<CodexAccessTokenResult>
     /** Stops this window's `save` of that id; other windows' requests go on. */
     cancel: (requestId: string) => Promise<void>
   }
@@ -30,7 +35,7 @@ export type ForkPreloadApi = {
     /** Adds a Codex account on this device, or signs `accountId` in again, with a code approved in any browser. */
     signIn: (
       requestId: string,
-      onPrompt: (prompt: CodexDeviceCodePrompt) => void,
+      on: { onPrompt: (prompt: CodexDeviceCodePrompt) => void; onSaving?: () => void },
       accountId?: string
     ) => Promise<CodexDeviceCodeResult>
     /** Stops this window's `signIn` of that id. */
@@ -59,28 +64,48 @@ export const forkApi: ForkPreloadApi = {
     add: (account) => ipcRenderer.invoke('claudeAccounts:addApiKey', account)
   },
   codexAccessTokens: {
-    save: (requestId, request) =>
-      ipcRenderer.invoke('codexAccounts:saveAccessToken', requestId, request),
+    save: (requestId, request, onSaving) =>
+      hearAbout(requestId, { [CODEX_SIGN_IN_SAVING_CHANNEL]: onSaving }, () =>
+        ipcRenderer.invoke('codexAccounts:saveAccessToken', requestId, request)
+      ),
     cancel: (requestId) => ipcRenderer.invoke('codexAccounts:cancelAccessToken', requestId)
   },
   codexDeviceCodes: {
-    signIn: async (requestId, onPrompt, accountId) => {
-      const listener = (
-        _event: Electron.IpcRendererEvent,
-        promptedId: string,
-        prompt: CodexDeviceCodePrompt
-      ): void => {
-        if (promptedId === requestId) {
-          onPrompt(prompt)
-        }
-      }
-      ipcRenderer.on(CODEX_DEVICE_CODE_PROMPT_CHANNEL, listener)
-      try {
-        return await ipcRenderer.invoke('codexAccounts:signInWithDeviceCode', requestId, accountId)
-      } finally {
-        ipcRenderer.removeListener(CODEX_DEVICE_CODE_PROMPT_CHANNEL, listener)
-      }
-    },
+    signIn: (requestId, { onPrompt, onSaving }, accountId) =>
+      hearAbout(
+        requestId,
+        {
+          [CODEX_DEVICE_CODE_PROMPT_CHANNEL]: onPrompt,
+          [CODEX_SIGN_IN_SAVING_CHANNEL]: onSaving
+        },
+        () => ipcRenderer.invoke('codexAccounts:signInWithDeviceCode', requestId, accountId)
+      ),
     cancel: (requestId) => ipcRenderer.invoke('codexAccounts:cancelDeviceCode', requestId)
+  }
+}
+
+/** Runs `request` and passes on what main sends about it meanwhile, by channel. */
+async function hearAbout<T>(
+  requestId: string,
+  heard: Record<string, ((message: CodexDeviceCodePrompt) => void) | undefined>,
+  request: () => Promise<T>
+): Promise<T> {
+  const listeners = Object.entries(heard).map(([channel, handle]) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      aboutId: string,
+      message: CodexDeviceCodePrompt
+    ): void => {
+      if (aboutId === requestId) {
+        handle?.(message)
+      }
+    }
+    ipcRenderer.on(channel, listener)
+    return () => ipcRenderer.removeListener(channel, listener)
+  })
+  try {
+    return await request()
+  } finally {
+    listeners.forEach((stop) => stop())
   }
 }

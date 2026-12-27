@@ -28,6 +28,7 @@ import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-conte
 import { CODEX_LOGIN_CANCELLED_MESSAGE } from '#shared/agent-accounts/codex/codex-auth-errors'
 import type { CodexManagedAccountSummary } from '#shared/agent-accounts/managed-account-types'
 import { getManagedAccountPrimaryLabel } from '#shared/agent-accounts/managed-account-display-names'
+import { codexSignInSavedAnywayText } from './codex-device-code-failure-text'
 
 function failureText(failure: CodexAccessTokenFailure, forkT: ForkTranslate): string {
   switch (failure) {
@@ -111,7 +112,8 @@ export function CodexAccessTokenDialog({
   const forkT = useForkTranslate()
   const [label, setLabel] = useState('')
   const [token, setToken] = useState('')
-  const [checking, setChecking] = useState(false)
+  const [phase, setPhase] = useState<'editing' | 'checking' | 'saving'>('editing')
+  const checking = phase !== 'editing'
   const [failure, setFailure] = useState<CodexAccessTokenFailure | null>(null)
   const request = useRef<string | null>(null)
   const canSave = !checking && token.trim().length > 0 && (account || label.trim().length > 0)
@@ -121,11 +123,14 @@ export function CodexAccessTokenDialog({
     onOpenChange(false)
     setLabel('')
     setToken('')
-    setChecking(false)
+    setPhase('editing')
     setFailure(null)
   }
 
   const cancel = (): void => {
+    if (phase === 'saving') {
+      return
+    }
     if (request.current) {
       void window.api.codexAccessTokens.cancel(request.current)
     }
@@ -145,14 +150,22 @@ export function CodexAccessTokenDialog({
     request.current = requestId
     // An error the runner reports itself leaves this as it is, and the dialog stays open.
     const outcome: { is: CodexAccessTokenFailure | 'saved' } = { is: 'failed' }
-    setChecking(true)
+    setPhase('checking')
     setFailure(null)
     await model.runCodexAccountAction(account ? `reauth:${account.id}` : 'adding', async () => {
-      const result = await window.api.codexAccessTokens.save(requestId, {
-        label: account?.email ?? label,
-        token,
-        ...(account ? { accountId: account.id } : {})
-      })
+      const result = await window.api.codexAccessTokens.save(
+        requestId,
+        {
+          label: account?.email ?? label,
+          token,
+          ...(account ? { accountId: account.id } : {})
+        },
+        () => {
+          if (request.current === requestId) {
+            setPhase('saving')
+          }
+        }
+      )
       if (!result.ok) {
         outcome.is = result.failure
         // The runner says nothing about a cancelled sign-in; the reason belongs in this dialog.
@@ -165,6 +178,8 @@ export function CodexAccessTokenDialog({
       // The dialog was closed, so this can only be said outside it.
       if (outcome.is === 'unrestored' || outcome.is === 'overtaken') {
         toast.error(failureText(outcome.is, forkT))
+      } else if (outcome.is === 'saved') {
+        toast.info(codexSignInSavedAnywayText(forkT))
       }
       return
     }
@@ -172,7 +187,7 @@ export function CodexAccessTokenDialog({
     if (outcome.is === 'saved') {
       close()
     } else {
-      setChecking(false)
+      setPhase('editing')
       setFailure(outcome.is)
     }
   }
@@ -287,14 +302,22 @@ export function CodexAccessTokenDialog({
             <ExternalLink className="size-3" />
           </Button>
           <DialogFooter>
-            <Button type="button" variant="ghost" size="sm" onClick={cancel}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={phase === 'saving'}
+              onClick={cancel}
+            >
               {t('auto.components.settings.AccountsPane.dbb9626ed1', 'Cancel')}
             </Button>
             <Button type="submit" size="sm" disabled={!canSave}>
               {checking && <LoadingSpinner className="size-3.5" />}
-              {checking
-                ? forkT('accounts.codex.accessToken.checking', 'Checking the token…')
-                : t('auto.components.settings.AccountsPane.590a3130f9', 'Save')}
+              {phase === 'saving'
+                ? forkT('accounts.codex.saving', 'Saving…')
+                : phase === 'checking'
+                  ? forkT('accounts.codex.accessToken.checking', 'Checking the token…')
+                  : t('auto.components.settings.AccountsPane.590a3130f9', 'Save')}
             </Button>
           </DialogFooter>
         </form>

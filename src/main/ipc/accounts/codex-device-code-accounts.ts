@@ -12,11 +12,14 @@ export function registerCodexDeviceCodeHandler(
   ipc.handle(
     'codexAccounts:signInWithDeviceCode',
     ({ sender }, requestId: string, accountId?: string) =>
-      requests.run(sender, requestId, (signal) =>
-        codexAccounts.signInWithDeviceCodeHere(accountId, signal, (prompt) => {
-          if (!signal.aborted) {
-            sender.send(CODEX_DEVICE_CODE_PROMPT_CHANNEL, requestId, prompt)
-          }
+      requests.run(sender, requestId, (signal, onSaving) =>
+        codexAccounts.signInWithDeviceCodeHere(accountId, signal, {
+          onPrompt: (prompt) => {
+            if (!signal.aborted) {
+              sender.send(CODEX_DEVICE_CODE_PROMPT_CHANNEL, requestId, prompt)
+            }
+          },
+          onSaving
         })
       )
   )

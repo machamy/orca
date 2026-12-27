@@ -72,15 +72,24 @@ const PROMPT = [
   ''
 ].join('\n')
 const NEW_LOGIN = auth('new')
+/** The login of the account being signed in again, renewed. */
+const RENEWED = auth(aId).replace('"refresh_token":"test"', '"refresh_token":"renewed"')
+const loginOf = (email: string, workspace: string, user?: string): string => {
+  const claims = { email, 'https://api.openai.com/auth': { chatgpt_user_id: user } }
+  const token = `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.`
+  const tokens = { id_token: token, access_token: 'fake', refresh_token: 'fake' }
+  return JSON.stringify({ auth_mode: 'chatgpt', tokens: { ...tokens, account_id: workspace } })
+}
 const save = (text: string): string => `printf '%s' '${text}' > "$CODEX_HOME/auth.json"`
 const refuse = (line: string): string =>
   `echo 'Error logging in with device code: ${line}' >&2; exit 1`
 
 /**
  * Stands in for `codex login --device-auth`: prints the code, waits to be approved, then runs
- * `ending`. The waiting part is a child that ignores a polite stop, as behind a wrapper script.
+ * `ending`. The waiting part is a child that ignores a polite stop, as behind a wrapper script;
+ * `outlived` makes that child let go of the output, so the CLI counts as closed without it.
  */
-function fakeCodex(ending: string) {
+function fakeCodex(ending: string, { outlived = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'fake-codex-device-'))
   roots.push(root)
   cli.path = join(root, 'codex')
@@ -90,7 +99,7 @@ function fakeCodex(ending: string) {
   writeFileSync(
     cli.path,
     `#!/bin/sh\necho "$*" >> '${root}/calls'\ncat <<'EOF'\n${PROMPT}\nEOF\n` +
-      `sh -c '${wait}' &\nwait $!\n${ending}\n`
+      `sh -c '${wait}' ${outlived ? '>/dev/null 2>&1 ' : ''}&\nwait $!\n${ending}\n`
   )
   chmodSync(cli.path, 0o755)
   const read = (file: string): string =>
@@ -131,8 +140,10 @@ async function accountsFixture() {
   const signIn = (accountId?: string) => {
     const cancel = new AbortController()
     const prompted = Promise.withResolvers<CodexDeviceCodePrompt>()
-    const done = accounts.signInWithDeviceCodeHere(accountId, cancel.signal, prompted.resolve)
-    return { cancel: () => cancel.abort(), prompted: prompted.promise, done }
+    const onSaving = vi.fn()
+    const on = { onPrompt: prompted.resolve, onSaving }
+    const done = accounts.signInWithDeviceCodeHere(accountId, cancel.signal, on)
+    return { cancel: () => cancel.abort(), prompted: prompted.promise, onSaving, done }
   }
   return { accounts, store, home: a, held, signIn, runtimeHome: service }
 }
@@ -162,17 +173,96 @@ describe.skipIf(process.platform === 'win32')('Codex device code sign-in on this
   })
 
   it('replaces the login of an account only with the approved one', async () => {
-    const codex = fakeCodex(save(NEW_LOGIN))
+    const codex = fakeCodex(save(RENEWED))
     const { store, held, signIn } = await accountsFixture()
     const again = signIn(aId)
     await again.prompted
     expect(held().login).toBe(auth(aId))
+    again.onSaving.mockImplementation(() => expect(held().login).toBe(auth(aId)))
     codex.approve()
     expect(await again.done).toMatchObject({ ok: true })
-    expect(held().login).toBe(NEW_LOGIN)
-    expect(store.getSettings().codexManagedAccounts.find((row) => row.id === aId)!.email).toBe(
-      'new@synthetic.test'
-    )
+    expect(again.onSaving).toHaveReturnedTimes(1)
+    expect(held().login).toBe(RENEWED)
+    const row = store.getSettings().codexManagedAccounts.find((entry) => entry.id === aId)!
+    expect(row).toMatchObject({ email: `${aId}@synthetic.test`, providerAccountId: aId })
+  })
+
+  const own = `${aId}@synthetic.test`
+  it.each([
+    ['another person and workspace', undefined, NEW_LOGIN, 'other-account'],
+    ['another person in the workspace', undefined, loginOf('x@x.test', aId), 'other-account'],
+    ['the person in another workspace', 'me', loginOf(own, 'other', 'me'), 'other-account'],
+    ['another user under the same email', 'me', loginOf(own, aId, 'you'), 'other-account'],
+    ['a login that names no user', 'me', loginOf(own, aId), 'unclear-account'],
+    ['the user under a new email', 'me', loginOf('new@x.test', aId, 'me'), null],
+    ['the same email, no user known yet', undefined, loginOf(own, aId, 'me'), null]
+  ])('signs in again with %s only if it is the same account', async (_, user, login, failure) => {
+    fakeCodex(save(login)).approve()
+    const { store, home, held, signIn, accounts } = await accountsFixture()
+    if (user) {
+      writeFileSync(join(home, 'auth.json'), loginOf(own, aId, user))
+      await accounts.listAccounts()
+      expect(store.getSettings().codexManagedAccounts[0].chatgptUser?.id).toBe(user)
+    }
+    const before = held()
+    const again = signIn(aId)
+    if (failure) {
+      expect(await again.done).toEqual({ ok: false, failure })
+      expect(held()).toEqual(before)
+      expect(again.onSaving).not.toHaveBeenCalled()
+    } else {
+      expect(await again.done).toMatchObject({ ok: true })
+      expect(held().login).toBe(login)
+    }
+  })
+
+  it.each(['cancelled', 'unreadable'])(
+    'keeps file and row on one account when accounts are listed before a replacement is %s',
+    async (how) => {
+      fakeCodex(save(NEW_LOGIN)).approve()
+      const { accounts, store, home, held } = await accountsFixture()
+      const before = held()
+      const cancel = new AbortController()
+      const paths = accounts['managedHomePaths']
+      const assertHome = paths.assert.bind(paths)
+      let listed = false
+      vi.spyOn(paths, 'assert').mockImplementation(async (...args) => {
+        if (!listed && readFileSync(join(home, 'auth.json'), 'utf8') === NEW_LOGIN) {
+          listed = true
+          await accounts.listAccounts()
+          if (how === 'unreadable') {
+            throw new Error('not readable')
+          }
+          cancel.abort()
+        }
+        return assertHome(...args)
+      })
+      // Only a paired phone may still put another ChatGPT account in an account's place.
+      const channel = { signal: cancel.signal, onPrompt: () => {}, nextCode: async () => '' }
+      await expect(accounts.signInWithDeviceCode(channel, aId)).rejects.toThrow(
+        how === 'unreadable' ? 'not readable' : CODEX_LOGIN_CANCELLED_MESSAGE
+      )
+      expect(listed).toBe(true)
+      expect(held()).toEqual(before)
+      await accounts.listAccounts()
+      expect(held()).toEqual(before)
+
+      writeFileSync(join(home, 'auth.json'), NEW_LOGIN)
+      await accounts.listAccounts()
+      expect(store.getSettings().codexManagedAccounts[0].email).toBe('new@synthetic.test')
+    }
+  )
+
+  it('reports the account it saved when a cancel comes too late', async () => {
+    fakeCodex(save(RENEWED)).approve()
+    const { held, signIn, runtimeHome } = await accountsFixture()
+    const again = signIn(aId)
+    vi.spyOn(runtimeHome, 'syncForCurrentSelection').mockImplementationOnce(() => {
+      expect(again.onSaving).toHaveBeenCalledTimes(1)
+      again.cancel()
+    })
+    expect(await again.done).toMatchObject({ ok: true })
+    expect(held().login).toBe(RENEWED)
   })
 
   it.each([
@@ -202,7 +292,7 @@ describe.skipIf(process.platform === 'win32')('Codex device code sign-in on this
   })
 
   it('puts the old login back when saving the account fails after it was replaced', async () => {
-    const codex = fakeCodex(save(NEW_LOGIN))
+    const codex = fakeCodex(save(RENEWED))
     codex.approve()
     const { held, signIn, runtimeHome } = await accountsFixture()
     const before = held()
@@ -241,18 +331,42 @@ describe.skipIf(process.platform === 'win32')('Codex device code sign-in on this
     expect(held()).toEqual(before)
   })
 
-  it('ends a token check too when quitting', async () => {
-    const codex = fakeCodex('exit 0')
+  it('leaves nothing of a token check when Orca is gone right after quitting', async () => {
+    const codex = fakeCodex('exit 0', { outlived: true })
     const { accounts, held } = await accountsFixture()
     const before = held()
     const request = { label: 'Team token', token: 'at-fork-test-token-0001' }
     const saving = accounts.saveAccessToken(request, new AbortController().signal)
     const processes = await codex.processes()
     quit()
+    await vi.waitFor(() => expect(processes.filter(alive)).toEqual([]), 500)
     expect(await saving).toEqual({ ok: false, failure: 'cancelled' })
-    expect(processes.filter(alive)).toEqual([])
     expect(held()).toEqual(before)
   })
+
+  it.each(['device code', 'token'])(
+    'still ends what outlived a cancelled %s sign-in when Orca quits next',
+    async (kind) => {
+      const codex = fakeCodex('exit 0', { outlived: true })
+      const { accounts, signIn } = await accountsFixture()
+      const idle = cli.shutdown.size
+      const cancel = new AbortController()
+      const request = { label: 'Team token', token: 'at-fork-test-token-0001' }
+      const running =
+        kind === 'token'
+          ? { cancel: () => cancel.abort(), done: accounts.saveAccessToken(request, cancel.signal) }
+          : signIn()
+      const [parent, child] = await codex.processes()
+      running.cancel()
+      await vi.waitFor(() => expect(alive(parent)).toBe(false), 1_000)
+      expect(alive(child)).toBe(true)
+      quit()
+      await vi.waitFor(() => expect(alive(child)).toBe(false), 500)
+      // Well before the forced stop would come: from here on, the group's number is anyone's.
+      await vi.waitFor(() => expect(cli.shutdown.size).toBe(idle), 1_000)
+      expect(await running.done).toEqual({ ok: false, failure: 'cancelled' })
+    }
+  )
 
   it('ends a browser sign-in too when quitting', async () => {
     const codex = fakeCodex('exit 0')

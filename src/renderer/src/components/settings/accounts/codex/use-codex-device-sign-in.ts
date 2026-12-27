@@ -10,18 +10,23 @@ import type {
 import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 import { canPasteAccountCredential } from '../claude/claude-api-key-account-dialog'
-import { codexDeviceCodeFailureText } from './codex-device-code-failure-text'
+import {
+  codexDeviceCodeFailureText,
+  codexSignInSavedAnywayText
+} from './codex-device-code-failure-text'
 
 export type CodexDeviceSignInStatus =
   | { phase: 'starting' }
   | { phase: 'waiting'; prompt: CodexDeviceCodePrompt }
+  /** The code was approved; it is too late to stop. */
+  | { phase: 'saving' }
   | { phase: 'failed'; failure: CodexDeviceCodeFailure }
 
 export type CodexDeviceSignIn = {
   /** Null while no sign-in is shown. */
   status: CodexDeviceSignInStatus | null
   start: () => void
-  /** Stops the sign-in, if one runs, and closes it. */
+  /** Stops the sign-in, if one runs, and closes it; does nothing while it is being saved. */
   close: () => void
   /** Stops it for a code that ran out, and says so. */
   expire: () => void
@@ -59,9 +64,16 @@ export function useCodexDeviceSignIn(
     await runCodexAccountAction(accountId ? `reauth:${accountId}` : 'adding', async () => {
       const result = await window.api.codexDeviceCodes.signIn(
         requestId,
-        (prompt) => {
-          if (request.current === requestId) {
-            setStatus({ phase: 'waiting', prompt })
+        {
+          onPrompt: (prompt) => {
+            if (request.current === requestId) {
+              setStatus({ phase: 'waiting', prompt })
+            }
+          },
+          onSaving: () => {
+            if (request.current === requestId) {
+              setStatus({ phase: 'saving' })
+            }
           }
         },
         accountId
@@ -78,6 +90,8 @@ export function useCodexDeviceSignIn(
       // The dialog was closed, so this can only be said outside it.
       if (outcome.is === 'unrestored' || outcome.is === 'overtaken') {
         toast.error(codexDeviceCodeFailureText(outcome.is, forkTranslate))
+      } else if (outcome.is === 'saved') {
+        toast.info(codexSignInSavedAnywayText(forkTranslate))
       }
       return
     }
@@ -107,6 +121,9 @@ export function useCodexDeviceSignIn(
     status,
     start: () => void start(),
     close: () => {
+      if (status?.phase === 'saving') {
+        return
+      }
       stop()
       request.current = null
       setStatus(null)

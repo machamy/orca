@@ -1,13 +1,14 @@
 import type { WebContents } from 'electron'
+import { CODEX_SIGN_IN_SAVING_CHANNEL } from '#shared/agent-accounts/codex/codex-device-code'
 
-type Sender = Pick<WebContents, 'id' | 'once' | 'off'>
+type Sender = Pick<WebContents, 'id' | 'once' | 'off' | 'send'>
 
-/** Fork: requests a window runs by id. It cancels only its own, and they stop when its page goes away. */
+/** Fork: Codex sign-ins a window runs by id. It cancels only its own, and they stop when its page goes away. */
 export function windowOwnedRequests(): {
   run: <T>(
     sender: Sender,
     requestId: string,
-    handle: (signal: AbortSignal) => Promise<T>
+    handle: (signal: AbortSignal, onSaving: () => void) => Promise<T>
   ) => Promise<T>
   cancel: (sender: Sender, requestId: string) => void
 } {
@@ -24,7 +25,11 @@ export function windowOwnedRequests(): {
       sender.once('did-navigate', stop)
       sender.once('render-process-gone', stop)
       try {
-        return await handle(cancel.signal)
+        return await handle(cancel.signal, () => {
+          if (!cancel.signal.aborted) {
+            sender.send(CODEX_SIGN_IN_SAVING_CHANNEL, requestId)
+          }
+        })
       } finally {
         running.delete(key)
         sender.off('destroyed', stop)

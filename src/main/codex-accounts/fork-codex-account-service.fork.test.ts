@@ -444,6 +444,17 @@ describe.skipIf(process.platform === 'win32')('Codex access token accounts', () 
     expect(held()).toEqual(before)
   })
 
+  it('reports the token it saved when a cancel comes too late', async () => {
+    const { accounts, runtimeHome, held, replacement } = await tokenAccountFixture()
+    const cancel = new AbortController()
+    const onSaving = vi.fn(() => expect(held().login).not.toContain(NEW_TOKEN))
+    vi.spyOn(runtimeHome, 'syncForCurrentSelection').mockImplementationOnce(() => cancel.abort())
+    const saved = await accounts.saveAccessToken(replacement, cancel.signal, onSaving)
+    expect(saved).toMatchObject({ ok: true })
+    expect(onSaving).toHaveReturnedTimes(1)
+    expect(held().login).toContain(NEW_TOKEN)
+  })
+
   it('refuses every sign-in to a token account, which would replace the token', async () => {
     const { accounts, held, id } = await tokenAccountFixture()
     const before = held()

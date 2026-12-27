@@ -23,13 +23,17 @@ export type CodexCheckedSignIn = {
   signal: AbortSignal
   /** Signs in inside `home` and returns the auth.json text that proved good; only that text is saved. */
   logIn: (home: string) => Promise<string>
-  /** Who the saved login belongs to. */
-  identify: (home: string, accountId: string) => CodexAuthIdentity | Promise<CodexAuthIdentity>
+  /** Who a login that proved good belongs to. */
+  identify: (login: string) => CodexAuthIdentity
+  /** Throws when a login must not take the place of `account`'s. */
+  assertReplaces?: (identity: CodexAuthIdentity, account: CodexManagedAccount) => void
+  /** The login is good and is being saved now, so a cancel can come too late from here on. */
+  onSaving?: () => void
   error: (failure: CodexRegistrationFailure) => Error
 }
 
-/** The login the CLI left, once it was checked. */
-type CheckedLogin = { login: string | null }
+/** The login the CLI left and whose it is, once it was checked. */
+type CheckedLogin = { is: { login: string; identity: CodexAuthIdentity } | null }
 /** What a replacement has written so far, so that only this is undone. */
 type AppliedReplacement = {
   login?: AppliedCodexLogin
@@ -39,19 +43,24 @@ type AppliedReplacement = {
 /** Fork: upstream's registration for sign-ins that check their login first and undo a replacement that fails later. */
 export class CodexCheckedRegistration {
   private readonly dependencies: CodexAccountRegistration['dependencies']
+  /** The account whose login is being replaced or put back. */
+  private replacing: string | null = null
 
   constructor(registration: CodexAccountRegistration) {
     this.dependencies = registration['dependencies']
+    this.keepRowsWhileReplacing()
   }
 
   /** Adds an account on this device. */
   async add(signIn: CodexCheckedSignIn): Promise<CodexRateLimitAccountsState> {
     let accountHome: string | undefined
-    const checked: CheckedLogin = { login: null }
+    const checked: CheckedLogin = { is: null }
     try {
       return await this.registration(signIn, checked).add({ runtime: 'host' }, async (home) => {
         accountHome = home
-        checked.login = await signIn.logIn(home)
+        const login = await signIn.logIn(home)
+        checked.is = { login, identity: signIn.identify(login) }
+        this.startSaving(signIn)
       })
     } catch (error) {
       // Upstream keeps a home it couldn't read; the login in it must still go.
@@ -68,14 +77,14 @@ export class CodexCheckedRegistration {
     signIn: CodexCheckedSignIn
   ): Promise<CodexRateLimitAccountsState> {
     const { managedHomes, managedHomePaths, selection } = this.dependencies
-    const checked: CheckedLogin = { login: null }
+    const checked: CheckedLogin = { is: null }
     const applied: AppliedReplacement = {}
     const registration = this.registration(signIn, checked, {
       managedHomes: withMethods(managedHomes, {
         // Upstream reads the staged file again here; only the text that was checked may be saved.
         importAuthFromHome: async (_stagingHome, managedHomePath) => {
           const home = await managedHomePaths.assert(managedHomePath, account.id)
-          await applyCodexLogin(home, checked.login!, (login) => {
+          await applyCodexLogin(home, checked.is!.login, (login) => {
             applied.login = login
           })
         }
@@ -93,11 +102,40 @@ export class CodexCheckedRegistration {
     })
     try {
       return await registration.reauthenticate(account.id, undefined, async (stagingHome) => {
-        checked.login = await signIn.logIn(stagingHome)
+        const login = await signIn.logIn(stagingHome)
+        const identity = signIn.identify(login)
+        this.replacing = account.id
+        signIn.assertReplaces?.(identity, selection.requireAccount(account.id))
+        checked.is = { login, identity }
+        this.startSaving(signIn)
       })
     } catch (error) {
       const left = await this.undo(account, applied)
       throw left ? signIn.error(left) : error
+    } finally {
+      this.replacing = null
+    }
+  }
+
+  private startSaving({ signal, error, onSaving }: CodexCheckedSignIn): void {
+    if (signal.aborted) {
+      throw error('cancelled')
+    }
+    onSaving?.()
+  }
+
+  /**
+   * Listing accounts relabels a row after the login in its home. Halfway through a replacement that
+   * login may still be undone, and the undo would take the new label for another writer's change.
+   */
+  private keepRowsWhileReplacing(): void {
+    const lookups = this.dependencies.selection['dependencies']
+    const read = lookups.readIdentityFromHostHome
+    lookups.readIdentityFromHostHome = (home, accountId, validate) => {
+      if (accountId === this.replacing) {
+        throw new Error('The login of this Codex account is being replaced.')
+      }
+      return read(home, accountId, validate)
     }
   }
 
@@ -168,7 +206,7 @@ export class CodexCheckedRegistration {
   }
 
   private registration(
-    { signal, identify, error }: CodexCheckedSignIn,
+    { signal, error }: CodexCheckedSignIn,
     checked: CheckedLogin,
     overrides: Partial<CodexAccountRegistration['dependencies']> = {}
   ): CodexAccountRegistration {
@@ -178,15 +216,14 @@ export class CodexCheckedRegistration {
       // Upstream saves the account right after this, so it is the last point a cancel can stop it.
       readIdentityFromHome: async (managedHomePath, accountId) => {
         const home = await this.dependencies.managedHomePaths.assert(managedHomePath, accountId)
-        const identity = await identify(home, accountId)
         const saved = await readSavedCodexLogin(home)
         if (signal.aborted) {
           throw error('cancelled')
         }
-        if (saved === null || saved !== checked.login) {
+        if (!checked.is || saved !== checked.is.login) {
           throw error('failed')
         }
-        return identity
+        return checked.is.identity
       }
     })
   }

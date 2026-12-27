@@ -37,11 +37,12 @@ No upstream merge: the same upstream as 41.0, plus fork features.
 **Added**
 
 - **Codex device code sign-in:** the key button on the Codex row in Settings → AI Provider Accounts is now a menu. "Sign in with a device code" shows a page, a code and the time left, and approving it in a browser on this computer or a phone adds the account. Personal Plus and Pro accounts, which can't make access tokens, work too. Device code sign-in has to be on first, in ChatGPT security settings or, for a workspace, in the permissions an admin manages. Adding an access token is in the same menu.
-- **Signing in again with a device code:** in the … menu of an existing account. The login is replaced only after the approved one proved complete; after a failure, a cancel or a timeout the old one stays. The same goes for signing a Codex account of this computer in from a phone.
+- **Signing in again with a device code:** in the … menu of an existing account. The login is replaced only after the approved one proved complete; after a failure, a cancel or a timeout the old one stays. The same goes for signing a Codex account of this computer in from a phone. In Settings the approved login also has to be the same ChatGPT account; another one is not saved, and Orca says to add it as a new account. Signing in again with the browser or from a phone still accepts another account, as upstream does.
 
 **Fixed**
 
-- Quitting Orca while it waited for a sign-in or a token check could leave the Codex CLI running on its own. It now ends with Orca.
+- Quitting Orca while it waited for a sign-in or a token check could leave the Codex CLI running on its own. On macOS and Linux, a device code sign-in and a token check are now killed at once, together with every process the CLI started. A browser sign-in only gets a stop signal sent to the CLI itself, so a CLI that ignores it, or a process under it, can stay.
+- Cancelling an access token while it was being saved said nothing, even when the token had been saved. Saving can no longer be cancelled, and a cancel that came too late now says that the account was saved. Device code sign-ins do the same.
 
 ---
 

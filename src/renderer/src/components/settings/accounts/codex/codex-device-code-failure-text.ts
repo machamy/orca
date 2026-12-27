@@ -51,6 +51,16 @@ export function codexDeviceCodeFailureText(
         'accounts.codex.deviceCode.keyringOnly',
         'Your Codex settings (cli_auth_credentials_store) keep sign-ins out of files. Orca accounts need "file" or "auto".'
       )
+    case 'other-account':
+      return forkT(
+        'accounts.codex.deviceCode.otherAccount',
+        'You approved it with another ChatGPT account, so this account keeps its sign-in. Add that one as a new account.'
+      )
+    case 'unclear-account':
+      return forkT(
+        'accounts.codex.deviceCode.unclearAccount',
+        'Orca could not tell whether that was the same ChatGPT account, so this account keeps its sign-in. Sign in again with the browser, or add a new account.'
+      )
     case 'superseded':
       return forkT(
         'accounts.codex.deviceCode.superseded',
@@ -73,4 +83,12 @@ export function codexDeviceCodeFailureText(
         'Codex could not finish the sign-in. Nothing was changed.'
       )
   }
+}
+
+/** For a cancel, of a device code or a token, that came after the account was saved. */
+export function codexSignInSavedAnywayText(forkT: ForkTranslate): string {
+  return forkT(
+    'accounts.codex.savedAnyway',
+    'It was too late to cancel: the account was already saved with the new sign-in.'
+  )
 }

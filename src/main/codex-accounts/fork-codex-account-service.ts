@@ -20,6 +20,8 @@ import {
   CodexCheckedRegistration,
   type CodexCheckedSignIn
 } from './account-management/codex-checked-registration'
+import { readCodexAuthIdentity } from './credentials/codex-auth-identity'
+import { compareCodexLogin } from './credentials/codex-login-comparison'
 import { CodexAccessTokenError, logInWithCodexAccessToken } from './login/codex-access-token-login'
 import { CodexDeviceCodeError, logInWithCodexDeviceCode } from './login/codex-device-code-login'
 import { CodexSignInRequests } from './login/codex-sign-in-requests'
@@ -36,7 +38,8 @@ export class ForkCodexAccountService extends CodexAccountService {
   /** Adds an account on this device from a pasted token, or replaces `accountId`'s token. */
   async saveAccessToken(
     request: CodexAccessTokenRequest,
-    cancelled: AbortSignal
+    cancelled: AbortSignal,
+    onSaving?: () => void
   ): Promise<CodexAccessTokenResult> {
     const token = request.token.trim()
     const label = request.label.trim()
@@ -50,6 +53,10 @@ export class ForkCodexAccountService extends CodexAccountService {
       return { ok: false, failure: 'failed' }
     }
     const signal = AbortSignal.any([cancelled, this.quitting])
+    const signInAs = (name: string): CodexCheckedSignIn => ({
+      ...this.tokenSignIn(name, token, signal),
+      onSaving
+    })
     this.signInRequests.dropWaitingDeviceCodes()
     this['supersedePendingLogin'](true)
     try {
@@ -58,8 +65,8 @@ export class ForkCodexAccountService extends CodexAccountService {
           throw new CodexAccessTokenError('cancelled')
         }
         return request.accountId
-          ? this.replaceToken(request.accountId, token, signal)
-          : this.checked.add(this.tokenSignIn(label, token, signal))
+          ? this.replaceToken(request.accountId, signInAs)
+          : this.checked.add(signInAs(label))
       })
       return { ok: true, state }
     } catch (error) {
@@ -87,19 +94,31 @@ export class ForkCodexAccountService extends CodexAccountService {
     channel: HostAccountSignInChannel,
     accountId?: string
   ): Promise<CodexRateLimitAccountsState> {
-    return this.signInByDeviceCode(channel, accountId, ({ url, userCode }) =>
-      channel.onPrompt({ url, userCode, needsCode: false })
-    )
+    return this.signInByDeviceCode(channel, accountId, {
+      onPrompt: ({ url, userCode }) => channel.onPrompt({ url, userCode, needsCode: false })
+    })
   }
 
-  /** The same sign-in for a window of this computer, which words the outcome itself. */
+  /**
+   * The same sign-in for a window of this computer, which words the outcome itself. Unlike upstream's
+   * sign-ins, it never gives an account's place to another ChatGPT account.
+   */
   async signInWithDeviceCodeHere(
     accountId: string | undefined,
     signal: AbortSignal,
-    onPrompt: (prompt: CodexDeviceCodePrompt) => void
+    on: { onPrompt: (prompt: CodexDeviceCodePrompt) => void; onSaving?: () => void }
   ): Promise<CodexDeviceCodeResult> {
     try {
-      return { ok: true, state: await this.signInByDeviceCode({ signal }, accountId, onPrompt) }
+      const state = await this.signInByDeviceCode({ signal }, accountId, {
+        ...on,
+        assertReplaces: (identity, account) => {
+          const login = compareCodexLogin(identity, account)
+          if (login !== 'same') {
+            throw new CodexDeviceCodeError(login === 'other' ? 'other-account' : 'unclear-account')
+          }
+        }
+      })
+      return { ok: true, state }
     } catch (error) {
       if (error instanceof CodexDeviceCodeError) {
         return { ok: false, failure: error.failure }
@@ -149,11 +168,18 @@ export class ForkCodexAccountService extends CodexAccountService {
   private async signInByDeviceCode(
     asked: Pick<HostAccountSignInChannel, 'signal'>,
     accountId: string | undefined,
-    onPrompt: (prompt: CodexDeviceCodePrompt) => void
+    {
+      onPrompt,
+      ...saving
+    }: { onPrompt: (prompt: CodexDeviceCodePrompt) => void } & Pick<
+      CodexCheckedSignIn,
+      'assertReplaces' | 'onSaving'
+    >
   ): Promise<CodexRateLimitAccountsState> {
     this.assertHasSignIn(accountId)
     const signal = AbortSignal.any([asked.signal, this.quitting])
     const signIn: CodexCheckedSignIn = {
+      ...saving,
       signal,
       logIn: (home) =>
         logInWithCodexDeviceCode(home, {
@@ -161,7 +187,13 @@ export class ForkCodexAccountService extends CodexAccountService {
           onPrompt,
           setCancel: (cancel) => this['signIn'].setCancel(cancel)
         }).finally(() => this['signIn'].setCancel(null)),
-      identify: (home, id) => this['identity'].readFromHome(home, id),
+      identify: (login) => {
+        const identity = readCodexAuthIdentity(login)
+        if (!identity) {
+          throw new CodexDeviceCodeError('failed')
+        }
+        return identity
+      },
       error: (failure) =>
         failure === 'cancelled'
           ? new Error(CODEX_LOGIN_CANCELLED_MESSAGE)
@@ -216,13 +248,12 @@ export class ForkCodexAccountService extends CodexAccountService {
 
   private async replaceToken(
     accountId: string,
-    token: string,
-    signal: AbortSignal
+    signInAs: (name: string) => CodexCheckedSignIn
   ): Promise<CodexRateLimitAccountsState> {
     const account = this['selection'].requireAccount(accountId)
     if (!isCodexAccessTokenAccount(account) || account.managedHomeRuntime === 'wsl') {
       throw new CodexAccessTokenError('failed')
     }
-    return this.checked.replace(account, this.tokenSignIn(account.email, token, signal))
+    return this.checked.replace(account, signInAs(account.email))
   }
 }

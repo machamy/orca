@@ -1,8 +1,6 @@
 import { chmod } from 'node:fs/promises'
 import { join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
-import { createPosixGroupTermination } from '@orca/process-host/posix-group-termination'
-import { signalProcessTree } from '@orca/process-host/process-tree-termination'
 import type {
   CodexDeviceCodeFailure,
   CodexDeviceCodePrompt
@@ -10,13 +8,13 @@ import type {
 import { CODEX_LOGIN_CANCELLED_MESSAGE } from '#shared/agent-accounts/codex/codex-auth-errors'
 import { errorMessage } from '#shared/errors/error-message'
 import { isPlainRecord } from '#shared/validation/plain-record'
-import { onHostShutdown } from '../../host/host-shutdown-state'
 import type { SignInOutcome } from '../../telemetry/account-sign-in-telemetry'
 import { isCodexSubscriptionAuth } from '../credentials/codex-account-identity'
 import { readCodexAuthIdentity } from '../credentials/codex-auth-identity'
 import { hasChatGptCredential } from '../credentials/codex-credential-fields'
 import { CODEX_AUTH_FILE_STORE_ARGS, codexHomeReadsAuthFile } from './codex-auth-file-store'
 import { DEVICE_AUTH_TIMEOUT_MS } from './codex-device-auth-prompt'
+import { ownCodexLoginGroup } from './codex-login-process-group'
 import { runCodexLoginSession } from './codex-login-session'
 import { readSavedCodexLogin } from './codex-saved-login-file'
 
@@ -36,6 +34,10 @@ const MESSAGES: Record<DeviceCodeError, string> = {
   'other-workspace': 'The Codex settings only allow another ChatGPT workspace.',
   'keyring-only':
     'The Codex settings (cli_auth_credentials_store) keep sign-ins out of files, where Orca needs them.',
+  'other-account':
+    'That was another ChatGPT account, so nothing was changed. Add it as a new account instead.',
+  'unclear-account':
+    'Orca could not tell whether that was the same ChatGPT account, so nothing was changed.',
   unrestored:
     'The sign-in could not be saved, and the account could not be put back as it was. Sign in again.',
   overtaken:
@@ -127,15 +129,9 @@ export async function logInWithCodexDeviceCode(
           // Its own group, so a wrapper script can't leave the real CLI waiting for the code.
           detached: true
         })
-        const group = createPosixGroupTermination(child, () => {})
-        stopProcesses = () => group.stop()
-        // Closing the window has only asked politely by now, and Orca won't be there to force it.
-        const forget = onHostShutdown(() => void signalProcessTree(child, 'SIGKILL'))
-        child.once('close', () => {
-          forget()
-          group.close()
-          stopProcesses = () => Promise.resolve()
-        })
+        const group = ownCodexLoginGroup(child)
+        stopProcesses = group.stop
+        child.once('close', group.close)
         return child
       },
       killProcessTree: async () => void (await stopProcesses()),

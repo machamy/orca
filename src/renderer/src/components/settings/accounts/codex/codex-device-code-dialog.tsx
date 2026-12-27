@@ -1,11 +1,14 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { useRetryCountdownSeconds } from '@/components/native-chat/messages/reasoning/use-retry-countdown-seconds'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import type { CodexDeviceCodePrompt } from '#shared/agent-accounts/codex/codex-device-code'
+import {
+  CODEX_DEVICE_CODE_PAGE_URL,
+  type CodexDeviceCodePrompt
+} from '#shared/agent-accounts/codex/codex-device-code'
 import type { CodexManagedAccountSummary } from '#shared/agent-accounts/managed-account-types'
 import { getManagedAccountPrimaryLabel } from '#shared/agent-accounts/managed-account-display-names'
 import { Button } from '../../../ui/button'
@@ -20,6 +23,8 @@ import {
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { codexDeviceCodeFailureText } from './codex-device-code-failure-text'
 import type { CodexDeviceSignIn } from './use-codex-device-sign-in'
+
+const SLOW_CODE_MS = 20_000
 
 /** Fork: shows the page and the code of a device code sign-in until it is approved, stopped or fails. */
 export function CodexDeviceCodeDialog({
@@ -65,10 +70,10 @@ export function CodexDeviceCodeDialog({
           <p role="alert" className="text-sm text-destructive">
             {codexDeviceCodeFailureText(status.failure, forkT)}
           </p>
+        ) : status?.phase === 'saving' ? (
+          <WaitingLine>{forkT('accounts.codex.saving', 'Saving…')}</WaitingLine>
         ) : (
-          <WaitingLine>
-            {forkT('accounts.codex.deviceCode.starting', 'Getting a code…')}
-          </WaitingLine>
+          <GettingCode />
         )}
         <p className="text-xs text-muted-foreground">
           {forkT(
@@ -77,7 +82,13 @@ export function CodexDeviceCodeDialog({
           )}
         </p>
         <DialogFooter>
-          <Button type="button" variant="ghost" size="sm" onClick={signIn.close}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={status?.phase === 'saving'}
+            onClick={signIn.close}
+          >
             {t('auto.components.settings.AccountsPane.dbb9626ed1', 'Cancel')}
           </Button>
           {status?.phase === 'failed' && (
@@ -88,6 +99,28 @@ export function CodexDeviceCodeDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function GettingCode(): React.JSX.Element {
+  const forkT = useForkTranslate()
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_CODE_MS)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <div className="space-y-2">
+      <WaitingLine>{forkT('accounts.codex.deviceCode.starting', 'Getting a code…')}</WaitingLine>
+      {slow && (
+        <p className="text-sm text-foreground">
+          {forkT(
+            'accounts.codex.deviceCode.slow',
+            'No code yet. If none appears, cancel and sign in with the browser instead, or update the Codex CLI.'
+          )}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -111,25 +144,40 @@ function WaitingSteps({
   return (
     <div className="space-y-4">
       <Step n={1} title={forkT('accounts.codex.deviceCode.openStep', 'Open this page and sign in')}>
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-xs text-foreground select-text">
-            {prompt.url}
-          </span>
-          <CopyTextButton
-            variant="outline"
-            text={prompt.url}
-            label={t('accounts.hostSignIn.copyLink', 'Copy link')}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => openAppHttpLink(prompt.url, { destination: 'system' })}
-          >
-            <ExternalLink />
-            {t('accounts.hostSignIn.open', 'Open')}
-          </Button>
-        </div>
+        {prompt.url === CODEX_DEVICE_CODE_PAGE_URL ? (
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 font-mono text-xs text-foreground select-text">
+              {CODEX_DEVICE_CODE_PAGE_URL}
+            </span>
+            <CopyTextButton
+              variant="outline"
+              text={CODEX_DEVICE_CODE_PAGE_URL}
+              label={t('accounts.hostSignIn.copyLink', 'Copy link')}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => openAppHttpLink(CODEX_DEVICE_CODE_PAGE_URL, { destination: 'system' })}
+            >
+              <ExternalLink />
+              {t('accounts.hostSignIn.open', 'Open')}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <p className="rounded bg-muted px-2 py-1 font-mono text-xs break-all text-foreground select-text">
+              {prompt.url}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {forkT(
+                'accounts.codex.deviceCode.unknownPage',
+                'This isn’t the page Orca knows ({{value0}}), so it can’t be opened or copied with a button here. Make sure it is OpenAI’s device sign-in page before you type it into a browser.',
+                { value0: CODEX_DEVICE_CODE_PAGE_URL }
+              )}
+            </p>
+          </>
+        )}
       </Step>
       <Step n={2} title={forkT('accounts.codex.deviceCode.codeStep', 'Enter this code there')}>
         <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-3">
