@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
+import { toast } from 'sonner'
 import type { ForkTranslate } from '@/i18n/fork-translate'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { useTranslate } from '@/i18n/use-translate'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { openCodexAccessTokenPage } from '@/lib/provider-accounts/codex-access-token-page'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -18,11 +19,12 @@ import { Label } from '../../../ui/label'
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 import {
-  CODEX_ACCESS_TOKEN_PAGE_URL,
   isAcceptableCodexAccessToken,
+  isCodexAccessTokenLabelSecret,
   MAX_CODEX_ACCESS_TOKEN_LABEL_LENGTH,
   type CodexAccessTokenFailure
 } from '#shared/agent-accounts/codex/codex-access-token'
+import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
 import { CODEX_LOGIN_CANCELLED_MESSAGE } from '#shared/agent-accounts/codex/codex-auth-errors'
 import type { CodexManagedAccountSummary } from '#shared/agent-accounts/managed-account-types'
 import { getManagedAccountPrimaryLabel } from '#shared/agent-accounts/managed-account-display-names'
@@ -32,7 +34,12 @@ function failureText(failure: CodexAccessTokenFailure, forkT: ForkTranslate): st
     case 'malformed':
       return forkT(
         'accounts.codex.accessToken.malformed',
-        'This is not a complete Codex access token. It starts with at-. API keys (sk-…) don’t work here.'
+        'This is not a complete Codex access token. It starts with at-. API keys (sk-…) and tokens from a personal browser sign-in don’t work here.'
+      )
+    case 'token-as-name':
+      return forkT(
+        'accounts.codex.accessToken.tokenAsName',
+        'The name looks like a token or key. Names are shown on screen, so give the account another one.'
       )
     case 'rejected':
       return forkT(
@@ -69,6 +76,11 @@ function failureText(failure: CodexAccessTokenFailure, forkT: ForkTranslate): st
         'accounts.codex.accessToken.keyringOnly',
         'Your Codex settings (cli_auth_credentials_store) keep sign-ins out of files. Token accounts need "file" or "auto".'
       )
+    case 'unrestored':
+      return forkT(
+        'accounts.codex.accessToken.unrestored',
+        'Codex could not save this token, and the account could not be put back as it was. Its saved token may have changed. Replace the token again.'
+      )
     case 'cancelled':
     case 'failed':
       return forkT(
@@ -96,11 +108,11 @@ export function CodexAccessTokenDialog({
   const [token, setToken] = useState('')
   const [checking, setChecking] = useState(false)
   const [failure, setFailure] = useState<CodexAccessTokenFailure | null>(null)
-  const attempt = useRef(0)
+  const request = useRef<string | null>(null)
   const canSave = !checking && token.trim().length > 0 && (account || label.trim().length > 0)
 
   const close = (): void => {
-    attempt.current += 1
+    request.current = null
     onOpenChange(false)
     setLabel('')
     setToken('')
@@ -109,8 +121,8 @@ export function CodexAccessTokenDialog({
   }
 
   const cancel = (): void => {
-    if (checking) {
-      void window.api.codexAccounts.cancelPendingLogin()
+    if (request.current) {
+      void window.api.codexAccessTokens.cancel(request.current)
     }
     close()
   }
@@ -120,13 +132,18 @@ export function CodexAccessTokenDialog({
       setFailure('malformed')
       return
     }
-    const current = ++attempt.current
+    if (!account && isCodexAccessTokenLabelSecret(label.trim(), token.trim())) {
+      setFailure('token-as-name')
+      return
+    }
+    const requestId = createNonSecureContextUuid()
+    request.current = requestId
     // An error the runner reports itself leaves this as it is, and the dialog stays open.
     const outcome: { is: CodexAccessTokenFailure | 'saved' } = { is: 'failed' }
     setChecking(true)
     setFailure(null)
     await model.runCodexAccountAction(account ? `reauth:${account.id}` : 'adding', async () => {
-      const result = await window.api.codexAccessTokens.save({
+      const result = await window.api.codexAccessTokens.save(requestId, {
         label: account?.email ?? label,
         token,
         ...(account ? { accountId: account.id } : {})
@@ -139,9 +156,14 @@ export function CodexAccessTokenDialog({
       outcome.is = 'saved'
       return result.state
     })
-    if (attempt.current !== current) {
+    if (request.current !== requestId) {
+      // The dialog was closed, so this can only be said outside it.
+      if (outcome.is === 'unrestored') {
+        toast.error(failureText(outcome.is, forkT))
+      }
       return
     }
+    request.current = null
     if (outcome.is === 'saved') {
       close()
     } else {
@@ -149,6 +171,13 @@ export function CodexAccessTokenDialog({
       setFailure(outcome.is)
     }
   }
+
+  const nameRefused = failure === 'token-as-name'
+  const failureNote = failure && (
+    <p id="codex-access-token-failure" role="alert" className="text-xs text-destructive">
+      {failureText(failure, forkT)}
+    </p>
+  )
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : cancel())}>
@@ -168,7 +197,7 @@ export function CodexAccessTokenDialog({
           <DialogDescription>
             {forkT(
               'accounts.codex.accessToken.description',
-              'Paste an access token made in a ChatGPT Business or Enterprise workspace. Personal plans such as Plus and Pro can’t make one. Usage counts toward the workspace of whoever made it.'
+              'Only Codex access tokens made in a ChatGPT Business or Enterprise workspace work here. Tokens from a personal Plus or Pro browser sign-in don’t. Usage counts toward the workspace of whoever made the token.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -191,9 +220,15 @@ export function CodexAccessTokenDialog({
                 value={label}
                 maxLength={MAX_CODEX_ACCESS_TOKEN_LABEL_LENGTH}
                 disabled={checking}
-                onChange={(event) => setLabel(event.target.value)}
+                onChange={(event) => {
+                  setLabel(event.target.value)
+                  setFailure(null)
+                }}
                 placeholder={forkT('accounts.codex.accessToken.labelPlaceholder', 'Team token')}
+                aria-invalid={nameRefused}
+                aria-describedby={nameRefused ? 'codex-access-token-failure' : undefined}
               />
+              {nameRefused && failureNote}
             </div>
           )}
           <div className="space-y-1.5">
@@ -212,20 +247,16 @@ export function CodexAccessTokenDialog({
                 setFailure(null)
               }}
               placeholder={forkT('accounts.codex.accessToken.tokenPlaceholder', 'at-…')}
-              aria-invalid={failure !== null}
-              aria-describedby={failure ? 'codex-access-token-failure' : undefined}
+              aria-invalid={failure !== null && !nameRefused}
+              aria-describedby={failure && !nameRefused ? 'codex-access-token-failure' : undefined}
             />
-            {failure && (
-              <p id="codex-access-token-failure" role="alert" className="text-xs text-destructive">
-                {failureText(failure, forkT)}
-              </p>
-            )}
+            {!nameRefused && failureNote}
           </div>
           <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
             <li>
               {forkT(
                 'accounts.codex.accessToken.noteExpiry',
-                'Codex doesn’t report when a token expires, so no date is shown. When it stops working, replace it from the account’s menu.'
+                'Tokens are not renewed automatically, and Codex doesn’t report when one expires. When it stops working, make a new one and replace it from the account’s menu.'
               )}
             </li>
             <li>
@@ -245,7 +276,7 @@ export function CodexAccessTokenDialog({
             type="button"
             variant="link-quiet"
             size="inlineText"
-            onClick={(event) => openAppHttpLink(CODEX_ACCESS_TOKEN_PAGE_URL, { event })}
+            onClick={() => openCodexAccessTokenPage()}
           >
             {forkT('accounts.codex.accessToken.openPage', 'Create or revoke tokens in ChatGPT')}
             <ExternalLink className="size-3" />

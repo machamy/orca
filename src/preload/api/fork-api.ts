@@ -17,7 +17,9 @@ export type ForkPreloadApi = {
   }
   codexAccessTokens: {
     /** Saves a pasted Codex access token as an account on this device, or replaces one's token. */
-    save: (request: CodexAccessTokenRequest) => Promise<CodexAccessTokenResult>
+    save: (requestId: string, request: CodexAccessTokenRequest) => Promise<CodexAccessTokenResult>
+    /** Stops this window's `save` of that id; other windows' requests go on. */
+    cancel: (requestId: string) => Promise<void>
   }
 }
 
@@ -42,6 +44,8 @@ export const forkApi: ForkPreloadApi = {
     add: (account) => ipcRenderer.invoke('claudeAccounts:addApiKey', account)
   },
   codexAccessTokens: {
-    save: (request) => ipcRenderer.invoke('codexAccounts:saveAccessToken', request)
+    save: (requestId, request) =>
+      ipcRenderer.invoke('codexAccounts:saveAccessToken', requestId, request),
+    cancel: (requestId) => ipcRenderer.invoke('codexAccounts:cancelAccessToken', requestId)
   }
 }

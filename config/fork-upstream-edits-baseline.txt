@@ -23,6 +23,7 @@
 3 src/main/claude/hook-service.ts
 1 src/main/codex-accounts/account-management/codex-account-service-types.ts
 1 src/main/codex-accounts/credentials/codex-auth-identity.ts
+2 src/main/codex-accounts/credentials/managed-codex-auth-readiness.ts
 1 src/main/codex-accounts/credentials/saved-codex-user.ts
 4 src/main/codex/history/resume/codex-resume-account-eligibility.ts
 1 src/main/index.ts
@@ -33,7 +34,7 @@
 3 src/main/providers/accounts/automatic-switch-reason.ts
 4 src/main/providers/accounts/provider-account-services.ts
 3 src/main/rate-limits/providers/claude/claude-active-usage-fetch.ts
-4 src/main/rate-limits/providers/codex/codex-backend-auth.ts
+8 src/main/rate-limits/providers/codex/codex-backend-auth.ts # the login a held usage check is keyed by is read only here, and it left access tokens out
 6 src/main/runtime/environments/connectivity/remote-server-updater-policy-gate.ts
 4 src/main/runtime/rpc/callers/declared-rpc-callers.generated.ts
 2 src/main/runtime/rpc/methods/structured-sessions/structured-agent-session.ts
@@ -85,15 +86,18 @@
 2 src/renderer/src/components/sidebar/workspace-card/surface/worktree-card-surface.tsx
 2 src/renderer/src/components/sidebar/workspace-card/template/card-activity-parts.tsx
 2 src/renderer/src/components/sidebar/worktree-list/rows/RepoHeaderProjectActionsMenuContent.tsx
+4 src/renderer/src/components/status-bar/accounts/codex-sign-in-action.ts # stops before the sign-in toast and state begin, which start in this function
 2 src/renderer/src/components/terminal-pane/TerminalPane.tsx
 2 src/renderer/src/components/terminal-pane/pty-connection/run-deferred-connect.ts
 4 src/renderer/src/lib/browser/documents/file-preview.ts
 4 src/renderer/src/lib/editor/view-state/markdown-view-modes.ts
+4 src/renderer/src/lib/provider-accounts/codex-account-sign-in.ts # stops before the sign-in toast and state begin, which start in this function
 3 src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.ts
 2 src/renderer/src/store/slices/worktrees/session/migrate-worktree-identity.ts
 16 src/shared/agent-accounts/managed-account-types.ts # the saved and listed shapes of both providers are declared only here
 3 src/shared/agent-accounts/switch-destination.ts
 2 src/shared/agent-session/view/structured-agent-session-composer.ts
+1 src/shared/crash-reporting/crash-report-redaction.ts
 1 src/shared/editor-language/editor-language-detect.ts
 9 src/shared/editor/markdown/markdown-default-view-mode.ts # the only file that decides the default view, so upstream's three readers need no edit
 2 src/shared/keybindings/definitions.ts

@@ -5,10 +5,14 @@ import {
   getCodexAccountErrorDescription,
   isCodexAccountCancellation
 } from './provider-account-action-errors'
+import { refuseCodexTokenAccountSignIn } from './codex-token-account-sign-in'
 import { beginSignInAttempt } from './sign-in-retry-toast'
 
 /** Sign in again with the Accounts settings login for this account; toast failures and keep cancellation silent. */
 export async function signInToCodexAccount(accountId: string): Promise<boolean> {
+  if (refuseCodexTokenAccountSignIn(accountId)) {
+    return false
+  }
   beginSignInAttempt('codex')
   try {
     await window.api.codexAccounts.reauthenticate({ accountId })

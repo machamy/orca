@@ -22,6 +22,7 @@ export type CodexBackendRequest = (url: string, init: RequestInit) => Promise<Re
 type CodexAuthFile = {
   OPENAI_API_KEY?: string | null
   personal_access_token?: string | null
+  agent_identity?: string | { agent_private_key?: string } | null
   last_refresh?: string | number | null
   tokens?: {
     access_token?: string
@@ -167,7 +168,10 @@ export async function readCodexStoredLogin(
       auth.tokens?.refresh_token,
       auth.tokens?.account_id,
       auth.OPENAI_API_KEY,
-      auth.personal_access_token
+      auth.personal_access_token,
+      typeof auth.agent_identity === 'string'
+        ? auth.agent_identity
+        : auth.agent_identity?.agent_private_key
     ]
     return login.some(Boolean) ? JSON.stringify(login) : null
   } catch {

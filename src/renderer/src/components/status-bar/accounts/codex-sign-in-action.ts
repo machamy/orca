@@ -9,6 +9,7 @@ import {
 } from '@/lib/agent-session/accounts/codex/codex-session-restart'
 import { getRuntimeSentenceLabel } from '@/lib/provider-accounts/account-runtime-label'
 import { beginSignInAttempt } from '@/lib/provider-accounts/sign-in-retry-toast'
+import { refuseCodexTokenAccountSignIn } from '@/lib/provider-accounts/codex-token-account-sign-in'
 import { getCodexStatusActiveId } from './status-bar-codex-accounts'
 import {
   getCodexStatusRuntimeLabel,
@@ -49,6 +50,9 @@ export async function signInCodexAccount(
     setReauthenticatingAccountId
   } = dependencies
   if (isSwitching || reauthenticatingAccountId !== null) {
+    return
+  }
+  if (refuseCodexTokenAccountSignIn(accountId)) {
     return
   }
   beginSignInAttempt('codex')

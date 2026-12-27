@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { chmod, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import {
@@ -9,6 +9,7 @@ import { withCliRuntimeOnPathAsync } from '#shared/shell/command-resolution/node
 import { resolveCodexCommandAsync } from '../../codex-cli/command'
 import { readCodexTopLevelString } from '../../codex/configuration/toml/config-toml-top-level-string'
 import { resolveStoredAuthMode } from '../credentials/codex-account-identity'
+import { storedCredentialState } from '../credentials/managed-codex-auth-readiness'
 
 const LOGIN_TIMEOUT_MS = 60_000
 const MAX_OUTPUT_BYTES = 8_192
@@ -51,7 +52,7 @@ export function classifyCodexAccessTokenOutput(
     : 'failed'
 }
 
-/** Has the Codex CLI check the token and save it in `home`. The token travels only over stdin. */
+/** Has the Codex CLI check the token and save it in `home`, or throws. The token travels only over stdin. */
 export async function logInWithCodexAccessToken(
   home: string,
   token: string,
@@ -91,13 +92,23 @@ export async function logInWithCodexAccessToken(
       classifyCodexAccessTokenOutput(`${result.stdout}\n${result.stderr}`, token)
     )
   }
+  if (!(await holdsCodexAccessToken(home))) {
+    throw new CodexAccessTokenError('failed')
+  }
+  await chmod(join(home, 'auth.json'), 0o600)
 }
 
-/** Whether `home` holds a login made from an access token. */
+/** Whether `home` holds a login made from an access token, with the token in it. */
 export async function holdsCodexAccessToken(home: string): Promise<boolean> {
   try {
-    const mode = resolveStoredAuthMode(JSON.parse(await readFile(join(home, 'auth.json'), 'utf8')))
-    return mode !== null && TOKEN_AUTH_MODES.has(mode)
+    const auth: unknown = JSON.parse(await readFile(join(home, 'auth.json'), 'utf8'))
+    const mode = resolveStoredAuthMode(auth)
+    if (mode === null || !TOKEN_AUTH_MODES.has(mode)) {
+      return false
+    }
+    // Naming the mode makes its own credential count, not another one beside it.
+    const declared = JSON.stringify({ ...Object(auth), auth_mode: mode })
+    return storedCredentialState(declared) === 'present'
   } catch {
     return false
   }

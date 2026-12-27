@@ -42,10 +42,11 @@ Merged upstream main (3,609 commits, 26 conflicts), including 501 commits made a
 
 **Added**
 
-- **Codex access token accounts:** the key button on the Codex row in Settings → AI Provider Accounts takes a name and a token (`at-…`), then adds the account and selects it, with no browser sign-in. Only ChatGPT Business and Enterprise workspaces can make these tokens, and the Codex CLI has to be 0.138.0 or later.
+- **Codex access token accounts:** the key button on the Codex row in Settings → AI Provider Accounts takes a name and a token (`at-…`), then adds the account and selects it, with no browser sign-in. Only Codex access tokens issued in a ChatGPT Business or Enterprise workspace work; tokens from a personal Plus or Pro browser sign-in don't. Tokens are not renewed automatically, so an expired one has to be replaced by hand. The Codex CLI has to be 0.138.0 or later.
   - The Codex CLI checks the token with OpenAI before it is saved. A refused token is explained in the dialog, which stays open, and no half-made account is left.
   - The token goes to the CLI over standard input only and is kept only in that account's `auth.json`, readable by you alone. Settings and account lists hold just the name. Removing the account deletes the file; revoking the token is done in ChatGPT.
-  - Usage shows as for any other account. When a token expires, **Replace token** on the account takes a new one. If the new one is refused, the old one stays.
+  - Usage shows as for any other account. When a token expires, **Replace token** on the account takes a new one. If the new one is refused or can't be saved, the old one stays.
+  - A token account has no sign-in. Pressing Sign in for it in the status bar or a chat points to replacing the token.
   - Automatic account switching never moves to a token account.
 
 **Fixed**
