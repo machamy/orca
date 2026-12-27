@@ -19,14 +19,19 @@
 2 src/main/claude-accounts/selection/observed-claude-managed-login.ts
 3 src/main/claude-accounts/sign-in/claude-state-login.ts
 3 src/main/claude/hook-service.ts
+1 src/main/codex-accounts/account-management/codex-account-service-types.ts
+1 src/main/codex-accounts/credentials/codex-auth-identity.ts
+1 src/main/codex-accounts/credentials/saved-codex-user.ts
+4 src/main/codex/history/resume/codex-resume-account-eligibility.ts
 1 src/main/index.ts
 3 src/main/native-chat/agent-session-journal/durable-rows/journal-storage-bot-schema.ts
 2 src/main/native-chat/agent-session-wire/delivery/structured-agent-session-handover.ts
 1 src/main/native-chat/checkpoints/rewind-checkpoint-concurrency.test.ts
 3 src/main/persistence/tracking-repos/worktree-identity-session-migration.ts
 3 src/main/providers/accounts/automatic-switch-reason.ts
-2 src/main/providers/accounts/provider-account-services.ts
+4 src/main/providers/accounts/provider-account-services.ts
 3 src/main/rate-limits/providers/claude/claude-active-usage-fetch.ts
+4 src/main/rate-limits/providers/codex/codex-backend-auth.ts
 6 src/main/runtime/environments/connectivity/remote-server-updater-policy-gate.ts
 4 src/main/runtime/rpc/callers/declared-rpc-callers.generated.ts
 2 src/main/runtime/rpc/methods/structured-sessions/structured-agent-session.ts
@@ -59,7 +64,9 @@
 2 src/renderer/src/components/right-sidebar/source-control/listing/use-file-projection.ts
 3 src/renderer/src/components/right-sidebar/source-control/panel/file-filter-controls.tsx
 3 src/renderer/src/components/settings/accounts/account-directory.tsx
+2 src/renderer/src/components/settings/accounts/account-provider.tsx
 9 src/renderer/src/components/settings/accounts/claude/accounts-pane-claude-account-row.tsx # one import, and one line for the usage cell and the buttons, which do not know the account
+5 src/renderer/src/components/settings/accounts/codex/accounts-pane-codex-account-row.tsx # two imports swapped where they stand, and the row passes its account and model on
 3 src/renderer/src/components/settings/advanced/ExperimentalPane.tsx
 12 src/renderer/src/components/settings/advanced/experimental-search.ts # one import, our two entries, and two settings that cannot work in our builds
 2 src/renderer/src/components/settings/chat/ChatSettingsSection.tsx
@@ -82,8 +89,8 @@
 4 src/renderer/src/lib/editor/view-state/markdown-view-modes.ts
 3 src/renderer/src/runtime/rpc/targets/runtime-worktree-selector.ts
 2 src/renderer/src/store/slices/worktrees/session/migrate-worktree-identity.ts
-12 src/shared/agent-accounts/managed-account-types.ts
-4 src/shared/agent-accounts/switch-destination.ts
+16 src/shared/agent-accounts/managed-account-types.ts # the saved and listed shapes of both providers are declared only here
+3 src/shared/agent-accounts/switch-destination.ts
 2 src/shared/agent-session/view/structured-agent-session-composer.ts
 1 src/shared/editor-language/editor-language-detect.ts
 9 src/shared/editor/markdown/markdown-default-view-mode.ts # the only file that decides the default view, so upstream's three readers need no edit

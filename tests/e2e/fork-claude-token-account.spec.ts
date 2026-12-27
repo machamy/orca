@@ -42,6 +42,8 @@ test('every call on the fork bridge has a handler', async ({ orcaPage }) => {
     const nowhere = { worktreePath: '/orca-fork-no-such-folder', sourcePath: '/orca-fork-no-such' }
     const calls = {
       claudeApiKeys: () => window.api.claudeApiKeys.add({ label: 'Bad', apiKey: 'too short' }),
+      codexAccessTokens: () =>
+        window.api.codexAccessTokens.save({ label: 'Bad', token: 'too short' }),
       modelBadge: () => window.api.agentModelBadge.snapshot(),
       unityStatus: () => window.api.unity.worktreeStatus(nowhere),
       unitySeed: () => window.api.unity.seedWorktreeCache(nowhere),

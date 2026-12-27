@@ -14,9 +14,8 @@ import { AccountCard, AccountCardTag } from '../account-card'
 import { AccountCardUsage, AccountUsageDetails } from '../account-card-usage'
 import { getObservedAccountUsage } from '../../../../../../shared/agent-usage/rate-limits/account-usage-observations'
 import { accountResetAction } from '../account-reset-action'
-import { codexAccountRowCopy } from './codex-account-row-copy'
 import { codexAccountSignInState } from './codex-account-sign-in-state'
-import { CodexAccountRowActions } from './codex-account-row-actions'
+import { codexAccountRowCopy, CodexAccountRowActions } from './codex-access-token-row'
 import { getObservedCodexAccountPlan } from '@/lib/provider-accounts/observed-account-plans'
 
 export function renderCodexAccountRow(
@@ -199,6 +198,8 @@ export function renderCodexAccountRow(
       selectDisabled={isBusy}
       actions={
         <CodexAccountRowActions
+          account={account}
+          model={model}
           identity={copy.identity}
           signIn={{
             required: needsSignIn,

@@ -36,6 +36,7 @@ export function codexLoginFields(identity: CodexAuthIdentity, lastAuthenticatedA
     providerAccountId,
     workspaceAccountId,
     workspaceLabel,
+    savedCredentialKind: identity.savedCredentialKind,
     lastAuthenticatedAt
   }
   return { ...login, chatgptUser: bindCodexUser(login, identity.chatgptUserId) }

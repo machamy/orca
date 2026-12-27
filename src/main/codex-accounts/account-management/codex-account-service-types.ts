@@ -81,6 +81,7 @@ export function toCodexManagedAccountSummary(
     providerAccountId: account.providerAccountId ?? null,
     workspaceLabel: account.workspaceLabel ?? null,
     workspaceAccountId: account.workspaceAccountId ?? null,
+    ...(account.savedCredentialKind ? { savedCredentialKind: account.savedCredentialKind } : {}),
     createdAt: account.createdAt,
     updatedAt: account.updatedAt,
     lastAuthenticatedAt: account.lastAuthenticatedAt

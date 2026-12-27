@@ -3,7 +3,7 @@ import { KeyRound } from 'lucide-react'
 import { useForkTranslate } from '@/i18n/use-fork-translate'
 import { AccountRowActionButton } from '../provider-account-list'
 import {
-  canAddClaudeApiKeyAccount,
+  canPasteAccountCredential,
   ClaudeApiKeyAccountDialog
 } from './claude-api-key-account-dialog'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
@@ -16,7 +16,7 @@ export function ClaudeApiKeyAddButton({
 }): React.JSX.Element | null {
   const forkT = useForkTranslate()
   const [open, setOpen] = useState(false)
-  if (!canAddClaudeApiKeyAccount(model)) {
+  if (!canPasteAccountCredential(model)) {
     return null
   }
   return (

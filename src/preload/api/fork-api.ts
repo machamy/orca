@@ -1,5 +1,9 @@
 import { ipcRenderer } from 'electron'
 import type { ClaudeRateLimitAccountsState } from '../../shared/agent-accounts/managed-account-types'
+import type {
+  CodexAccessTokenRequest,
+  CodexAccessTokenResult
+} from '../../shared/agent-accounts/codex/codex-access-token'
 import { agentModelBadgeApi, type AgentModelBadgeApi } from './agent-model-badge-bridge'
 import type { UnityApi } from './unity-api'
 
@@ -10,6 +14,10 @@ export type ForkPreloadApi = {
   claudeApiKeys: {
     /** Saves a pasted API key or OAuth token as a Claude account on this device. */
     add: (account: { label: string; apiKey: string }) => Promise<ClaudeRateLimitAccountsState>
+  }
+  codexAccessTokens: {
+    /** Saves a pasted Codex access token as an account on this device, or replaces one's token. */
+    save: (request: CodexAccessTokenRequest) => Promise<CodexAccessTokenResult>
   }
 }
 
@@ -32,5 +40,8 @@ export const forkApi: ForkPreloadApi = {
   agentModelBadge: agentModelBadgeApi,
   claudeApiKeys: {
     add: (account) => ipcRenderer.invoke('claudeAccounts:addApiKey', account)
+  },
+  codexAccessTokens: {
+    save: (request) => ipcRenderer.invoke('codexAccounts:saveAccessToken', request)
   }
 }

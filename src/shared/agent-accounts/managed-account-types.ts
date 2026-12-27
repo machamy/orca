@@ -76,6 +76,8 @@ export type CodexManagedAccount = {
   providerAccountId?: string | null
   workspaceLabel?: string | null
   workspaceAccountId?: string | null
+  /** Fork: set for an account that runs on a pasted access token, whose `email` is only the name it was given. */
+  savedCredentialKind?: 'access-token'
   createdAt: number
   updatedAt: number
   lastAuthenticatedAt: number
@@ -92,6 +94,8 @@ export type CodexManagedAccountSummary = {
   providerAccountId?: string | null
   workspaceLabel?: string | null
   workspaceAccountId?: string | null
+  /** Fork: set for an account that runs on a pasted access token, whose `email` is only the name it was given. */
+  savedCredentialKind?: 'access-token'
   createdAt: number
   updatedAt: number
   lastAuthenticatedAt: number

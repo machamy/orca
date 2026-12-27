@@ -7,6 +7,7 @@ export type CodexAuthIdentity = {
   providerAccountId: string | null
   workspaceLabel: string | null
   workspaceAccountId: string | null
+  savedCredentialKind?: CodexManagedAccount['savedCredentialKind']
 }
 
 type CodexAuthOwnershipIdentity = Omit<CodexAuthIdentity, 'workspaceLabel'>

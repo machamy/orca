@@ -23,6 +23,7 @@ export const FORK_ADDED_TESTS = [
   'src/main/persistence/persistence-cohort-and-identity-migration.fork.test.ts',
   'src/main/claude-accounts/claude-api-key-account.fork.test.ts',
   'src/main/claude-accounts/fork-claude-account-service.fork.test.ts',
+  'src/main/codex-accounts/fork-codex-account-service.fork.test.ts',
   'src/main/claude-accounts/profiles/routing/claude-profile-router-api-key.fork.test.ts',
   'src/renderer/src/components/editor/markdown-preview-reading-layout.test.ts',
   'src/renderer/src/components/editor/MarkdownPreviewBody.github.test.tsx',

@@ -1,5 +1,5 @@
 import { parseWslUncPath } from '../file-access/wsl-paths'
-import { savedClaudeCredentialOf } from './claude/claude-saved-credential'
+import { isPastedCredentialAccount } from './pasted-credential'
 
 export type SwitchDestinationAccount = {
   id: string
@@ -20,8 +20,7 @@ export function switchDestinationBlock(
   ) {
     return 'other-runtime'
   }
-  // Only a person moves onto a pasted credential: an API key starts metered billing.
-  return savedClaudeCredentialOf(account) || paused.has(account.id) ? 'paused' : undefined
+  return isPastedCredentialAccount(account) || paused.has(account.id) ? 'paused' : undefined
 }
 
 /** Whether any saved account other than the active one may take over. A paused active account

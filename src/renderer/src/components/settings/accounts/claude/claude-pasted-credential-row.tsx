@@ -54,10 +54,3 @@ export function pastedCredentialUsage(
 ): Partial<Pick<ComponentProps<typeof AccountCardUsage>, 'unreadAccountId'>> {
   return savedClaudeCredentialOf(account) ? { unreadAccountId: undefined } : {}
 }
-
-/** Fork: the accounts automatic switching may move onto. */
-export function withoutPastedCredentials(
-  accounts: readonly ClaudeManagedAccountSummary[]
-): ClaudeManagedAccountSummary[] {
-  return accounts.filter((account) => !savedClaudeCredentialOf(account))
-}

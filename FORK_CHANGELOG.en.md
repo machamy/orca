@@ -30,6 +30,38 @@ source.
 
 ---
 
+## machamy.41.0 — upstream `1.4.324` base · 2026-12-27
+
+Merged upstream main (3,609 commits, 26 conflicts), including 501 commits made after 1.4.324. Version 40 was never deployed, so its changes reach users with this one.
+
+**From upstream**
+
+- Brings in upstream 1.4.322 to 1.4.324. Bots, group chats and folders can be pinned, and an orange number marks the ones waiting for you. A Claude subagent opens to show its instructions, steps and answer, and Muse Code can chat. GitHub tasks can be sent to a bot, spreadsheet cells paste into the Markdown editor as a table, and browser tabs driven by an agent glow violet.
+- Orca updates more CLIs by itself: Codex installed with npm, OpenCode 2 and the Claude Code app bundle. The card or Settings changes it back to reminders.
+- Also brings in changes made after 1.4.324: a note on a picture is written right beside its number, MiniMax Code can chat, and a workspace whose base branch could not be fetched says why and offers Try again.
+
+**Added**
+
+- **Codex access token accounts:** the key button on the Codex row in Settings → AI Provider Accounts takes a name and a token (`at-…`), then adds the account and selects it, with no browser sign-in. Only ChatGPT Business and Enterprise workspaces can make these tokens, and the Codex CLI has to be 0.138.0 or later.
+  - The Codex CLI checks the token with OpenAI before it is saved. A refused token is explained in the dialog, which stays open, and no half-made account is left.
+  - The token goes to the CLI over standard input only and is kept only in that account's `auth.json`, readable by you alone. Settings and account lists hold just the name. Removing the account deletes the file; revoking the token is done in ChatGPT.
+  - Usage shows as for any other account. When a token expires, **Replace token** on the account takes a new one. If the new one is refused, the old one stays.
+  - Automatic account switching never moves to a token account.
+
+**Fixed**
+
+- The usage text of a collapsed account row in Settings no longer runs into the `+` button.
+
+**Changed**
+
+- **Versions have two numbers.** Following upstream raises the back one, a fork feature raises the front one. Versions 38 and 40 recognize 41.0 as newer.
+
+**Left**
+
+- Codex token accounts work on this computer only. They cannot be added for WSL, for remote hosts or in the browser version, and a single chat cannot be moved to one.
+- Codex does not report when a token expires, so no date is shown.
+- A token account cannot be added while `~/.codex/config.toml` keeps sign-ins in the keychain only.
+
 ## machamy.40 — upstream `1.4.321` base · 2026-12-24
 
 Merged upstream main twice (1,540 commits with 17 conflicts, then 94 commits with 1). Version 39 was never deployed, so its changes reach users with this one.

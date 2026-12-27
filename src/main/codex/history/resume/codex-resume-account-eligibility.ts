@@ -1,7 +1,7 @@
 import { withTimeoutResult } from '#shared/concurrency/promise-timeout-fallback'
 import { evaluatePayerDemand } from '#shared/agent-accounts/next-account-in-order'
 import { hostCooldownPayer } from '#shared/agent-accounts/account-cooldown-codec'
-import { switchDestinationBlock } from '#shared/agent-accounts/switch-destination'
+import { selectedAccountBlock } from '#shared/agent-accounts/selected-account-block'
 import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
 import { usageSignedOutAt } from '#shared/agent-usage/rate-limits/usage-sign-out'
 import { normalizeRuntimePathForComparison } from '#shared/file-access/cross-platform-path'
@@ -54,7 +54,7 @@ export function isCodexHostAccountBlocked(args: {
   if (
     accountId !== null &&
     (!account ||
-      switchDestinationBlock(account, readPausedAccountIds(settings, 'codex')) !== undefined ||
+      selectedAccountBlock(account, readPausedAccountIds(settings, 'codex')) !== undefined ||
       (account.signedOutAt ?? -Infinity) >= account.lastAuthenticatedAt)
   ) {
     return true
